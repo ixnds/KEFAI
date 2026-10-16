@@ -1,0 +1,16 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Iniciar KEFAI",
+      "type": "shell",
+      "command": "cmd.exe",
+      "args": ["/c", "${workspaceFolder}\\iniciar.bat"],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "problemMatcher": []
+    }
+  ]
+}

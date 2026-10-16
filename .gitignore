@@ -1,0 +1,16 @@
+node_modules/
+frontend/dist/
+backend/.venv/
+.venv/
+__pycache__/
+*.py[cod]
+backend/db.sqlite3
+backend/staticfiles/
+backups/
+_backup_*/
+.env
+.env.*
+!.env.example
+.vercel/
+.DS_Store
+Thumbs.db

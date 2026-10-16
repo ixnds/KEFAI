@@ -1,0 +1,234 @@
+/**
+ * Tarjeta de sección sobre el lienzo — VER Y ORGANIZAR.
+ *
+ * Muestra el estado de un vistazo y permite dos acciones rápidas: marcar
+ * hecha y capturar una tarea nueva. Todo lo demás (prioridad, fechas, notas,
+ * subtareas) se edita en el inspector para no duplicar controles.
+ */
+
+import { useState } from 'react';
+
+import Icon from './Icon';
+import { IconButton, LiveInput, ProgressBar } from './ui';
+import { PRIORITY_MAP, STATUS_MAP } from '../lib/constants';
+import { daysUntil, formatDueDate } from '../lib/utils';
+
+function TaskLine({ task, subtaskCount, selected, onToggle, onOpen, onDelete }) {
+  const priority = PRIORITY_MAP[task.priority];
+  const overdue = task.status !== 'done' && daysUntil(task.due) !== null && daysUntil(task.due) < 0;
+
+  return (
+    <li className={`card-task ${task.status === 'done' ? 'is-done' : ''} ${selected ? 'is-selected' : ''}`}>
+      <button
+        type="button"
+        className="task-check"
+        onClick={onToggle}
+        aria-pressed={task.status === 'done'}
+        aria-label={task.status === 'done' ? `Reabrir ${task.title}` : `Completar ${task.title}`}
+      >
+        <Icon name="check" size={12} strokeWidth={2.6} />
+      </button>
+
+      <button type="button" className="task-open" onClick={onOpen} title={task.title}>
+        <span className="task-open-title">{task.title}</span>
+        <span className="task-open-meta">
+          {task.urgent ? <Icon name="bolt" size={11} className="meta-urgent" /> : null}
+          <span className="meta-priority" style={{ background: priority?.color }} title={`Prioridad ${priority?.label}`} />
+          {task.status !== 'not_started' && task.status !== 'done' ? (
+            <span className="meta-status" style={{ color: STATUS_MAP[task.status]?.color }}>
+              {STATUS_MAP[task.status]?.label}
+            </span>
+          ) : null}
+          {task.due ? (
+            <span className={`meta-due ${overdue ? 'is-overdue' : ''}`}>
+              <Icon name="calendar" size={10} />
+              {formatDueDate(task.due)}
+            </span>
+          ) : null}
+          {subtaskCount ? <span className="meta-subtasks">{subtaskCount} sub</span> : null}
+        </span>
+      </button>
+      <IconButton
+        icon="trash"
+        size={13}
+        tone="danger"
+        label={`Eliminar tarea ${task.title}`}
+        className="task-delete-button"
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={onDelete}
+      />
+    </li>
+  );
+}
+
+function SectionCard({
+  section,
+  tasks,
+  children,
+  nested = false,
+  subtaskCounts,
+  hiddenCount,
+  stats,
+  selected,
+  dimmed,
+  selectedTaskId,
+  onPointerDownHeader,
+  onResizePointerDown,
+  onSelectSection,
+  onSelectTask,
+  onToggleTask,
+  onDeleteTask,
+  onCreateTask,
+  onAddChild,
+  onToggleCollapse,
+  onRename,
+  onDeleteSection,
+}) {
+  const [draft, setDraft] = useState('');
+  const accent = section.color || 'var(--brand)';
+
+  const submit = (event) => {
+    event.preventDefault();
+    const value = draft.trim();
+    if (!value) return;
+    onCreateTask(section.id, value);
+    setDraft('');
+  };
+
+  return (
+    <article
+      className={`section-card ${nested ? 'is-nested' : 'is-root'} ${selected ? 'is-selected' : ''} ${dimmed ? 'is-dimmed' : ''}`}
+      style={{
+        ...(nested ? {} : { left: section.x, top: section.y, width: section.width }),
+        '--card-accent': accent,
+      }}
+      data-section-id={section.id}
+      onPointerDown={(event) => {
+        onSelectSection(section.id);
+        if (nested) event.stopPropagation();
+      }}
+    >
+      <header
+        className="card-header"
+        onPointerDown={(event) => {
+          if (nested) {
+            event.stopPropagation();
+            onSelectSection(section.id);
+          } else {
+            onPointerDownHeader(event, section.id);
+          }
+        }}
+      >
+        {nested ? <span className="nested-card-marker" aria-hidden="true" /> : (
+          <span className="card-grip" aria-hidden="true">
+            <Icon name="grip" size={14} />
+          </span>
+        )}
+
+        <LiveInput
+          className="card-title"
+          value={section.title}
+          onCommit={(value) => onRename(section.id, value)}
+          aria-label={`Nombre de la categoría ${section.title}`}
+          onPointerDown={(event) => event.stopPropagation()}
+        />
+
+        <span className="card-count" title={`${stats.done} de ${stats.total} tareas completadas`}>
+          {stats.done}/{stats.total}
+        </span>
+
+        <IconButton
+          icon="plus"
+          size={14}
+          label={`Añadir subcategoría en ${section.title}`}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={() => onAddChild(section.id)}
+        />
+        <IconButton
+          icon={section.collapsed ? 'chevronRight' : 'chevronDown'}
+          size={14}
+          label={section.collapsed ? 'Desplegar la tarjeta' : 'Plegar la tarjeta'}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={() => onToggleCollapse(section.id)}
+        />
+        <IconButton
+          icon="trash"
+          size={14}
+          tone="danger"
+          label={`Eliminar ${section.title} y su contenido`}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={() => onDeleteSection(section.id)}
+        />
+      </header>
+
+      {section.collapsed ? null : (
+        <>
+          <ProgressBar value={stats.progress} tone={accent} />
+
+          {tasks.length ? (
+            <ul className="card-tasks">
+              {tasks.map((task) => (
+                <TaskLine
+                  key={task.id}
+                  task={task}
+                  subtaskCount={subtaskCounts.get(task.id) ?? 0}
+                  selected={selectedTaskId === task.id}
+                  onToggle={() => onToggleTask(task.id)}
+                  onOpen={() => onSelectTask(task.id, section.id)}
+                  onDelete={() => onDeleteTask(task.id)}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="card-empty">
+              {hiddenCount ? 'Ninguna tarea coincide con el filtro.' : 'Sin tareas todavía.'}
+            </p>
+          )}
+
+          {hiddenCount ? <p className="card-hidden-note">{hiddenCount} ocultas por el filtro</p> : null}
+
+          <form className="card-compose" onSubmit={submit}>
+            <Icon name="plus" size={13} />
+            <input
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => event.stopPropagation()}
+              placeholder="Añadir tarea y pulsar Enter"
+              aria-label={`Añadir una tarea a ${section.title}`}
+            />
+            <button
+              type="submit"
+              disabled={!draft.trim()}
+              aria-label={`Crear tarea en ${section.title}`}
+              title="Crear tarea"
+            >
+              <Icon name="check" size={13} />
+            </button>
+          </form>
+
+          <footer className="card-footer">
+            <button type="button" className="card-footer-action" onClick={() => onAddChild(section.id)}>
+              <Icon name="layers" size={13} />
+              Añadir subcategoría
+            </button>
+            {stats.children ? (
+              <span className="card-children-count">{stats.children} subcategorías</span>
+            ) : null}
+          </footer>
+          {children}
+        </>
+      )}
+
+      {nested ? null : (
+        <span
+          className="card-resize"
+          role="separator"
+          aria-label="Ajustar el ancho de la tarjeta"
+          onPointerDown={(event) => onResizePointerDown(event, section.id)}
+        />
+      )}
+    </article>
+  );
+}
+
+export default SectionCard;

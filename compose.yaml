@@ -1,0 +1,75 @@
+services:
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: taskeando
+      POSTGRES_USER: taskeando
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Configura POSTGRES_PASSWORD en .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskeando -d taskeando"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Configura POSTGRES_PASSWORD en .env}
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          pg_dump --host=database --username=taskeando --dbname=taskeando --format=custom --file="/backups/kefai_$$(date -u +%Y%m%dT%H%M%SZ).dump" &&
+          echo "Respaldo diario completado." ||
+          echo "ERROR: no se pudo completar el respaldo diario.";
+          sleep 86400;
+        done
+    depends_on:
+      database:
+        condition: service_healthy
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DEBUG: "0"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Configura DJANGO_SECRET_KEY en .env}
+      DJANGO_ALLOWED_HOSTS: ${PUBLIC_DOMAIN:?Configura PUBLIC_DOMAIN en .env}
+      DJANGO_CSRF_TRUSTED_ORIGINS: https://${PUBLIC_DOMAIN}
+      DATABASE_URL: postgresql://taskeando:${POSTGRES_PASSWORD}@database:5432/taskeando
+    depends_on:
+      database:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      PUBLIC_DOMAIN: ${PUBLIC_DOMAIN:?Configura PUBLIC_DOMAIN en .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - frontend
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

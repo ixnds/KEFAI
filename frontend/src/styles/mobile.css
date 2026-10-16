@@ -1,0 +1,247 @@
+/*
+ * Installed-app (PWA) and touch polish, tuned for modern iPhones: safe areas
+ * around the Dynamic Island and home indicator, no rubber-band scrolling,
+ * instant taps, spring-based press feedback and "liquid glass" surfaces.
+ * Loaded last so it can refine theme.css. Only tokens are used.
+ */
+
+:root {
+  /* Spring with a slight overshoot (CSS linear() easing); falls back to ease-out. */
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --ease-spring-soft: cubic-bezier(.22, 1.2, .36, 1);
+  --dur-spring: 420ms;
+
+  /* Liquid glass */
+  --glass-bg: color-mix(in oklab, var(--white) 62%, transparent);
+  --glass-bg-strong: color-mix(in oklab, var(--white) 78%, transparent);
+  --glass-border: color-mix(in oklab, var(--white) 70%, var(--border-subtle));
+  --glass-highlight: inset 0 1px 0 color-mix(in oklab, var(--white) 85%, transparent);
+  --glass-blur: blur(22px) saturate(1.8);
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.077, 1.121 24%,
+      1.149 27.3%, 1.159, 1.163 32.6%, 1.154 36.4%, 1.129, 1.06 46.5%, 1.012 56.1%, .994 61.2%, .989 66.7%, .997 85.1%, 1);
+  }
+}
+
+:root[data-scheme="dark"] {
+  --glass-bg: color-mix(in oklab, var(--bg-surface) 70%, transparent);
+  --glass-bg-strong: color-mix(in oklab, var(--bg-overlay) 82%, transparent);
+  --glass-border: color-mix(in oklab, var(--ink) 12%, transparent);
+  --glass-highlight: inset 0 1px 0 color-mix(in oklab, var(--ink) 10%, transparent);
+}
+
+:root[data-reduce-motion="true"] {
+  --dur-spring: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-spring: 0ms;
+  }
+}
+
+/* ---------- Full-screen app shell ---------- */
+
+html,
+body,
+#root {
+  height: 100%;
+  height: 100dvh;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Taps respond instantly (no double-tap-to-zoom wait). */
+button,
+a,
+label,
+select,
+summary,
+[role="button"],
+[role="tab"],
+[role="switch"],
+[role="menuitem"] {
+  touch-action: manipulation;
+}
+
+/* Safe areas: notch / Dynamic Island in landscape, home indicator, rounded corners. */
+.workspace-app {
+  padding-right: env(safe-area-inset-right);
+  padding-left: env(safe-area-inset-left);
+}
+
+.workspace-app > .topbar {
+  padding-top: env(safe-area-inset-top);
+}
+
+.auth-shell {
+  padding:
+    max(24px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+}
+
+/* ---------- Liquid glass surfaces ---------- */
+
+.workspace-app > .topbar,
+.workspace-app .workspace-toolbar {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-highlight);
+}
+
+.workspace-app .sidebar,
+.workspace-app .inspector {
+  border-color: var(--glass-border);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-highlight), var(--shadow-2);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+
+.menu,
+.popover,
+.toast {
+  border-color: var(--glass-border);
+  background: var(--glass-bg-strong);
+  box-shadow: var(--glass-highlight), var(--shadow-3);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+
+/* ---------- Spring micro-interactions ---------- */
+
+.btn,
+.icon-button,
+.chip,
+.theme-preset,
+.task-check,
+.mobile-workspace-nav button {
+  transition:
+    transform var(--dur-spring) var(--ease-spring),
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.btn:active:not(:disabled),
+.icon-button:active:not(:disabled),
+.chip:active,
+.mobile-workspace-nav button:active:not(:disabled) {
+  transform: scale(.94);
+  transition-duration: 90ms;
+}
+
+.workspace-app .task-check:active {
+  transform: scale(.82);
+  transition-duration: 90ms;
+}
+
+.workspace-app .section-card.is-root {
+  transition:
+    box-shadow var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    transform var(--dur-spring) var(--ease-spring);
+}
+
+@media (hover: hover) {
+  .workspace-app .section-card.is-root:hover {
+    transform: translateY(-2px);
+  }
+}
+
+.settings-dialog,
+.dialog,
+.menu,
+.popover {
+  animation-timing-function: var(--ease-spring-soft);
+}
+
+/* ---------- Touch devices ---------- */
+
+@media (pointer: coarse) {
+  /* 16px inputs never trigger the iOS focus zoom and are easier to read. */
+  input,
+  select,
+  textarea,
+  .control {
+    font-size: 16px;
+  }
+
+  /* Comfortable 44pt touch targets for icon-only controls. */
+  .workspace-app .icon-button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  /* Card actions are always visible: there is no hover on touch screens. */
+  .workspace-app .task-delete-button,
+  .workspace-app .tree-actions {
+    opacity: 1;
+  }
+}
+
+/* ---------- Floating glass tab bar (phones and tablets) ---------- */
+
+@media (max-width: 900px) {
+  .workspace-app .mobile-workspace-nav {
+    position: relative;
+    z-index: 6;
+    min-height: 62px;
+    margin: 0 max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    padding: 6px;
+    gap: 4px;
+    border: 1px solid var(--glass-border);
+    border-radius: 22px;
+    background: var(--glass-bg-strong);
+    box-shadow: var(--glass-highlight), var(--shadow-3);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+  }
+
+  .mobile-workspace-nav button {
+    min-height: 48px;
+    border-radius: 16px;
+    font-weight: var(--weight-medium);
+  }
+
+  .mobile-workspace-nav button[aria-pressed="true"] {
+    background: var(--gradient-brand);
+    box-shadow: 0 4px 14px color-mix(in oklab, var(--accent) 24%, transparent);
+    color: var(--on-gradient);
+  }
+
+  .workspace-app .canvas-stage {
+    border-radius: 18px;
+  }
+}
+
+/* Phones: "Estructura" gets the whole screen, like "Detalles" (canvas hidden behind). */
+@media (max-width: 900px) {
+  .workspace-main.with-sidebar {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .workspace-main.with-sidebar:not(.with-inspector) .canvas-stage {
+    display: none;
+  }
+
+  .workspace-main.with-sidebar .sidebar,
+  .workspace-main.with-inspector .inspector {
+    animation: kefai-rise var(--dur-base) var(--ease-spring-soft) both;
+  }
+}
