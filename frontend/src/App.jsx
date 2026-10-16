@@ -7,7 +7,8 @@ import TopBar from './components/TopBar';
 import { Button, IconButton, LiveInput, Menu, ProgressBar, Switch } from './components/ui';
 import { AccountSection, CloudHistory } from './components/settings/AccountSettings';
 import PomodoroPanel from './components/pomodoro/PomodoroPanel';
-import PomodoroPill from './components/pomodoro/PomodoroPill';
+import PomodoroPill, { PomodoroClock } from './components/pomodoro/PomodoroPill';
+import FocusCard from './components/pomodoro/FocusCard';
 import { recordFocusSession } from './lib/pomodoro';
 import { usePomodoro } from './state/usePomodoro';
 import AuthGate from './components/AuthGate';
@@ -1128,6 +1129,13 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
       <div className={`workspace-main ${visibleSidebar ? 'with-sidebar' : ''} ${visibleInspector ? 'with-inspector' : ''}`}>
         {visibleSidebar ? (
           <Sidebar
+            focusSlot={(
+              <FocusCard
+                pomodoro={pomodoro}
+                history={doc.settings.pomodoro?.history}
+                onOpen={() => setPomodoroOpen(true)}
+              />
+            )}
             sections={doc.sections}
             tasks={doc.tasks}
             filters={doc.filters}
@@ -1251,6 +1259,17 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
             onClick={() => dispatch({ type: 'view/patch', payload: { sidebarOpen: false, inspectorOpen: true } })}
           >
             <Icon name="panelRight" size={17} /><span>Detalles</span>
+          </button>
+          <button
+            type="button"
+            className={`mobile-focus-tab ${pomodoro.active ? "is-active" : ""}`}
+            data-phase={pomodoro.phase}
+            aria-pressed={pomodoroOpen}
+            aria-label="Modo enfoque"
+            onClick={() => setPomodoroOpen(true)}
+          >
+            <Icon name="timer" size={17} />
+            {pomodoro.active ? <PomodoroClock pomodoro={pomodoro} /> : <span>Enfoque</span>}
           </button>
         </nav>
       ) : null}

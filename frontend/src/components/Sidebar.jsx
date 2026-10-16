@@ -117,6 +117,7 @@ function Sidebar({
   onPatchFilters,
   onResetFilters,
   onTidy,
+  focusSlot = null,
 }) {
   const roots = useMemo(() => childSections(sections, null), [sections]);
   const stats = useMemo(() => workspaceStats(sections, tasks), [sections, tasks]);
@@ -230,6 +231,7 @@ function Sidebar({
         </div>
       </details>
 
+      {focusSlot}
       <div className="sidebar-footer">
         <div className="footer-progress">
           <div className="footer-progress-head">

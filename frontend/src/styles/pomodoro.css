@@ -645,3 +645,154 @@
   background: color-mix(in oklab, var(--pomo-a) 13%, transparent);
   color: color-mix(in oklab, var(--pomo-a), var(--ink) 30%);
 }
+
+/* ---------- Focus card (Estructura panel) ---------- */
+
+.focus-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
+  padding: var(--space-2);
+  border: 1px solid color-mix(in oklab, var(--pomo-a) 28%, var(--border-subtle));
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 0% 0%, color-mix(in oklab, var(--pomo-a) 16%, transparent), transparent 60%),
+    radial-gradient(circle at 100% 100%, color-mix(in oklab, var(--pomo-b) 14%, transparent), transparent 60%),
+    var(--bg-raised);
+  box-shadow: var(--shadow-1);
+  transition: border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+
+.focus-card:hover {
+  border-color: color-mix(in oklab, var(--pomo-a) 50%, var(--border-subtle));
+  box-shadow: var(--shadow-2);
+}
+
+.focus-card-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.focus-card-text {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+
+.focus-card-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1_5);
+  color: color-mix(in oklab, var(--pomo-a), var(--ink) 25%);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-kicker);
+  text-transform: uppercase;
+}
+
+.focus-card-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 var(--space-1_5);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--pomo-a) 14%, transparent);
+  letter-spacing: 0;
+}
+
+.focus-card-text strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.focus-card-text small {
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: var(--text-2xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.focus-card-play {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--pomo-a), var(--pomo-b));
+  box-shadow: 0 4px 14px color-mix(in oklab, var(--pomo-a) 32%, transparent);
+  color: var(--white);
+  transition: transform var(--dur-spring, 420ms) var(--ease-spring, var(--ease-out));
+}
+
+.focus-card-play:hover {
+  transform: scale(1.06);
+}
+
+.focus-card-play:active {
+  transform: scale(.9);
+  transition-duration: 90ms;
+}
+
+.focus-card-play svg {
+  fill: currentColor;
+}
+
+.focus-card.is-active .focus-card-play {
+  animation: pomo-pulse 2.4s var(--ease-in-out) infinite;
+}
+
+/* ---------- Top bar trigger: noticeable but secondary when idle ---------- */
+
+.topbar-pomodoro {
+  border-color: color-mix(in oklab, var(--accent) 30%, var(--border-default));
+  background: linear-gradient(120deg, var(--pastel-1-soft), var(--pastel-2-soft));
+  color: var(--accent-text);
+}
+
+/* ---------- Mobile: "Enfoque" tab in the bottom bar ---------- */
+
+@media (max-width: 900px) {
+  .workspace-app .mobile-workspace-nav {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .mobile-workspace-nav .mobile-focus-tab {
+    color: color-mix(in oklab, var(--pomo-a), var(--ink) 20%);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mobile-workspace-nav .mobile-focus-tab.is-active {
+    background: linear-gradient(135deg, var(--pomo-a), var(--pomo-b));
+    box-shadow: 0 4px 14px color-mix(in oklab, var(--pomo-a) 28%, transparent);
+    color: var(--white);
+    font-weight: var(--weight-semibold);
+  }
+
+  /* La pestaña ya muestra la cuenta atrás: la cápsula flotante no tapa contenido. */
+  .pomodoro-pill {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  /* En el celular la pestaña "Enfoque" es la entrada; arriba solo aparece con una sesión en curso. */
+  .topbar-pomodoro:not(.is-active) {
+    display: none;
+  }
+}
