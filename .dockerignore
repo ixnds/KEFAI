@@ -7,6 +7,6 @@ frontend/node_modules/
 frontend/dist/
 backend/db.sqlite3
 .git/
-frontend/
 _backup_*/
 backend/staticfiles/
+backend/frontend_dist/

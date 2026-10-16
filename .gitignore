@@ -14,3 +14,4 @@ _backup_*/
 .vercel/
 .DS_Store
 Thumbs.db
+backend/frontend_dist/

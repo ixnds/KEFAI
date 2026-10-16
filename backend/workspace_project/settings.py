@@ -105,7 +105,12 @@ if database_url:
     else:
         raise RuntimeError('DATABASE_URL debe usar PostgreSQL.')
 
-CSRF_TRUSTED_ORIGINS = [f"https://{hostname}" for hostname in PLATFORM_HOSTNAMES] + [
+# Cada dominio permitido (p. ej. kefaitask.com) es también un origen de confianza para CSRF.
+CSRF_TRUSTED_ORIGINS = [
+    f'https://{hostname.lstrip(".")}'
+    for hostname in ALLOWED_HOSTS
+    if hostname != '*' and hostname != 'healthcheck.railway.app'
+] + [
     origin.strip()
     for origin in environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',')
     if origin.strip()
@@ -156,6 +161,24 @@ STORAGES = {
         if not DEBUG else 'django.contrib.staticfiles.storage.StaticFilesStorage',
     },
 }
+
+# App web (build de Vite) servida por el mismo servicio: un solo dominio para la
+# app y la API. Dockerfile.api la copia en frontend_dist/; en desarrollo no existe
+# y el frontend se sirve con Vite.
+FRONTEND_DIST = Path(environ.get('FRONTEND_DIST', BASE_DIR / 'frontend_dist'))
+if FRONTEND_DIST.is_dir():
+    WHITENOISE_ROOT = FRONTEND_DIST
+    WHITENOISE_MIMETYPES = {'.webmanifest': 'application/manifest+json'}
+
+    def WHITENOISE_IMMUTABLE_FILE_TEST(path, url):  # noqa: N802 (nombre de ajuste de WhiteNoise)
+        # Vite añade un hash al nombre de todo lo que hay en /assets/.
+        return url.startswith('/assets/')
+
+    def WHITENOISE_ADD_HEADERS_FUNCTION(headers, path, url):  # noqa: N802
+        # El documento, el service worker y el manifiesto siempre se revalidan
+        # para que las actualizaciones de la PWA lleguen enseguida.
+        if url in ('/', '/index.html', '/sw.js', '/manifest.webmanifest') or url.startswith('/workbox-'):
+            headers['Cache-Control'] = 'no-cache'
 
 LOGGING = {
     'version': 1,
