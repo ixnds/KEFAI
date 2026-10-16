@@ -415,3 +415,10 @@ summary,
 .workspace-app .is-board .card-header .card-delete {
   display: none;
 }
+
+/* Phones: the tab bar already switches Estructura/Detalles, so the top bar keeps room for the timer. */
+@media (max-width: 900px) {
+  .workspace-app .topbar .button-cluster:has([aria-label*="estructura"]) {
+    display: none;
+  }
+}

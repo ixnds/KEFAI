@@ -25,6 +25,7 @@ const PATHS = {
   timer: 'M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 10v4l2.5 2M9 2h6',
   play: 'M7 4.5l12 7.5-12 7.5z',
   pause: 'M9 5v14M15 5v14',
+  skip: 'M5 5l10 7-10 7zM19 5v14',
   calendar: 'M5 6h14v15H5zM5 10h14M9 3v4M15 3v4',
   flag: 'M6 21V4M6 4h11l-2.5 4L17 12H6',
   tag: 'M3 12V4h8l10 10-8 8L3 12zM7.5 7.5h.01',

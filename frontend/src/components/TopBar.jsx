@@ -5,6 +5,7 @@
  */
 
 import Icon from './Icon';
+import { PomodoroClock } from './pomodoro/PomodoroPill';
 import { IconButton, Kbd, LiveInput } from './ui';
 import { formatRelativeTime } from '../lib/utils';
 
@@ -87,6 +88,8 @@ function TopBar({
   inspectorOpen,
   onToggleSidebar,
   onToggleInspector,
+  pomodoro,
+  onOpenPomodoro,
 }) {
   return (
     <header className="topbar">
@@ -117,6 +120,24 @@ function TopBar({
 
       <div className="topbar-group actions">
         <SaveBadge save={save} />
+
+        {pomodoro ? (
+          <button
+            type="button"
+            className={`topbar-pomodoro ${pomodoro.active ? "is-active" : ""} ${pomodoro.status === "paused" ? "is-paused" : ""}`}
+            data-phase={pomodoro.phase}
+            onClick={onOpenPomodoro}
+            aria-label="Abrir el modo enfoque (Pomodoro)"
+            title="Modo enfoque"
+          >
+            <Icon name="timer" size={16} />
+            {pomodoro.active ? (
+              <PomodoroClock pomodoro={pomodoro} />
+            ) : (
+              <span className="topbar-pomodoro-label">Enfoque</span>
+            )}
+          </button>
+        ) : null}
 
         <div className="button-cluster">
           <IconButton icon="undo" label="Deshacer (Ctrl+Z)" onClick={onUndo} disabled={!canUndo} />

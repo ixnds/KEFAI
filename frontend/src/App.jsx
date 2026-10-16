@@ -6,6 +6,10 @@ import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
 import { Button, IconButton, LiveInput, Menu, ProgressBar, Switch } from './components/ui';
 import { AccountSection, CloudHistory } from './components/settings/AccountSettings';
+import PomodoroPanel from './components/pomodoro/PomodoroPanel';
+import PomodoroPill from './components/pomodoro/PomodoroPill';
+import { recordFocusSession } from './lib/pomodoro';
+import { usePomodoro } from './state/usePomodoro';
 import AuthGate from './components/AuthGate';
 import { isFiltersActive, matchedSectionIds } from './lib/filtering';
 import { PRIORITIES, SECTION_COLORS, STATUSES, THEME_PRESETS } from './lib/constants';
@@ -602,6 +606,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
   const [spacePressed, setSpacePressed] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [pomodoroOpen, setPomodoroOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [compactViewport, setCompactViewport] = useState(() =>
     window.matchMedia('(max-width: 900px)').matches,
@@ -848,6 +853,25 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
 
   useAppearance(doc.settings);
 
+  // Modo enfoque: cada sesión de enfoque completada se suma al historial del
+  // documento (se sincroniza con la cuenta y alimenta la racha).
+  const pomodoroSettingsRef = useRef(doc.settings.pomodoro);
+  pomodoroSettingsRef.current = doc.settings.pomodoro;
+  const tasksRef = useRef(doc.tasks);
+  tasksRef.current = doc.tasks;
+  const handleFocusComplete = useCallback(({ minutes, taskId }) => {
+    const current = pomodoroSettingsRef.current ?? {};
+    dispatch({
+      type: 'settings/patch',
+      payload: { pomodoro: { ...current, history: recordFocusSession(current.history, minutes) } },
+    });
+    const focusedTask = taskId ? tasksRef.current.find((item) => item.id === taskId) : null;
+    setNotice(focusedTask
+      ? `¡Sesión completada! ${minutes} min de enfoque en «${focusedTask.title}».`
+      : `¡Sesión completada! ${minutes} min de enfoque.`);
+  }, [dispatch]);
+  const pomodoro = usePomodoro({ settings: doc.settings.pomodoro, onFocusComplete: handleFocusComplete });
+
   useEffect(() => {
     if (!notice) return undefined;
     const timer = window.setTimeout(() => setNotice(''), 4000);
@@ -892,6 +916,8 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
             dispatch({ type: 'view/patch', payload: { inspectorOpen: !doc.view.inspectorOpen } });
           }
         }}
+        pomodoro={pomodoro}
+        onOpenPomodoro={() => setPomodoroOpen(true)}
       />
 
       {compactViewport ? (
@@ -1178,6 +1204,17 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
           onSelectTask={selectTask}
         />
       ) : null}
+      <PomodoroPill pomodoro={pomodoro} onOpen={() => setPomodoroOpen(true)} hidden={pomodoroOpen} />
+      <PomodoroPanel
+        open={pomodoroOpen}
+        onClose={() => setPomodoroOpen(false)}
+        pomodoro={pomodoro}
+        sections={doc.sections}
+        tasks={doc.tasks}
+        history={doc.settings.pomodoro?.history}
+        settings={doc.settings.pomodoro ?? {}}
+        onPatchSettings={(next) => dispatch({ type: 'settings/patch', payload: { pomodoro: next } })}
+      />
       {settingsOpen ? (
         <WorkspaceSettings
           doc={doc}

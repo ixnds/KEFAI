@@ -1,0 +1,647 @@
+/*
+ * Modo enfoque (Pomodoro): anillo con degradado pastel por fase, halo que
+ * respira mientras corre, estallido al completar y cápsula flotante.
+ */
+
+/* ---------- Phase palettes ---------- */
+
+[data-phase="focus"] {
+  --pomo-a: var(--accent);
+  --pomo-b: var(--accent-2);
+  --pomo-c: color-mix(in oklab, var(--accent-2), var(--accent-3) 55%);
+}
+
+[data-phase="short"],
+[data-phase="long"] {
+  --pomo-a: color-mix(in oklab, var(--success) 85%, var(--info));
+  --pomo-b: color-mix(in oklab, var(--info) 75%, var(--success));
+  --pomo-c: color-mix(in oklab, var(--info), var(--accent) 35%);
+}
+
+/* ---------- Keyframes ---------- */
+
+@keyframes pomo-breathe {
+  0%, 100% { opacity: .5; transform: scale(.92); }
+  50% { opacity: .85; transform: scale(1.06); }
+}
+
+@keyframes pomo-fly {
+  0% { opacity: 1; transform: rotate(var(--angle)) translateY(0) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--angle)) translateY(-150px) scale(.2); }
+}
+
+@keyframes pomo-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--pomo-a) 45%, transparent); }
+  50% { box-shadow: 0 0 0 7px color-mix(in oklab, var(--pomo-a) 0%, transparent); }
+}
+
+@keyframes pomo-ring-in {
+  from { opacity: 0; transform: scale(.9) rotate(-12deg); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Dialog ---------- */
+
+.pomodoro-dialog {
+  width: min(520px, calc(100vw - 24px));
+}
+
+.pomodoro-body {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding-bottom: var(--space-5);
+}
+
+.pomodoro-phases {
+  display: inline-flex;
+  max-width: 100%;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--bg-inset);
+}
+
+.pomodoro-phases button {
+  min-height: 34px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+
+.pomodoro-phases button.is-active {
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-1);
+  color: var(--accent-text);
+}
+
+/* ---------- Stage, aura and ring ---------- */
+
+.pomodoro-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: var(--space-3);
+}
+
+.pomodoro-aura {
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 30%, color-mix(in oklab, var(--pomo-a) 45%, transparent), transparent 60%),
+    radial-gradient(circle at 70% 70%, color-mix(in oklab, var(--pomo-b) 40%, transparent), transparent 60%);
+  filter: blur(28px);
+  opacity: .4;
+  transform: scale(.92);
+  transition: opacity var(--dur-slow) var(--ease-out), background var(--dur-slow) var(--ease-out);
+  pointer-events: none;
+}
+
+.pomodoro-stage[data-status="running"] .pomodoro-aura {
+  animation: pomo-breathe 4.8s var(--ease-in-out) infinite;
+}
+
+.pomodoro-stage[data-status="paused"] .pomodoro-aura {
+  opacity: .25;
+}
+
+.pomodoro-ring {
+  position: relative;
+  flex: 0 0 auto;
+  animation: pomo-ring-in var(--dur-slow) var(--ease-spring-soft, var(--ease-out)) both;
+}
+
+.pomodoro-ring svg {
+  display: block;
+  overflow: visible;
+}
+
+.pomodoro-stop-a { stop-color: var(--pomo-a); }
+.pomodoro-stop-b { stop-color: var(--pomo-b); }
+.pomodoro-stop-c { stop-color: var(--pomo-c); }
+
+.pomodoro-track {
+  stroke: color-mix(in oklab, var(--pomo-a) 12%, var(--bg-inset));
+}
+
+.pomodoro-arc {
+  transition: stroke-dashoffset .7s var(--ease-out);
+  filter: drop-shadow(0 4px 10px color-mix(in oklab, var(--pomo-a) 35%, transparent));
+}
+
+.pomodoro-ring[data-status="running"] .pomodoro-arc {
+  transition: none;
+}
+
+.pomodoro-dot {
+  fill: var(--white);
+  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--pomo-b) 80%, transparent));
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.pomodoro-ring.is-mini .pomodoro-dot {
+  display: none;
+}
+
+.pomodoro-ring-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.pomodoro-time {
+  color: var(--text-primary);
+  font-size: 58px;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -.03em;
+  line-height: 1;
+}
+
+.pomodoro-phase-label {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-kicker);
+  text-transform: uppercase;
+}
+
+.pomodoro-rounds {
+  display: flex;
+  gap: var(--space-1_5);
+}
+
+.pomodoro-rounds i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--pomo-a) 18%, var(--bg-inset));
+  transition: background var(--dur-base) var(--ease-out), transform var(--dur-spring, 420ms) var(--ease-spring, var(--ease-out));
+}
+
+.pomodoro-rounds i.is-done {
+  background: linear-gradient(135deg, var(--pomo-a), var(--pomo-b));
+  transform: scale(1.1);
+}
+
+.pomodoro-rounds i.is-current {
+  background: color-mix(in oklab, var(--pomo-a) 55%, var(--white));
+  animation: pomo-pulse 2.4s var(--ease-in-out) infinite;
+}
+
+/* ---------- Completion burst ---------- */
+
+.pomodoro-burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.pomodoro-burst i {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--pomo-a);
+  opacity: 0;
+  animation: pomo-fly 1s var(--ease-out) var(--delay) both;
+}
+
+.pomodoro-burst i:nth-child(3n + 1) { background: var(--pomo-b); }
+.pomodoro-burst i:nth-child(3n + 2) { background: var(--pomo-c); width: 7px; height: 7px; }
+.pomodoro-burst i:nth-child(4n) { border-radius: 2px; }
+
+/* ---------- Controls ---------- */
+
+.pomodoro-focus-task {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: var(--space-1_5);
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.pomodoro-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.pomodoro-controls .icon-button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+
+.pomodoro-play {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--pomo-a), var(--pomo-b) 60%, var(--pomo-c));
+  box-shadow: 0 10px 28px color-mix(in oklab, var(--pomo-a) 38%, transparent), inset 0 1px 0 color-mix(in oklab, var(--white) 45%, transparent);
+  color: var(--white);
+  transition: transform var(--dur-spring, 420ms) var(--ease-spring, var(--ease-out)), box-shadow var(--dur-base) var(--ease-out);
+}
+
+.pomodoro-play:hover {
+  box-shadow: 0 14px 34px color-mix(in oklab, var(--pomo-a) 46%, transparent), inset 0 1px 0 color-mix(in oklab, var(--white) 45%, transparent);
+  transform: translateY(-2px);
+}
+
+.pomodoro-play:active {
+  transform: scale(.92);
+  transition-duration: 90ms;
+}
+
+.pomodoro-play svg {
+  fill: currentColor;
+}
+
+/* ---------- Task picker ---------- */
+
+.pomodoro-task-picker {
+  display: grid;
+  width: 100%;
+  gap: var(--space-1_5);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.pomodoro-task-picker select {
+  width: 100%;
+  height: var(--control-h-lg);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-inset);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+/* ---------- Stats ---------- */
+
+.pomodoro-stats {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.pomodoro-stat {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  text-align: center;
+}
+
+.pomodoro-stat strong {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  color: var(--text-primary);
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.pomodoro-stat span {
+  color: var(--text-tertiary);
+  font-size: var(--text-2xs);
+}
+
+.pomodoro-stat.is-streak strong {
+  color: var(--accent-text);
+}
+
+.pomodoro-week {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+}
+
+.pomodoro-week span {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+}
+
+.pomodoro-week span > i {
+  position: relative;
+  width: 100%;
+  max-width: 26px;
+  height: 56px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-inset);
+  overflow: hidden;
+}
+
+.pomodoro-week span > i::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--h);
+  border-radius: inherit;
+  background: linear-gradient(0deg, var(--accent), var(--accent-2));
+  content: "";
+  opacity: .75;
+  transition: height var(--dur-slow) var(--ease-out);
+}
+
+.pomodoro-week span.is-today > i::after {
+  opacity: 1;
+}
+
+.pomodoro-week small {
+  color: var(--text-tertiary);
+  font-size: var(--text-2xs);
+}
+
+.pomodoro-week span.is-today small {
+  color: var(--accent-text);
+  font-weight: var(--weight-semibold);
+}
+
+/* ---------- Settings ---------- */
+
+.pomodoro-settings {
+  width: 100%;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.pomodoro-settings summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  list-style: none;
+}
+
+.pomodoro-settings summary::-webkit-details-marker {
+  display: none;
+}
+
+.pomodoro-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.pomodoro-number {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.pomodoro-stepper {
+  display: flex;
+  height: var(--control-h-lg);
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-inset);
+}
+
+.pomodoro-stepper button {
+  width: 40px;
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font-size: var(--text-lg);
+}
+
+.pomodoro-stepper button:disabled {
+  color: var(--text-disabled);
+  cursor: not-allowed;
+}
+
+.pomodoro-stepper input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+  text-align: center;
+  -moz-appearance: textfield;
+}
+
+.pomodoro-stepper input::-webkit-inner-spin-button,
+.pomodoro-stepper input::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+/* ---------- Top bar trigger ---------- */
+
+.topbar-pomodoro {
+  display: inline-flex;
+  height: 34px;
+  align-items: center;
+  gap: var(--space-1_5);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-pill);
+  background: var(--bg-raised);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition:
+    transform var(--dur-spring, 420ms) var(--ease-spring, var(--ease-out)),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.topbar-pomodoro:hover {
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+}
+
+.topbar-pomodoro:active {
+  transform: scale(.94);
+  transition-duration: 90ms;
+}
+
+.topbar-pomodoro.is-active {
+  border-color: transparent;
+  background: linear-gradient(120deg, var(--pomo-a), var(--pomo-b));
+  color: var(--white);
+  box-shadow: 0 4px 14px color-mix(in oklab, var(--pomo-a) 30%, transparent);
+}
+
+.topbar-pomodoro.is-paused {
+  opacity: .8;
+}
+
+/* ---------- Floating pill ---------- */
+
+.pomodoro-pill {
+  position: fixed;
+  z-index: var(--z-floating);
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--glass-border, var(--border-subtle));
+  border-radius: var(--radius-pill);
+  background: var(--glass-bg-strong, var(--bg-overlay));
+  box-shadow: var(--glass-highlight, none), var(--shadow-3);
+  backdrop-filter: blur(22px) saturate(1.8);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  transform: translateX(-50%);
+  animation: kefai-rise var(--dur-base) var(--ease-out) both;
+}
+
+.pomodoro-pill-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px var(--space-3) 2px 2px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  text-align: left;
+}
+
+.pomodoro-pill-text {
+  display: grid;
+  line-height: 1.15;
+}
+
+.pomodoro-pill-time {
+  color: var(--text-primary);
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+}
+
+.pomodoro-pill-text small {
+  color: var(--text-tertiary);
+  font-size: var(--text-2xs);
+}
+
+.pomodoro-pill-toggle {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--pomo-a), var(--pomo-b));
+  color: var(--white);
+  transition: transform var(--dur-spring, 420ms) var(--ease-spring, var(--ease-out));
+}
+
+.pomodoro-pill-toggle:active {
+  transform: scale(.9);
+  transition-duration: 90ms;
+}
+
+.pomodoro-pill-toggle svg {
+  fill: currentColor;
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 900px) {
+  .pomodoro-pill {
+    bottom: calc(62px + max(10px, env(safe-area-inset-bottom)) + 12px);
+  }
+
+  .topbar-pomodoro .topbar-pomodoro-label {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .pomodoro-time {
+    font-size: 52px;
+  }
+
+  .pomodoro-phases button {
+    padding: 0 var(--space-2);
+    font-size: var(--text-xs);
+  }
+
+  .pomodoro-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pomodoro-stat {
+    padding: var(--space-2);
+  }
+}
+
+/* ---------- Motion preferences ---------- */
+
+:root[data-reduce-motion="true"] .pomodoro-aura,
+:root[data-reduce-motion="true"] .pomodoro-burst,
+:root[data-reduce-motion="true"] .pomodoro-rounds i.is-current {
+  animation: none !important;
+}
+
+:root[data-reduce-motion="true"] .pomodoro-burst {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pomodoro-aura,
+  .pomodoro-rounds i.is-current {
+    animation: none !important;
+  }
+
+  .pomodoro-burst {
+    display: none;
+  }
+}
+
+/* The selected task chip follows the phase colors too. */
+.pomodoro-focus-task {
+  background: color-mix(in oklab, var(--pomo-a) 13%, transparent);
+  color: color-mix(in oklab, var(--pomo-a), var(--ink) 30%);
+}
