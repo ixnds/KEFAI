@@ -43,6 +43,8 @@ La interfaz móvil separa **Workspace**, donde se visualizan y modifican las cat
 
 ## Publicar en Railway (app web + API + PostgreSQL)
 
+Producción actual: <https://kefai-task.up.railway.app>
+
 El repositorio trae `railway.json` y `Dockerfile.api` en la raíz: Railway compila la app web (Vite + PWA) y la sirve desde el mismo servicio que la API de Django, bajo un único dominio. Además **aplica las migraciones antes de cada despliegue** (crea y actualiza las tablas de usuarios, espacios de trabajo e historial) y comprueba `/api/health/`.
 
 1. En <https://railway.com> crea un proyecto: **New Project → Deploy from GitHub repo → `Sai1ss/KEFAI`** (conecta la cuenta Sai1ss si lo pide).
@@ -55,31 +57,11 @@ El repositorio trae `railway.json` y `Dockerfile.api` en la raíz: Railway compi
    - `DJANGO_ALLOWED_HOSTS` = tu dominio propio, por ejemplo `kefaitask.com,www.kefaitask.com` (cada dominio permitido también es origen de confianza para CSRF).
 5. **Settings → Networking → Generate Domain**. Railway asigna algo como `kefai-production.up.railway.app`; ese dominio se añade solo a los hosts permitidos.
 6. Comprueba `https://TU-DOMINIO.up.railway.app/api/health/` → `{"status": "ok"}`.
-7. Dominio propio: **Settings → Networking → Custom Domain**, crea en tu proveedor de DNS los registros que indica Railway (CNAME y TXT `_railway-verify`) y añade el dominio a `DJANGO_ALLOWED_HOSTS`. No necesitas Vercel: la app web ya va incluida.
+7. Dominio propio: **Settings → Networking → Custom Domain**, crea en tu proveedor de DNS los registros que indica Railway (CNAME y TXT `_railway-verify`) y añade el dominio a `DJANGO_ALLOWED_HOSTS`. La app web ya va incluida en el mismo servicio.
 
 Para crear un administrador: en Railway, servicio de la API → **⋯ → Shell** (o `railway run`) y ejecuta `python manage.py createsuperuser`.
 
-## Publicar gratis en Internet (Vercel + Render + Neon)
-
-Arquitectura: **Vercel** sirve la app (rápida, CDN, HTTPS) y reenvía `/api` a la **API Django en Render**; los datos viven en **PostgreSQL de Neon**. Para el navegador todo ocurre en el mismo dominio, así que las cookies de sesión y CSRF funcionan sin CORS. Los tres tienen plan gratuito sin tarjeta.
-
-> Limitación del plan gratuito de Render: la API se duerme tras 15 minutos sin uso y tarda unos 30-60 s en despertar. La app sigue funcionando con la copia local mientras tanto y sincroniza cuando la API responde.
-
-1. **GitHub:** sube este proyecto a un repositorio privado (ver más abajo). Vercel y Render despliegan automáticamente con cada `git push` a `main`. GitHub Actions ejecuta el build y los tests (`.github/workflows/ci.yml`).
-2. **Neon (base de datos):** crea una cuenta en <https://neon.tech>, crea un proyecto (región cercana, por ejemplo `AWS US East`) y copia la *connection string* (`postgresql://usuario:clave@ep-xxx.neon.tech/neondb?sslmode=require`).
-3. **Render (API):** en <https://render.com> elige **New → Blueprint**, conecta el repositorio y Render leerá `render.yaml` (servicio `kefai-api`). Completa las variables que pide:
-   - `DATABASE_URL`: la cadena de Neon.
-   - `DJANGO_ALLOWED_HOSTS`: `kefai-api.onrender.com` (el dominio real que te asigne Render).
-   - `DJANGO_CSRF_TRUSTED_ORIGINS`: `https://TU-APP.vercel.app` (lo sabrás en el paso 4; puedes volver a editarlo).
-   - `DJANGO_SECRET_KEY` se genera solo.
-   Comprueba que `https://kefai-api.onrender.com/api/health/` responde `{"status": "ok"}`.
-4. **Vercel (app):** en <https://vercel.com> elige **Add New → Project**, importa el repositorio y en **Root Directory** selecciona `frontend`. Si Render te asignó un nombre distinto de `kefai-api.onrender.com`, cámbialo antes en `frontend/vercel.json`. Despliega y copia tu URL (`https://TU-APP.vercel.app`).
-5. Vuelve a Render y pon esa URL en `DJANGO_CSRF_TRUSTED_ORIGINS` (si añades un dominio propio en Vercel, añádelo separado por coma).
-6. Abre la URL de Vercel, crea tu cuenta y comparte el enlace. En el celular se instala como app desde el navegador (ver "Instalar en celular o tablet").
-
-Para crear un administrador: en Render abre **Shell** del servicio y ejecuta `python manage.py createsuperuser`; el panel queda en `https://TU-APP.vercel.app/admin/`.
-
-### Subir a GitHub
+## Código fuente
 
 1. Crea un repositorio **privado** vacío en <https://github.com/new> (sin README ni .gitignore).
 2. En esta carpeta:
@@ -129,7 +111,7 @@ La versión actual es una aplicación web instalable (PWA); **todavía no incluy
 
 El backend y dominio aún deben desplegarse, y el identificador nativo definitivo depende del dominio que elijas. No he creado los proyectos nativos todavía: primero hay que fijar ese ID y resolver el acceso autenticado desde WebView para evitar dejar una configuración de publicación incorrecta.
 
-## Despliegue con HTTPS y PostgreSQL
+## Alternativa: servidor propio con Docker Compose
 
 El despliegue propio usa Docker Compose, PostgreSQL y Caddy para obtener y renovar automáticamente el certificado HTTPS. Requiere una computadora/VPS encendida y un dominio cuyo DNS apunte a ella; permite el acceso desde cualquier red.
 
