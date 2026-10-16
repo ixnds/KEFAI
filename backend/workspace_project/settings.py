@@ -4,7 +4,10 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-DEBUG = environ.get('DEBUG', '1') == '1'
+# En una plataforma de despliegue (Railway/Render) DEBUG queda apagado salvo que
+# se pida explícitamente: nunca se muestran páginas de error internas al público.
+ON_PLATFORM = bool(environ.get('RAILWAY_ENVIRONMENT_NAME') or environ.get('RENDER'))
+DEBUG = environ.get('DEBUG', '0' if ON_PLATFORM else '1') == '1'
 SECRET_KEY = environ.get('DJANGO_SECRET_KEY', 'local-development-only-change-before-deploy')
 if not DEBUG and SECRET_KEY == 'local-development-only-change-before-deploy':
     raise RuntimeError('DJANGO_SECRET_KEY debe configurarse antes de desplegar.')
@@ -88,6 +91,12 @@ def database_sslmode(parsed):
 
 
 database_url = environ.get('DATABASE_URL')
+if ON_PLATFORM and not database_url and not environ.get('ALLOW_SQLITE_IN_PRODUCTION'):
+    # SQLite dentro de un contenedor se borra en cada despliegue: perderíamos cuentas y datos.
+    raise RuntimeError(
+        'Falta DATABASE_URL. En Railway añade al servicio la variable '
+        'DATABASE_URL = ${{Postgres.DATABASE_URL}} para usar la base de datos PostgreSQL.'
+    )
 if database_url:
     parsed_database = urlparse(database_url)
     if parsed_database.scheme in ('postgres', 'postgresql'):
