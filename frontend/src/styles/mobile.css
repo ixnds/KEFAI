@@ -245,3 +245,173 @@ summary,
     animation: kefai-rise var(--dur-base) var(--ease-spring-soft) both;
   }
 }
+
+/* ---------- Phone list view ("board"): real size, native scroll, thumb-sized ---------- */
+
+.workspace-app .canvas-stage.is-board {
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-3) var(--space-6);
+  background-image: none;
+  cursor: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+.board-list {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.workspace-app .is-board .section-card.is-root {
+  position: relative;
+  width: auto;
+  min-width: 0;
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border-radius: var(--radius-xl);
+}
+
+.workspace-app .is-board .section-card.is-root:hover {
+  transform: none;
+}
+
+.workspace-app .is-board .card-header {
+  min-height: 48px;
+  gap: var(--space-1);
+  padding-bottom: var(--space-2);
+  cursor: default;
+}
+
+.workspace-app .is-board .card-header .nested-card-marker {
+  width: 10px;
+  height: 10px;
+}
+
+.workspace-app .is-board .card-title {
+  min-width: 0;
+  padding: var(--space-1_5) var(--space-2);
+  margin-left: calc(var(--space-1) * -1);
+  border-radius: var(--radius-md);
+  font-size: 17px;
+  font-weight: var(--weight-semibold);
+  transition: background-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.workspace-app .is-board .card-title:focus {
+  background: var(--bg-inset);
+  box-shadow: 0 0 0 2px var(--accent-border);
+  outline: none;
+}
+
+.workspace-app .is-board .section-card.is-nested .card-title {
+  font-size: 16px;
+}
+
+.workspace-app .is-board .card-header .icon-button {
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+}
+
+.workspace-app .is-board .card-count {
+  font-size: var(--text-xs);
+}
+
+.workspace-app .is-board .card-task {
+  min-height: 48px;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-1);
+}
+
+.workspace-app .is-board .task-check {
+  width: 26px;
+  height: 26px;
+  margin-top: 0;
+}
+
+.workspace-app .is-board .task-check svg {
+  width: 15px;
+  height: 15px;
+}
+
+.workspace-app .is-board .task-open-title {
+  font-size: var(--text-md);
+  line-height: var(--leading-snug);
+  white-space: normal;
+}
+
+.workspace-app .is-board .task-open-meta {
+  font-size: var(--text-xs);
+}
+
+.workspace-app .is-board .task-delete-button {
+  width: 36px;
+  height: 36px;
+  opacity: .55;
+}
+
+.workspace-app .is-board .card-compose {
+  min-height: 48px;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border-radius: var(--radius-lg);
+}
+
+.workspace-app .is-board .card-compose input {
+  height: 46px;
+  font-size: 16px;
+}
+
+.workspace-app .is-board .card-compose button {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+}
+
+.workspace-app .is-board .card-footer-action {
+  min-height: 40px;
+  font-size: var(--text-sm);
+}
+
+.workspace-app .is-board .section-children {
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.workspace-app .is-board .section-card.is-nested {
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+}
+
+.board-add {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 1.5px dashed var(--accent-border);
+  border-radius: var(--radius-xl);
+  background: color-mix(in oklab, var(--bg-raised) 60%, transparent);
+  color: var(--accent-text);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  transition:
+    transform var(--dur-spring) var(--ease-spring),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.board-add:active {
+  transform: scale(.97);
+  background: var(--accent-subtle);
+  transition-duration: 90ms;
+}
+
+/* Deleting a category lives in "Detalles" on phones: more room for the title, no accidental taps. */
+.workspace-app .is-board .card-header .card-delete {
+  display: none;
+}

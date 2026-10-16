@@ -66,6 +66,7 @@ function SectionCard({
   tasks,
   children,
   nested = false,
+  board = false,
   subtaskCounts,
   hiddenCount,
   stats,
@@ -99,7 +100,7 @@ function SectionCard({
     <article
       className={`section-card ${nested ? 'is-nested' : 'is-root'} ${selected ? 'is-selected' : ''} ${dimmed ? 'is-dimmed' : ''}`}
       style={{
-        ...(nested ? {} : { left: section.x, top: section.y, width: section.width }),
+        ...(nested || board ? {} : { left: section.x, top: section.y, width: section.width }),
         '--card-accent': accent,
       }}
       data-section-id={section.id}
@@ -119,7 +120,7 @@ function SectionCard({
           }
         }}
       >
-        {nested ? <span className="nested-card-marker" aria-hidden="true" /> : (
+        {nested || board ? <span className="nested-card-marker" aria-hidden="true" /> : (
           <span className="card-grip" aria-hidden="true">
             <Icon name="grip" size={14} />
           </span>
@@ -155,6 +156,7 @@ function SectionCard({
           icon="trash"
           size={14}
           tone="danger"
+          className="card-delete"
           label={`Eliminar ${section.title} y su contenido`}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => onDeleteSection(section.id)}
@@ -219,7 +221,7 @@ function SectionCard({
         </>
       )}
 
-      {nested ? null : (
+      {nested || board ? null : (
         <span
           className="card-resize"
           role="separator"

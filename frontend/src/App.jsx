@@ -606,6 +606,24 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
   const [compactViewport, setCompactViewport] = useState(() =>
     window.matchMedia('(max-width: 900px)').matches,
   );
+  // En el celular: lista vertical cómoda ('board') o lienzo libre ('canvas'). Preferencia del dispositivo.
+  const [mobileLayout, setMobileLayout] = useState(() => {
+    try {
+      return window.localStorage.getItem('kefai:mobile-layout') === 'canvas' ? 'canvas' : 'board';
+    } catch {
+      return 'board';
+    }
+  });
+  const toggleMobileLayout = () => {
+    const next = mobileLayout === 'board' ? 'canvas' : 'board';
+    setMobileLayout(next);
+    try {
+      window.localStorage.setItem('kefai:mobile-layout', next);
+    } catch {
+      // Sin almacenamiento solo se pierde la preferencia.
+    }
+  };
+  const canvasLayout = compactViewport ? mobileLayout : 'canvas';
 
   const section = getSection(doc.sections, doc.view.selectedSectionId);
   const task = getTask(doc.tasks, doc.view.selectedTaskId);
@@ -913,7 +931,15 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
                 disabled: !section,
                 onSelect: () => createSection(section?.id ?? null),
               },
-              { id: 'fit', label: 'Encajar el lienzo', icon: 'fit', onSelect: fitCanvas },
+              {
+                id: 'layout',
+                label: mobileLayout === 'board' ? 'Ver como lienzo libre' : 'Ver como lista',
+                icon: mobileLayout === 'board' ? 'grid' : 'tree',
+                onSelect: toggleMobileLayout,
+              },
+              ...(mobileLayout === 'canvas'
+                ? [{ id: 'fit', label: 'Encajar el lienzo', icon: 'fit', onSelect: fitCanvas }]
+                : []),
               { type: 'separator', id: 'sep-month' },
               {
                 id: 'month',
@@ -1125,6 +1151,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
             dispatch({ type: 'doc/replace', payload: { doc: sample } });
           }}
           onFit={fitCanvas}
+          layout={canvasLayout}
         />
         {visibleInspector ? (
           <Inspector

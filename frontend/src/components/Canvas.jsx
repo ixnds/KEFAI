@@ -41,7 +41,11 @@ function Canvas({
   onDeleteSection,
   onLoadSample,
   onFit,
+  layout = 'canvas',
 }) {
+  // En el celular (layout "board") las tarjetas se muestran como una lista
+  // vertical a tamaño real, con desplazamiento nativo y sin arrastres.
+  const board = layout === 'board';
   const gestureRef = useRef(null);
   const frameRef = useRef(null);
   const fitAfterLoadRef = useRef(false);
@@ -59,7 +63,7 @@ function Canvas({
 
   useLayoutEffect(() => {
     const stage = stageRef.current;
-    if (!stage) return;
+    if (!stage || board) return;
 
     const roots = childSections(sections, null);
     const cards = new Map(
@@ -111,7 +115,7 @@ function Canvas({
       const maxY = placed.reduce((max, section) => Math.max(max, section.y + section.height), 0);
       if (maxX > stage.clientWidth || maxY > stage.clientHeight) onFit();
     }
-  }, [onFit, onMoveSection, sections, stageRef, tasks, view.pan.x, view.pan.y, view.zoom]);
+  }, [board, onFit, onMoveSection, sections, stageRef, tasks, view.pan.x, view.pan.y, view.zoom]);
 
   const toWorld = useCallback(
     (clientX, clientY) => {
@@ -131,7 +135,7 @@ function Canvas({
   // navegador entero.
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage) return undefined;
+    if (!stage || board) return undefined;
 
     const onWheel = (event) => {
       event.preventDefault();
@@ -163,7 +167,7 @@ function Canvas({
 
     stage.addEventListener('wheel', onWheel, { passive: false });
     return () => stage.removeEventListener('wheel', onWheel);
-  }, [onCamera, stageRef]);
+  }, [board, onCamera, stageRef]);
 
   const beginGesture = (event, gesture) => {
     gestureRef.current = gesture;
@@ -299,13 +303,14 @@ function Canvas({
           </div>
         ) : null}
         nested={nested}
+        board={board}
         subtaskCounts={subtaskCounts}
         hiddenCount={ownTasks.length - visibleTasks.length}
         stats={{ ...sectionStats(sections, tasks, section.id), children: childSectionsList.length }}
         selected={view.selectedSectionId === section.id}
         dimmed={filtersActive && !matchedIds.has(section.id)}
         selectedTaskId={view.selectedTaskId}
-        onPointerDownHeader={handleCardPointerDown}
+        onPointerDownHeader={board ? (event, id) => onSelectSection(id) : handleCardPointerDown}
         onResizePointerDown={handleResizePointerDown}
         onSelectSection={onSelectSection}
         onSelectTask={onSelectTask}
@@ -319,6 +324,22 @@ function Canvas({
       />
     );
   };
+
+  if (board && sections.length) {
+    // Mismo orden visual que en el lienzo: de arriba abajo y de izquierda a derecha.
+    const roots = [...childSections(sections, null)].sort((a, b) => a.y - b.y || a.x - b.x);
+    return (
+      <main ref={stageRef} className="canvas-stage is-board" aria-label="Categorías">
+        <div className="board-list">
+          {roots.map((section) => renderSectionCard(section))}
+          <button type="button" className="board-add" onClick={() => onCreateSection(null)}>
+            <Icon name="plus" size={18} />
+            Nueva categoría
+          </button>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main
