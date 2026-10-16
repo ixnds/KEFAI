@@ -43,10 +43,10 @@ La interfaz móvil separa **Workspace**, donde se visualizan y modifican las cat
 
 ## Publicar en Railway (API + base de datos PostgreSQL)
 
-La API ya trae `backend/railway.json`: Railway instala las dependencias, recopila los estáticos, **aplica las migraciones antes de cada despliegue** (crea y actualiza las tablas de usuarios, espacios de trabajo e historial) y comprueba `/api/health/`.
+La API ya trae `railway.json` (en la raíz del repositorio; Railway lo lee aunque el Root Directory sea `backend`): Railway instala las dependencias, recopila los estáticos, **aplica las migraciones antes de cada despliegue** (crea y actualiza las tablas de usuarios, espacios de trabajo e historial) y comprueba `/api/health/`.
 
 1. En <https://railway.com> crea un proyecto: **New Project → Deploy from GitHub repo → `Sai1ss/KEFAI`** (conecta la cuenta Sai1ss si lo pide).
-2. Abre el servicio creado → **Settings → Source → Root Directory:** `backend`. En **Config-as-code** indica `backend/railway.json` si no lo detecta solo.
+2. Abre el servicio creado → **Settings → Source → Root Directory:** `backend`. No hace falta tocar Config-as-code: Railway lee `/railway.json` de la raíz.
 3. En el lienzo del proyecto: **+ Create → Database → PostgreSQL**. Railway crea la base de datos con su usuario y contraseña.
 4. En el servicio de la API → **Variables**, añade:
    - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}` (referencia a la base; usa la red privada de Railway).
