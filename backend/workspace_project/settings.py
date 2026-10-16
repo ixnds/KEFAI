@@ -1,6 +1,6 @@
 from pathlib import Path
 from os import environ
-from urllib.parse import urlparse, unquote
+from urllib.parse import parse_qs, unquote, urlparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -13,10 +13,17 @@ ALLOWED_HOSTS = ['*'] if DEBUG else [
     for host in environ.get('DJANGO_ALLOWED_HOSTS', '').split(',')
     if host.strip()
 ]
-# Render publica el dominio asignado al servicio en esta variable.
-RENDER_EXTERNAL_HOSTNAME = environ.get('RENDER_EXTERNAL_HOSTNAME')
-if RENDER_EXTERNAL_HOSTNAME and not DEBUG:
-    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+# Railway y Render publican el dominio asignado al servicio en estas variables.
+PLATFORM_HOSTNAMES = [
+    hostname
+    for hostname in (environ.get('RAILWAY_PUBLIC_DOMAIN'), environ.get('RENDER_EXTERNAL_HOSTNAME'))
+    if hostname
+]
+if not DEBUG:
+    ALLOWED_HOSTS.extend(PLATFORM_HOSTNAMES)
+    if environ.get('RAILWAY_ENVIRONMENT_NAME'):
+        # Railway comprueba /api/health/ con este Host al desplegar.
+        ALLOWED_HOSTS.append('healthcheck.railway.app')
 if not DEBUG and not ALLOWED_HOSTS:
     raise RuntimeError('DJANGO_ALLOWED_HOSTS debe incluir el dominio público de KEFAI.')
 
@@ -67,6 +74,19 @@ DATABASES = {
         'NAME': BASE_DIR / 'db.sqlite3',
     },
 }
+
+
+def database_sslmode(parsed):
+    """`sslmode` de la URL si viene; si no, SSL obligatorio salvo en redes privadas."""
+    requested = parse_qs(parsed.query).get('sslmode')
+    if requested:
+        return requested[0]
+    hostname = parsed.hostname or ''
+    if hostname in ('database', 'db', 'localhost', '127.0.0.1') or hostname.endswith('.railway.internal'):
+        return 'prefer'
+    return 'require'
+
+
 database_url = environ.get('DATABASE_URL')
 if database_url:
     parsed_database = urlparse(database_url)
@@ -80,14 +100,12 @@ if database_url:
             'PORT': parsed_database.port or 5432,
             'CONN_MAX_AGE': 60,
             'CONN_HEALTH_CHECKS': True,
-            'OPTIONS': {
-                'sslmode': 'require'
-            } if parsed_database.hostname not in ('database', 'db', 'localhost', '127.0.0.1') else {},
+            'OPTIONS': {'sslmode': database_sslmode(parsed_database)},
         }
     else:
         raise RuntimeError('DATABASE_URL debe usar PostgreSQL.')
 
-CSRF_TRUSTED_ORIGINS = [
+CSRF_TRUSTED_ORIGINS = [f"https://{hostname}" for hostname in PLATFORM_HOSTNAMES] + [
     origin.strip()
     for origin in environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',')
     if origin.strip()

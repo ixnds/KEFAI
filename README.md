@@ -41,6 +41,24 @@ Publica KEFAI bajo un dominio HTTPS y abre ese dominio en el navegador:
 
 La interfaz móvil separa **Workspace**, donde se visualizan y modifican las categorías en el lienzo, de **Detalles**, donde se puede explorar y editar la información de cada categoría, subsección o tarea. Selecciona una categoría desde la lista de detalles para abrir sus propiedades, tareas y subsecciones. Las vistas se adaptan a pantalla táctil y a las áreas seguras del dispositivo. La app instalada conserva la interfaz para abrirla sin conexión. El service worker se registra en el build de producción; el servidor Vite de desarrollo no incluye este comportamiento offline. Las peticiones de cuenta y base de datos nunca se guardan en la caché del service worker; los cambios se guardan primero en el navegador y se sincronizan al volver la conexión.
 
+## Publicar en Railway (API + base de datos PostgreSQL)
+
+La API ya trae `backend/railway.json`: Railway instala las dependencias, recopila los estáticos, **aplica las migraciones antes de cada despliegue** (crea y actualiza las tablas de usuarios, espacios de trabajo e historial) y comprueba `/api/health/`.
+
+1. En <https://railway.com> crea un proyecto: **New Project → Deploy from GitHub repo → `Sai1ss/KEFAI`** (conecta la cuenta Sai1ss si lo pide).
+2. Abre el servicio creado → **Settings → Source → Root Directory:** `backend`. En **Config-as-code** indica `backend/railway.json` si no lo detecta solo.
+3. En el lienzo del proyecto: **+ Create → Database → PostgreSQL**. Railway crea la base de datos con su usuario y contraseña.
+4. En el servicio de la API → **Variables**, añade:
+   - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}` (referencia a la base; usa la red privada de Railway).
+   - `DJANGO_SECRET_KEY` = una clave larga y aleatoria (50+ caracteres).
+   - `DEBUG` = `0`
+   - `DJANGO_CSRF_TRUSTED_ORIGINS` = la URL pública del frontend (por ejemplo `https://kefai.vercel.app`), si el frontend vive en otro dominio.
+5. **Settings → Networking → Generate Domain**. Railway asigna algo como `kefai-production.up.railway.app`; ese dominio se añade solo a los hosts permitidos.
+6. Comprueba `https://TU-DOMINIO.up.railway.app/api/health/` → `{"status": "ok"}`.
+7. Frontend en Vercel: cambia en `frontend/vercel.json` el destino de `/api`, `/admin` y `/static` por tu dominio de Railway y haz `git push`.
+
+Para crear un administrador: en Railway, servicio de la API → **⋯ → Shell** (o `railway run`) y ejecuta `python manage.py createsuperuser`.
+
 ## Publicar gratis en Internet (Vercel + Render + Neon)
 
 Arquitectura: **Vercel** sirve la app (rápida, CDN, HTTPS) y reenvía `/api` a la **API Django en Render**; los datos viven en **PostgreSQL de Neon**. Para el navegador todo ocurre en el mismo dominio, así que las cookies de sesión y CSRF funcionan sin CORS. Los tres tienen plan gratuito sin tarjeta.
