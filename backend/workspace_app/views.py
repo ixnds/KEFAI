@@ -117,6 +117,12 @@ class LoginView(View):
         password = data.get('password')
         if not username or not isinstance(password, str):
             return JsonResponse({'error': 'Indica usuario y contraseña.'}, status=400)
+        remember = data.get('remember', True) is not False
+        if '@' in username:
+            # También se puede entrar con el correo de la cuenta.
+            account = User.objects.filter(email__iexact=username).first()
+            if account is not None:
+                username = account.get_username()
         if throttle.is_locked(request, username):
             return JsonResponse(
                 {'error': 'Demasiados intentos fallidos. Espera 15 minutos e inténtalo de nuevo.'},
@@ -128,6 +134,9 @@ class LoginView(View):
             return JsonResponse({'error': 'Usuario o contraseña incorrectos.'}, status=400)
         throttle.reset(request, username)
         login(request, user)
+        if not remember:
+            # Equipo compartido: la sesión termina al cerrar el navegador.
+            request.session.set_expiry(0)
         return JsonResponse({'user': _user_payload(user)})
 
 

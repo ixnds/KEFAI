@@ -33,8 +33,36 @@ const hasLocalWork = (doc) => {
   );
 };
 
+// Último usuario que entró en este dispositivo (solo el nombre, nunca la contraseña),
+// para que volver a entrar sea escribir la contraseña o dejar que el teléfono la rellene.
+const LAST_USERNAME_KEY = 'kefai:last-username';
+
+const readLastUsername = () => {
+  try {
+    return window.localStorage.getItem(LAST_USERNAME_KEY) ?? '';
+  } catch {
+    return '';
+  }
+};
+
+const writeLastUsername = (value) => {
+  try {
+    if (value) window.localStorage.setItem(LAST_USERNAME_KEY, value);
+    else window.localStorage.removeItem(LAST_USERNAME_KEY);
+  } catch {
+    // Almacenamiento bloqueado (modo privado): solo se pierde la comodidad.
+  }
+};
+
 function AuthForm({ online, error, onSubmit, onLocalMode, onRetry, offlineAccount, busy }) {
   const [registering, setRegistering] = useState(false);
+  const [lastUsername, setLastUsername] = useState(readLastUsername);
+  const returning = !registering && Boolean(lastUsername);
+
+  const forgetLastUser = () => {
+    writeLastUsername('');
+    setLastUsername('');
+  };
 
   return (
     <form className="auth-form" onSubmit={(event) => {
@@ -45,6 +73,7 @@ function AuthForm({ online, error, onSubmit, onLocalMode, onRetry, offlineAccoun
         username: String(values.get('username') ?? '').trim(),
         email: String(values.get('email') ?? '').trim(),
         password: String(values.get('password') ?? ''),
+        remember: values.get('remember') === 'on',
       });
     }}>
       <div className="auth-form-tabs" role="tablist" aria-label="Acceso a KEFAI">
@@ -55,9 +84,33 @@ function AuthForm({ online, error, onSubmit, onLocalMode, onRetry, offlineAccoun
           Crear cuenta
         </button>
       </div>
-      <label>
-        <span>Usuario</span>
-        <input name="username" required autoComplete="username" minLength={3} maxLength={150} />
+      {returning ? (
+        <div className="auth-returning">
+          <span className="auth-returning-avatar" aria-hidden="true">{lastUsername.slice(0, 1).toUpperCase()}</span>
+          <span className="auth-returning-text">
+            <strong>Hola de nuevo, {lastUsername}</strong>
+            <small>Escribe tu contraseña para entrar.</small>
+          </span>
+          <button type="button" className="auth-returning-switch" onClick={forgetLastUser}>
+            Usar otra cuenta
+          </button>
+        </div>
+      ) : null}
+      <label className={returning ? 'visually-hidden' : undefined}>
+        <span>{registering ? 'Usuario' : 'Usuario o correo'}</span>
+        <input
+          key={returning ? 'returning' : 'new'}
+          name="username"
+          required
+          autoComplete="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          minLength={3}
+          maxLength={254}
+          defaultValue={returning ? lastUsername : ''}
+          tabIndex={returning ? -1 : undefined}
+        />
       </label>
       {registering ? (
         <label>
@@ -73,7 +126,15 @@ function AuthForm({ online, error, onSubmit, onLocalMode, onRetry, offlineAccoun
           required
           minLength={registering ? 10 : 1}
           autoComplete={registering ? 'new-password' : 'current-password'}
+          autoFocus={returning}
         />
+      </label>
+      <label className="auth-remember">
+        <input type="checkbox" name="remember" defaultChecked />
+        <span>
+          Mantener la sesión iniciada
+          <small>Entrarás directo a tu espacio durante 6 meses. Desactívalo en equipos compartidos.</small>
+        </span>
       </label>
       {registering ? <p className="auth-hint">Usa al menos 10 caracteres. El servidor guarda un hash seguro, no la contraseña original.</p> : null}
       {error ? <p className="auth-error" role="alert">{error}</p> : null}
@@ -158,7 +219,7 @@ function AuthGate({ children }) {
 
   const retryConnection = () => setAttempt((value) => value + 1);
 
-  const finishLogin = async ({ registering, username, email, password }) => {
+  const finishLogin = async ({ registering, username, email, password, remember }) => {
     setBusy(true);
     setError('');
     try {
@@ -167,10 +228,11 @@ function AuthGate({ children }) {
         {
           method: 'POST',
           csrf: true,
-          body: registering ? { username, email, password } : { username, password },
+          body: registering ? { username, email, password } : { username, password, remember },
         },
       );
       rememberAccount(user);
+      writeLastUsername(remember === false ? '' : user.username);
       const remote = await getWorkspaceDocument();
       setOfflineAccount(null);
       const accountCopy = loadDocument(workspaceStorageKey(user.id));

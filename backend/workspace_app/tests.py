@@ -228,6 +228,46 @@ class AccountManagementTests(TestCase):
         self.assertEqual(payload['account']['username'], 'acct')
         self.assertEqual(payload['workspace']['document']['workspace']['name'], 'Mío')
 
+    def test_login_keeps_session_for_months_by_default(self):
+        client = APIClient()
+        response = client.post(
+            '/api/auth/login/', {'username': 'acct', 'password': self.password}, format='json'
+        )
+        self.assertEqual(response.status_code, 200)
+        cookie = response.cookies['sessionid']
+        self.assertEqual(int(cookie['max-age']), 60 * 60 * 24 * 180)
+
+    def test_login_without_remember_ends_with_the_browser(self):
+        client = APIClient()
+        response = client.post(
+            '/api/auth/login/',
+            {'username': 'acct', 'password': self.password, 'remember': False},
+            format='json',
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.cookies['sessionid']['max-age'], '')
+        self.assertEqual(client.get('/api/auth/me/').data['user']['username'], 'acct')
+
+    def test_login_accepts_email(self):
+        client = APIClient()
+        response = client.post(
+            '/api/auth/login/', {'username': 'ACCT@example.test', 'password': self.password}, format='json'
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(json.loads(response.content)['user']['username'], 'acct')
+
+    def test_active_session_is_renewed_once_a_day(self):
+        client = APIClient()
+        client.post('/api/auth/login/', {'username': 'acct', 'password': self.password}, format='json')
+        self.assertNotIn('sessionid', client.get('/api/auth/me/').cookies)  # ya renovada hoy
+        session = client.session
+        session['renewed_on'] = '2000-01-01'  # última visita: otro día
+        session.save()
+        first = client.get('/api/auth/me/')
+        self.assertEqual(int(first.cookies['sessionid']['max-age']), 60 * 60 * 24 * 180)
+        second = client.get('/api/auth/me/')
+        self.assertNotIn('sessionid', second.cookies)  # mismo día: sin escrituras extra
+
     def test_login_is_throttled_after_repeated_failures(self):
         client = APIClient()
         credentials = {'username': 'acct', 'password': 'bad'}
