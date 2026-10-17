@@ -7,7 +7,8 @@
  *  - nada se borra de verdad sin pasar antes por la papelera.
  */
 
-import { SECTION_COLORS, WORLD_BOUNDS, ZOOM_MAX, ZOOM_MIN } from '../lib/constants';
+import { WORLD_BOUNDS, ZOOM_MAX, ZOOM_MIN } from '../lib/constants';
+import { nextRootColor } from '../lib/palette';
 import {
   createEmptyDocument,
   createSection,
@@ -113,15 +114,15 @@ export function documentReducer(doc, action) {
       const { parentId = null, title, position = null, select = true } = action.payload ?? {};
       const siblings = childSections(doc.sections, parentId);
       const spot = findFreeSpot(doc.sections, doc.tasks, { parentId, preferred: position });
-      const availableColors = SECTION_COLORS.filter(Boolean);
 
       const section = createSection({
         parentId,
-        title: (title ?? '').trim() || (parentId ? 'Nueva subsección' : 'Nueva sección'),
+        title: (title ?? '').trim() || (parentId ? 'Nueva subcategoría' : 'Nueva categoría'),
         x: clamp(spot.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX),
         y: clamp(spot.y, WORLD_BOUNDS.minY, WORLD_BOUNDS.maxY),
         order: nextOrder(siblings),
-        color: availableColors[doc.sections.length % availableColors.length],
+        // Las subcategorías heredan un tono del color de su categoría (lib/palette.js).
+        color: parentId ? '' : nextRootColor(doc.sections),
       });
 
       return {

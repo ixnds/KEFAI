@@ -23,8 +23,8 @@ const addDays = (date, days) => new Date(date.getTime() + days * DAY);
 
 /* ------------------------------------------------------------ documento */
 
-const CARD_WIDTH = 340;
-const COLUMN_GAP = 56;
+const CARD_WIDTH = 300;
+const COLUMN_GAP = 36;
 const ROW_GAP = 44;
 
 const estimateHeight = (section) =>

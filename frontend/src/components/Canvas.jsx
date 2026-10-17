@@ -13,6 +13,7 @@ import SectionCard from './SectionCard';
 import { Button } from './ui';
 import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, LAYOUT_GAP_Y, ZOOM_MAX, ZOOM_MIN } from '../lib/constants';
 import { taskMatches } from '../lib/filtering';
+import { buildAccentMap } from '../lib/palette';
 import { childSections, sectionStats, sectionTasks } from '../lib/tree';
 import { clamp } from '../lib/utils';
 
@@ -39,6 +40,7 @@ function Canvas({
   onToggleCollapse,
   onRenameSection,
   onDeleteSection,
+  onDuplicateSection,
   onLoadSample,
   onFit,
   layout = 'canvas',
@@ -51,6 +53,8 @@ function Canvas({
   const fitAfterLoadRef = useRef(false);
   const cameraRef = useRef(view);
   cameraRef.current = view;
+
+  const accents = useMemo(() => buildAccentMap(sections), [sections]);
 
   const subtaskCounts = useMemo(() => {
     const counts = new Map();
@@ -304,6 +308,7 @@ function Canvas({
         ) : null}
         nested={nested}
         board={board}
+        accent={accents.get(section.id)}
         subtaskCounts={subtaskCounts}
         hiddenCount={ownTasks.length - visibleTasks.length}
         stats={{ ...sectionStats(sections, tasks, section.id), children: childSectionsList.length }}
@@ -321,6 +326,7 @@ function Canvas({
         onToggleCollapse={onToggleCollapse}
         onRename={onRenameSection}
         onDeleteSection={onDeleteSection}
+        onDuplicate={onDuplicateSection}
       />
     );
   };

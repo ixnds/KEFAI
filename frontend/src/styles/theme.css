@@ -884,3 +884,152 @@ body {
     text-overflow: ellipsis;
   }
 }
+
+/* ==========================================================================
+   Liquid glass cards (optimized: no backdrop-filter, so dozens of cards on a
+   scaled canvas stay smooth on phones). Glass = translucent gradient tinted
+   with the family color + specular top edge + inner sheen + colored shadow.
+   ========================================================================== */
+
+.workspace-app .section-card {
+  --glass-hi: color-mix(in oklab, var(--white) 94%, transparent);
+  --glass-lo: color-mix(in oklab, var(--white) 76%, transparent);
+  --glass-edge: color-mix(in oklab, var(--white) 90%, transparent);
+  --glass-tint: color-mix(in oklab, var(--card-accent) 13%, transparent);
+}
+
+:root[data-scheme="dark"] .workspace-app .section-card {
+  --glass-hi: color-mix(in oklab, var(--bg-raised) 94%, transparent);
+  --glass-lo: color-mix(in oklab, var(--bg-raised) 80%, transparent);
+  --glass-edge: color-mix(in oklab, var(--white) 9%, transparent);
+  --glass-tint: color-mix(in oklab, var(--card-accent) 16%, transparent);
+}
+
+.workspace-app .section-card.is-root {
+  border: 1px solid color-mix(in oklab, var(--card-accent) 24%, var(--glass-edge));
+  background:
+    radial-gradient(120% 70% at 0% 0%, var(--glass-tint), transparent 60%),
+    linear-gradient(180deg, var(--glass-hi), var(--glass-lo));
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    inset 0 0 0 1px color-mix(in oklab, var(--white) 22%, transparent),
+    0 12px 32px color-mix(in oklab, var(--card-accent) 14%, transparent),
+    0 2px 6px color-mix(in oklab, var(--shadow-color) 8%, transparent);
+}
+
+/* Brillo especular suave en la esquina superior. */
+.workspace-app .section-card.is-root::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(80% 45% at 18% 0%, color-mix(in oklab, var(--white) 55%, transparent), transparent 70%);
+  content: "";
+  opacity: .55;
+  pointer-events: none;
+}
+
+:root[data-scheme="dark"] .workspace-app .section-card.is-root::after {
+  opacity: .08;
+}
+
+.workspace-app .section-card.is-root > *:not(.card-resize) {
+  position: relative;
+  z-index: 1;
+}
+
+.workspace-app .section-card.is-root:hover {
+  border-color: color-mix(in oklab, var(--card-accent) 40%, var(--glass-edge));
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    inset 0 0 0 1px color-mix(in oklab, var(--white) 22%, transparent),
+    0 18px 42px color-mix(in oklab, var(--card-accent) 20%, transparent),
+    0 3px 8px color-mix(in oklab, var(--shadow-color) 10%, transparent);
+}
+
+.workspace-app .section-card.is-root.is-selected {
+  border-color: color-mix(in oklab, var(--card-accent) 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 0 0 4px color-mix(in oklab, var(--card-accent) 16%, transparent),
+    0 18px 44px color-mix(in oklab, var(--card-accent) 22%, transparent);
+}
+
+/* Franja superior con los tonos de la familia. */
+.workspace-app .section-card.is-root::before {
+  height: 3px;
+  background: linear-gradient(90deg,
+    var(--card-accent),
+    color-mix(in oklab, var(--card-accent) 55%, var(--white)) 70%,
+    transparent);
+}
+
+/* Subcategorías: cristal teñido con su tono, un nivel más "profundo". */
+.workspace-app .section-card.is-nested {
+  border: 1px solid color-mix(in oklab, var(--card-accent) 28%, var(--glass-edge));
+  background:
+    linear-gradient(180deg,
+      color-mix(in oklab, var(--card-accent) 11%, var(--glass-hi)),
+      color-mix(in oklab, var(--card-accent) 5%, var(--glass-lo)));
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 6px 18px color-mix(in oklab, var(--card-accent) 10%, transparent);
+}
+
+.workspace-app .section-card.is-nested.is-selected {
+  border-color: color-mix(in oklab, var(--card-accent) 60%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 0 0 3px color-mix(in oklab, var(--card-accent) 18%, transparent);
+}
+
+.workspace-app .section-card .card-compose {
+  border-color: color-mix(in oklab, var(--card-accent) 18%, var(--border-subtle));
+  background: color-mix(in oklab, var(--white) 55%, transparent);
+}
+
+:root[data-scheme="dark"] .workspace-app .section-card .card-compose {
+  background: color-mix(in oklab, var(--bg-inset) 70%, transparent);
+}
+
+/* Etiquetas de tarea: chips teñidos con el tono de la categoría. */
+.workspace-app .meta-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--card-accent) 14%, transparent);
+  color: color-mix(in oklab, var(--card-accent), var(--ink) 40%);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+:root[data-scheme="dark"] .workspace-app .meta-tag {
+  color: color-mix(in oklab, var(--card-accent), var(--white) 35%);
+}
+
+.workspace-app .meta-tag.is-more {
+  background: var(--bg-hover);
+  color: var(--text-tertiary);
+}
+
+/* Inspector: tono heredado de la categoría principal. */
+.inspector-tone-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+}
+
+.inspector-tone-swatch {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  border: 2px solid var(--bg-raised);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--border-default);
+}

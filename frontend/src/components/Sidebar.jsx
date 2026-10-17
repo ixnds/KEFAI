@@ -12,6 +12,7 @@ import Icon from './Icon';
 import { Button, Chip, IconButton, ProgressBar, SearchInput, Switch } from './ui';
 import { PRIORITIES, STATUSES } from '../lib/constants';
 import { COPY } from '../lib/copy';
+import { buildAccentMap } from '../lib/palette';
 import { childSections, sectionStats, workspaceStats } from '../lib/tree';
 
 function SectionNode({
@@ -19,6 +20,7 @@ function SectionNode({
   sections,
   tasks,
   depth,
+  accents,
   expanded,
   selectedId,
   matchedIds,
@@ -51,7 +53,7 @@ function SectionNode({
         </button>
 
         <button type="button" className="tree-label" onClick={() => onSelect(section.id)}>
-          <span className="tree-dot" style={{ background: section.color || 'var(--brand)' }} />
+          <span className="tree-dot" style={{ background: accents.get(section.id) }} />
           <span className="tree-title">{section.title}</span>
           {stats.total ? (
             <span className="tree-count" title={`${stats.done} de ${stats.total} completadas`}>
@@ -86,6 +88,7 @@ function SectionNode({
               sections={sections}
               tasks={tasks}
               depth={depth + 1}
+              accents={accents}
               expanded={expanded}
               selectedId={selectedId}
               matchedIds={matchedIds}
@@ -121,6 +124,7 @@ function Sidebar({
 }) {
   const roots = useMemo(() => childSections(sections, null), [sections]);
   const stats = useMemo(() => workspaceStats(sections, tasks), [sections, tasks]);
+  const accents = useMemo(() => buildAccentMap(sections), [sections]);
 
   const toggleIn = (key, value) => {
     const current = filters[key];
@@ -151,6 +155,7 @@ function Sidebar({
                 sections={sections}
                 tasks={tasks}
                 depth={0}
+                accents={accents}
                 expanded={view.expanded}
                 selectedId={view.selectedSectionId}
                 matchedIds={matchedSectionIds}

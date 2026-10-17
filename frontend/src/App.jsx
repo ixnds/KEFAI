@@ -9,6 +9,7 @@ import { AccountSection, CloudHistory } from './components/settings/AccountSetti
 import PomodoroPanel from './components/pomodoro/PomodoroPanel';
 import PomodoroPill, { PomodoroClock } from './components/pomodoro/PomodoroPill';
 import FocusCard from './components/pomodoro/FocusCard';
+import { buildAccentMap } from './lib/palette';
 import { recordFocusSession } from './lib/pomodoro';
 import { usePomodoro } from './state/usePomodoro';
 import AuthGate from './components/AuthGate';
@@ -197,6 +198,8 @@ function Inspector({
   const [showTrash, setShowTrash] = useState(false);
   const stats = section ? sectionStats(doc.sections, doc.tasks, section.id) : null;
   const children = section ? childSections(doc.sections, section.id) : [];
+  const accents = useMemo(() => buildAccentMap(doc.sections), [doc.sections]);
+  const rootOfSection = section?.parentId ? sectionPath(doc.sections, section.id)[0] : null;
   const ownTasks = section ? sectionTasks(doc.tasks, section.id) : [];
   const taskTags = task?.tags.join(', ') ?? '';
 
@@ -336,6 +339,16 @@ function Inspector({
               aria-label="Nombre de la categoría"
             />
           </label>
+          {rootOfSection ? (
+            <div className="inspector-field inspector-tone">
+              <span>Color</span>
+              <p className="inspector-tone-note">
+                <span className="inspector-tone-swatch" style={{ background: accents.get(section.id) }} />
+                Usa un tono de <strong>{rootOfSection.title}</strong>. Cambia el color de la categoría principal y
+                todas sus subcategorías se ajustan.
+              </p>
+            </div>
+          ) : (
           <div className="inspector-field">
             <span>Color de categoría</span>
             <div className="inspector-color-picker" role="group" aria-label="Color de la categoría">
@@ -372,6 +385,7 @@ function Inspector({
               />
             </label>
           </div>
+          )}
           <NoteInput
             label="Descripción"
             value={section.notes}
@@ -384,7 +398,7 @@ function Inspector({
               <span>Completadas</span>
               <strong>{stats.done}<small> / {stats.total}</small></strong>
             </div>
-            <ProgressBar value={stats.progress} tone={section.color || 'var(--brand)'} />
+            <ProgressBar value={stats.progress} tone={accents.get(section.id)} />
             <div className="inspector-stat-foot">
               <span>{stats.children} {stats.children === 1 ? 'subcategoría' : 'subcategorías'}</span>
               <span>{stats.progress}%</span>
@@ -401,7 +415,7 @@ function Inspector({
             <div className="inspector-link-list">
               {children.map((child) => (
                 <button key={child.id} type="button" onClick={() => onSelectSection(child.id)}>
-                  <span className="tree-dot" style={{ background: child.color || 'var(--brand)' }} />
+                  <span className="tree-dot" style={{ background: accents.get(child.id) }} />
                   <span>{child.title}</span>
                   <Icon name="chevronRight" size={13} />
                 </button>
@@ -465,7 +479,7 @@ function Inspector({
                         type="button"
                         style={{
                           paddingLeft: 11 + Math.min(depth, 4) * 12,
-                          '--section-accent': item.color || 'var(--brand)',
+                          '--section-accent': accents.get(item.id),
                         }}
                         onClick={() => onSelectSection(item.id)}
                       >
@@ -740,10 +754,16 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
     const padding = Math.min(60, Math.max(16, stage.clientWidth * 0.05));
     const widthFit = (stage.clientWidth - padding * 2) / Math.max(1, box.maxX - box.minX);
     const heightFit = (stage.clientHeight - padding * 2) / Math.max(1, box.maxY - box.minY);
-    const zoom = narrow ? Math.min(widthFit, 1) : Math.min(widthFit, heightFit, 1.25);
+    // En escritorio, si encajar a lo alto deja las tarjetas demasiado pequeñas para
+    // leerlas, se encaja a lo ancho y se alinea arriba (el resto se recorre con la rueda).
+    const readableZoom = 0.82;
+    const fitBoth = Math.min(widthFit, heightFit, 1.25);
+    const zoom = narrow
+      ? Math.min(widthFit, 1)
+      : fitBoth < readableZoom && widthFit > fitBoth ? Math.min(widthFit, 1) : fitBoth;
     const safeZoom = Math.max(narrow ? 0.6 : 0.35, zoom);
     const contentHeight = (box.maxY - box.minY) * safeZoom;
-    const alignTop = narrow && contentHeight > stage.clientHeight - padding * 2;
+    const alignTop = contentHeight > stage.clientHeight - padding * 2;
     dispatch({
       type: 'view/camera',
       payload: {
@@ -1185,6 +1205,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
           }}
           onRenameSection={(id, title) => dispatch({ type: 'section/update', payload: { id, patch: { title } } })}
           onDeleteSection={(id) => dispatch({ type: 'section/delete', payload: { id } })}
+          onDuplicateSection={(id) => dispatch({ type: 'section/duplicate', payload: { id } })}
           onLoadSample={() => {
             const sample = createSampleDocument();
             // En el celular el ejemplo se abre directamente en el lienzo.

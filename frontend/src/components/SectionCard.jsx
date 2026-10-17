@@ -9,7 +9,7 @@
 import { useState } from 'react';
 
 import Icon from './Icon';
-import { IconButton, LiveInput, ProgressBar } from './ui';
+import { IconButton, LiveInput, ProgressBar, Menu } from './ui';
 import { PRIORITY_MAP, STATUS_MAP } from '../lib/constants';
 import { daysUntil, formatDueDate } from '../lib/utils';
 
@@ -45,6 +45,10 @@ function TaskLine({ task, subtaskCount, selected, onToggle, onOpen, onDelete }) 
               {formatDueDate(task.due)}
             </span>
           ) : null}
+          {task.tags?.slice(0, 2).map((tag) => (
+            <span key={tag} className="meta-tag">#{tag}</span>
+          ))}
+          {task.tags?.length > 2 ? <span className="meta-tag is-more">+{task.tags.length - 2}</span> : null}
           {subtaskCount ? <span className="meta-subtasks">{subtaskCount} sub</span> : null}
         </span>
       </button>
@@ -67,6 +71,7 @@ function SectionCard({
   children,
   nested = false,
   board = false,
+  accent: accentProp,
   subtaskCounts,
   hiddenCount,
   stats,
@@ -84,9 +89,10 @@ function SectionCard({
   onToggleCollapse,
   onRename,
   onDeleteSection,
+  onDuplicate,
 }) {
   const [draft, setDraft] = useState('');
-  const accent = section.color || 'var(--brand)';
+  const accent = accentProp || section.color || 'var(--accent)';
 
   const submit = (event) => {
     event.preventDefault();
@@ -139,27 +145,40 @@ function SectionCard({
         </span>
 
         <IconButton
-          icon="plus"
-          size={14}
-          label={`Añadir subcategoría en ${section.title}`}
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={() => onAddChild(section.id)}
-        />
-        <IconButton
           icon={section.collapsed ? 'chevronRight' : 'chevronDown'}
           size={14}
           label={section.collapsed ? 'Desplegar la tarjeta' : 'Plegar la tarjeta'}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => onToggleCollapse(section.id)}
         />
-        <IconButton
-          icon="trash"
-          size={14}
-          tone="danger"
-          className="card-delete"
-          label={`Eliminar ${section.title} y su contenido`}
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={() => onDeleteSection(section.id)}
+        <Menu
+          label={`Acciones de ${section.title}`}
+          width={220}
+          trigger={(props) => (
+            <IconButton
+              {...props}
+              icon="moreHorizontal"
+              size={14}
+              className="card-menu-trigger"
+              label={`Más acciones de ${section.title}`}
+              onPointerDown={(event) => event.stopPropagation()}
+            />
+          )}
+          items={[
+            {
+              id: 'task',
+              label: 'Añadir tarea',
+              icon: 'plus',
+              onSelect: () => {
+                if (section.collapsed) onToggleCollapse(section.id);
+                window.setTimeout(() => document.querySelector(`[data-compose-for="${section.id}"]`)?.focus(), 60);
+              },
+            },
+            { id: 'child', label: 'Añadir subcategoría', icon: 'layers', onSelect: () => onAddChild(section.id) },
+            ...(onDuplicate ? [{ id: 'duplicate', label: 'Duplicar', icon: 'copy', onSelect: () => onDuplicate(section.id) }] : []),
+            { type: 'separator', id: 'sep' },
+            { id: 'delete', label: 'Eliminar', icon: 'trash', danger: true, onSelect: () => onDeleteSection(section.id) },
+          ]}
         />
       </header>
 
@@ -195,6 +214,7 @@ function SectionCard({
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={(event) => event.stopPropagation()}
+              data-compose-for={section.id}
               placeholder="Añadir tarea y pulsar Enter"
               aria-label={`Añadir una tarea a ${section.title}`}
             />
