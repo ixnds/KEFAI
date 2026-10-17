@@ -237,7 +237,7 @@
   background: transparent;
   color: var(--text-primary);
   font-size: 12px;
-  text-transform: capitalize;
+
 }
 
 /* The focus ring is drawn on .month-select:focus-within. */

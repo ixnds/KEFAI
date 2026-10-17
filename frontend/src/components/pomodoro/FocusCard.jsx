@@ -15,7 +15,7 @@ function FocusCard({ pomodoro, history, onOpen }) {
   const active = pomodoro.active;
 
   const summary = stats.today.sessions
-    ? `Hoy: ${stats.today.sessions} ${stats.today.sessions === 1 ? 'sesión' : 'sesiones'} · ${formatMinutes(stats.today.minutes)}`
+    ? `Hoy: ${formatMinutes(stats.today.minutes)}`
     : `${pomodoro.config.workMinutes} min de enfoque`;
 
   return (
@@ -24,7 +24,7 @@ function FocusCard({ pomodoro, history, onOpen }) {
         <PomodoroRing pomodoro={pomodoro} size={46} stroke={5} showTime={false} className="is-mini" />
         <span className="focus-card-text">
           <span className="focus-card-kicker">
-            Modo enfoque
+            Enfoque
             {stats.streak ? <span className="focus-card-streak"><Icon name="sparkle" size={11} /> {stats.streak}</span> : null}
           </span>
           {active ? (

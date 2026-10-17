@@ -214,7 +214,7 @@ function SectionCard({
               Añadir subcategoría
             </button>
             {stats.children ? (
-              <span className="card-children-count">{stats.children} subcategorías</span>
+              <span className="card-children-count">{stats.children} {stats.children === 1 ? 'subcategoría' : 'subcategorías'}</span>
             ) : null}
           </footer>
           {children}

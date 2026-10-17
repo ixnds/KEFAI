@@ -115,6 +115,7 @@ function PomodoroPanel({ open, onClose, pomodoro, sections, tasks, history, sett
         <button
           type="button"
           className="pomodoro-play"
+          data-autofocus
           onClick={pomodoro.toggle}
           aria-label={running ? 'Pausar' : pomodoro.status === 'paused' ? 'Reanudar' : 'Empezar'}
         >

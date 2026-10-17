@@ -13,18 +13,18 @@ export const SCHEMA_VERSION = 4;
 export const AUTOSAVE_DEBOUNCE_MS = 250;
 
 export const STATUSES = [
-  { id: 'not_started', label: 'Por hacer', color: '#9aa8b2' },
-  { id: 'in_progress', label: 'En curso', color: '#7cc7ff' },
-  { id: 'blocked', label: 'Bloqueada', color: '#ff9a8b' },
-  { id: 'done', label: 'Completada', color: '#9bd17f' },
+  { id: 'not_started', label: 'Por hacer', color: '#8a94a6' },
+  { id: 'in_progress', label: 'En curso', color: '#3b82f6' },
+  { id: 'blocked', label: 'Bloqueada', color: '#e5484d' },
+  { id: 'done', label: 'Completada', color: '#16a34a' },
 ];
 
 export const STATUS_MAP = Object.fromEntries(STATUSES.map((status) => [status.id, status]));
 
 export const PRIORITIES = [
-  { id: 'low', label: 'Baja', color: '#9aa8b2', weight: 0 },
-  { id: 'medium', label: 'Media', color: '#f7d070', weight: 1 },
-  { id: 'high', label: 'Alta', color: '#ff8b8b', weight: 2 },
+  { id: 'low', label: 'Baja', color: '#94a3b8', weight: 0 },
+  { id: 'medium', label: 'Media', color: '#f59e0b', weight: 1 },
+  { id: 'high', label: 'Alta', color: '#ef4444', weight: 2 },
 ];
 
 export const PRIORITY_MAP = Object.fromEntries(PRIORITIES.map((priority) => [priority.id, priority]));

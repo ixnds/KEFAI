@@ -17,10 +17,11 @@ export const nextMonthId = (monthId) => {
 export const monthLabel = (monthId) => {
   if (!isMonthId(monthId)) return monthId;
   const [year, month] = monthId.split('-').map(Number);
-  return new Date(year, month - 1, 1).toLocaleDateString('es-MX', {
+  const label = new Date(year, month - 1, 1).toLocaleDateString('es-MX', {
     month: 'long',
     year: 'numeric',
   });
+  return label.charAt(0).toUpperCase() + label.slice(1);
 };
 
 export const createMonthSnapshot = (doc, id = doc.activeMonthId) => ({

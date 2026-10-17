@@ -18,7 +18,7 @@ import { createMonthSnapshot, currentMonthId } from './months';
 
 export const createSection = ({
   parentId = null,
-  title = 'Sección sin nombre',
+  title = 'Categoría sin nombre',
   x = 0,
   y = 0,
   order = 0,
@@ -127,7 +127,7 @@ export const createSampleDocument = () => {
   const doc = createEmptyDocument();
   doc.workspace.name = 'Espacio de ejemplo';
 
-  const trabajo = createSection({ title: 'Trabajo', x: 0, y: 0, order: 0, color: '#7cc7ff' });
+  const trabajo = createSection({ title: 'Trabajo', x: 0, y: 0, order: 0, color: '#0ea5e9' });
   const personal = createSection({ title: 'Personal', x: 0, y: 320, order: 1, color: '#10b981' });
   const clientes = createSection({
     title: 'Clientes',
@@ -135,7 +135,7 @@ export const createSampleDocument = () => {
     x: 420,
     y: -40,
     order: 0,
-    color: '#c7a7ff',
+    color: '#8b5cf6',
   });
   const producto = createSection({
     title: 'Producto',
@@ -143,7 +143,7 @@ export const createSampleDocument = () => {
     x: 420,
     y: 200,
     order: 1,
-    color: '#ff9a8b',
+    color: '#f43f5e',
   });
 
   doc.sections = [trabajo, personal, clientes, producto];

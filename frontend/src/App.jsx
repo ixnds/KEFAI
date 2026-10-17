@@ -386,7 +386,7 @@ function Inspector({
             </div>
             <ProgressBar value={stats.progress} tone={section.color || 'var(--brand)'} />
             <div className="inspector-stat-foot">
-              <span>{stats.children} subcategorías</span>
+              <span>{stats.children} {stats.children === 1 ? 'subcategoría' : 'subcategorías'}</span>
               <span>{stats.progress}%</span>
             </div>
           </div>
@@ -662,6 +662,13 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
+
+  // En el celular la app siempre abre en el Lienzo (lista de tarjetas), no en un panel.
+  useEffect(() => {
+    if (window.matchMedia('(max-width: 900px)').matches) {
+      dispatch({ type: 'view/patch', payload: { sidebarOpen: false, inspectorOpen: false } });
+    }
+  }, [dispatch]);
 
   const createSection = useCallback((parentId = null, position = null) => {
     const siblings = childSections(doc.sections, parentId);
