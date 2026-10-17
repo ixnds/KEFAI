@@ -13,7 +13,7 @@ import { Button, Chip, IconButton, ProgressBar, SearchInput, Switch } from './ui
 import { PRIORITIES, STATUSES } from '../lib/constants';
 import { COPY } from '../lib/copy';
 import { buildAccentMap } from '../lib/palette';
-import { childSections, sectionStats, workspaceStats } from '../lib/tree';
+import { buildTreeIndex, childSections, workspaceStats } from '../lib/tree';
 
 function SectionNode({
   section,
@@ -21,6 +21,7 @@ function SectionNode({
   tasks,
   depth,
   accents,
+  index,
   expanded,
   selectedId,
   matchedIds,
@@ -30,8 +31,8 @@ function SectionNode({
   onAddChild,
   onDelete,
 }) {
-  const children = childSections(sections, section.id);
-  const stats = sectionStats(sections, tasks, section.id);
+  const children = index.childrenByParent.get(section.id) ?? [];
+  const stats = index.stats.get(section.id);
   const isOpen = expanded[section.id] ?? depth === 0;
   const dimmed = filtersActive && !matchedIds.has(section.id);
 
@@ -89,6 +90,7 @@ function SectionNode({
               tasks={tasks}
               depth={depth + 1}
               accents={accents}
+              index={index}
               expanded={expanded}
               selectedId={selectedId}
               matchedIds={matchedIds}
@@ -125,6 +127,7 @@ function Sidebar({
   const roots = useMemo(() => childSections(sections, null), [sections]);
   const stats = useMemo(() => workspaceStats(sections, tasks), [sections, tasks]);
   const accents = useMemo(() => buildAccentMap(sections), [sections]);
+  const index = useMemo(() => buildTreeIndex(sections, tasks), [sections, tasks]);
 
   const toggleIn = (key, value) => {
     const current = filters[key];
@@ -156,6 +159,7 @@ function Sidebar({
                 tasks={tasks}
                 depth={0}
                 accents={accents}
+                index={index}
                 expanded={view.expanded}
                 selectedId={view.selectedSectionId}
                 matchedIds={matchedSectionIds}

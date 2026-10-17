@@ -192,7 +192,7 @@ function SectionCard({
                 <TaskLine
                   key={task.id}
                   task={task}
-                  subtaskCount={subtaskCounts.get(task.id) ?? 0}
+                  subtaskCount={subtaskCounts?.[task.id] ?? 0}
                   selected={selectedTaskId === task.id}
                   onToggle={() => onToggleTask(task.id)}
                   onOpen={() => onSelectTask(task.id, section.id)}

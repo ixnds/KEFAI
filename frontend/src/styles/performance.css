@@ -1,0 +1,120 @@
+/*
+ * Rendimiento: mantiene el aspecto suave pero evita trabajo gráfico continuo.
+ * Se carga al final para poder ajustar reglas de theme.css y mobile.css.
+ */
+
+/* ---------- Paneles fijos: cristal sin desenfoque en tiempo real ----------
+ * El fondo aurora se mueve sin parar; con backdrop-filter, el navegador tenía
+ * que volver a desenfocar la barra superior, la de herramientas y los dos
+ * paneles laterales en cada fotograma. Un fondo casi opaco con brillo
+ * conserva el efecto cristal sin ese coste. */
+
+.workspace-app > .topbar,
+.workspace-app .workspace-toolbar,
+.workspace-app .sidebar,
+.workspace-app .inspector {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.workspace-app > .topbar,
+.workspace-app .workspace-toolbar {
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--white) 92%, transparent), color-mix(in oklab, var(--white) 84%, transparent));
+}
+
+.workspace-app .sidebar,
+.workspace-app .inspector {
+  background:
+    radial-gradient(120% 40% at 0% 0%, color-mix(in oklab, var(--accent) 6%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in oklab, var(--white) 93%, transparent), color-mix(in oklab, var(--white) 86%, transparent));
+}
+
+:root[data-scheme="dark"] .workspace-app > .topbar,
+:root[data-scheme="dark"] .workspace-app .workspace-toolbar,
+:root[data-scheme="dark"] .workspace-app .sidebar,
+:root[data-scheme="dark"] .workspace-app .inspector {
+  background: color-mix(in oklab, var(--bg-surface) 96%, transparent);
+}
+
+/* ---------- Aurora: capa propia del compositor, en pausa al interactuar ---------- */
+
+.workspace-app::before,
+.auth-shell::before {
+  will-change: transform;
+  contain: strict;
+}
+
+:root.is-interacting .workspace-app::before,
+:root.is-interacting .brand-dot {
+  animation-play-state: paused;
+}
+
+/* ---------- Lienzo durante un gesto ---------- */
+
+.workspace-app .canvas-stage.is-moving .canvas-surface {
+  will-change: transform;
+}
+
+/* Mientras se desplaza o se arrastra no hay hovers ni transiciones que recalcular. */
+.workspace-app .canvas-stage.is-moving .section-card {
+  transition: none;
+  pointer-events: none;
+}
+
+.workspace-app .canvas-stage.is-moving .section-card.is-dragging {
+  pointer-events: auto;
+}
+
+.workspace-app .section-card.is-root {
+  contain: layout style;
+}
+
+/* ---------- Arrastre de una categoría: la tarjeta se "levanta" ---------- */
+
+.workspace-app .section-card.is-root.is-dragging {
+  z-index: 20;
+  cursor: grabbing;
+  transform: scale(1.02) rotate(-0.4deg);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 0 0 3px color-mix(in oklab, var(--card-accent) 22%, transparent),
+    0 28px 60px color-mix(in oklab, var(--card-accent) 26%, transparent),
+    0 8px 18px color-mix(in oklab, var(--shadow-color) 14%, transparent);
+  transition: transform 180ms var(--ease-spring, var(--ease-out)), box-shadow 180ms var(--ease-out);
+}
+
+/* ---------- Barras de progreso: brillo solo al pasar el cursor ----------
+ * Antes cada barra (una por tarjeta) tenía una animación infinita. */
+
+.progress-fill::after {
+  animation: none;
+  opacity: 0;
+}
+
+.section-card:hover > .progress-bar .progress-fill::after,
+.footer-progress:hover .progress-fill::after {
+  opacity: 1;
+  animation: kefai-shine 1.4s var(--ease-in-out) 1;
+}
+
+/* ---------- Tareas nuevas: entran con suavidad ---------- */
+
+@keyframes kefai-task-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.workspace-app .card-task {
+  animation: kefai-task-in 200ms var(--ease-out) both;
+}
+
+:root[data-reduce-motion="true"] .workspace-app .card-task {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-app .card-task {
+    animation: none;
+  }
+}

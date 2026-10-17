@@ -3,10 +3,28 @@
  *
  * Gestos: rueda para desplazar, Ctrl/⌘ + rueda (o pellizco) para hacer zoom
  * sobre el cursor, arrastre del fondo o espacio + arrastre para mover la
- * vista, y doble clic en el vacío para crear una sección justo ahí.
+ * vista, y doble clic en el vacío para crear una categoría justo ahí.
+ *
+ * Rendimiento:
+ * - La cámara (desplazar/zoom) y el arrastre de tarjetas se aplican
+ *   directamente al DOM en cada fotograma y solo se guardan en el estado al
+ *   terminar el gesto: moverse por el lienzo no vuelve a renderizar React.
+ * - Cada tarjeta se suscribe solo a sus propios datos (un "slice" estable):
+ *   crear una tarea o seleccionar algo vuelve a pintar únicamente las
+ *   tarjetas afectadas.
  */
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import {
+  createContext,
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
 
 import Icon from './Icon';
 import SectionCard from './SectionCard';
@@ -14,62 +32,245 @@ import { Button } from './ui';
 import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, LAYOUT_GAP_Y, ZOOM_MAX, ZOOM_MIN } from '../lib/constants';
 import { taskMatches } from '../lib/filtering';
 import { buildAccentMap } from '../lib/palette';
-import { childSections, sectionStats, sectionTasks } from '../lib/tree';
+import { buildTreeIndex } from '../lib/tree';
 import { clamp } from '../lib/utils';
 
-function Canvas({
-  stageRef,
-  sections,
-  tasks,
-  view,
-  filters,
-  filtersActive,
-  matchedIds,
-  spacePressed,
-  onCamera,
-  onSelectSection,
-  onSelectTask,
-  onToggleTask,
-  onDeleteTask,
-  onCreateTask,
-  onCreateSection,
-  onMoveSection,
-  onDragStart,
-  onDragEnd,
-  onResizeSection,
-  onToggleCollapse,
-  onRenameSection,
-  onDeleteSection,
-  onDuplicateSection,
-  onLoadSample,
-  onFit,
-  layout = 'canvas',
-}) {
+const EMPTY = [];
+const DRAG_THRESHOLD = 4;
+const CAMERA_COMMIT_DELAY = 140;
+
+/* ------------------------------------------------------------ card store */
+
+function createCardStore() {
+  let slices = new Map();
+  const listeners = new Set();
+  return {
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    get: (id) => slices.get(id) ?? null,
+    /** Reemplaza los datos sin avisar (durante el render del lienzo). */
+    prime(next) {
+      slices = next;
+    },
+    notify() {
+      listeners.forEach((listener) => listener());
+    },
+  };
+}
+
+const sameArray = (a, b) => a.length === b.length && a.every((item, index) => item === b[index]);
+const sameStats = (a, b) =>
+  a.total === b.total && a.done === b.done && a.progress === b.progress && a.children === b.children && a.own === b.own;
+
+/** Reutiliza el slice anterior de cada tarjeta si su contenido no cambió. */
+function buildSlices(previous, { sections, index, accents, filters, filtersActive, matchedIds, view, board }) {
+  const next = new Map();
+  for (const section of sections) {
+    const own = index.tasksBySection.get(section.id) ?? EMPTY;
+    const visible = filtersActive ? own.filter((task) => taskMatches(task, filters)) : own;
+    const childIds = (index.childrenByParent.get(section.id) ?? EMPTY).map((child) => child.id);
+    const stats = index.stats.get(section.id);
+    const subtasks = {};
+    for (const task of visible) {
+      const count = index.subtaskCounts.get(task.id);
+      if (count) subtasks[task.id] = count;
+    }
+    const subtasksKey = JSON.stringify(subtasks);
+    const old = previous.get(section.id);
+    const selectedTaskId = view.selectedTaskId && visible.some((task) => task.id === view.selectedTaskId)
+      ? view.selectedTaskId
+      : null;
+
+    const slice = {
+      section,
+      tasks: old && sameArray(old.tasks, visible) ? old.tasks : visible,
+      childIds: old && sameArray(old.childIds, childIds) ? old.childIds : childIds,
+      stats: old && sameStats(old.stats, stats) ? old.stats : stats,
+      subtasks: old && old.subtasksKey === subtasksKey ? old.subtasks : subtasks,
+      subtasksKey,
+      accent: accents.get(section.id),
+      selected: view.selectedSectionId === section.id,
+      selectedTaskId,
+      dimmed: filtersActive && !matchedIds.has(section.id),
+      hiddenCount: own.length - visible.length,
+      board,
+    };
+
+    const unchanged = old && Object.keys(slice).every((key) => slice[key] === old[key]);
+    next.set(section.id, unchanged ? old : slice);
+  }
+  return next;
+}
+
+const CardStoreContext = createContext(null);
+const CardHandlersContext = createContext(null);
+
+/** Tarjeta conectada a su propio slice: solo se vuelve a pintar si sus datos cambian. */
+const CanvasCard = memo(function CanvasCard({ id, nested = false }) {
+  const store = useContext(CardStoreContext);
+  const handlers = useContext(CardHandlersContext);
+  const slice = useSyncExternalStore(store.subscribe, () => store.get(id));
+  if (!slice) return null;
+
+  return (
+    <SectionCard
+      section={slice.section}
+      tasks={slice.tasks}
+      nested={nested}
+      board={slice.board}
+      accent={slice.accent}
+      subtaskCounts={slice.subtasks}
+      hiddenCount={slice.hiddenCount}
+      stats={slice.stats}
+      selected={slice.selected}
+      dimmed={slice.dimmed}
+      selectedTaskId={slice.selectedTaskId}
+      {...handlers}
+    >
+      {slice.childIds.length ? (
+        <div className="section-children">
+          {slice.childIds.map((childId) => <CanvasCard key={childId} id={childId} nested />)}
+        </div>
+      ) : null}
+    </SectionCard>
+  );
+});
+
+/* ---------------------------------------------------------------- canvas */
+
+function Canvas(props) {
+  const {
+    stageRef,
+    sections,
+    tasks,
+    view,
+    filters,
+    filtersActive,
+    matchedIds,
+    spacePressed,
+    onCreateSection,
+    onLoadSample,
+    layout = 'canvas',
+  } = props;
   // En el celular (layout "board") las tarjetas se muestran como una lista
   // vertical a tamaño real, con desplazamiento nativo y sin arrastres.
   const board = layout === 'board';
+  const latest = useRef(props);
+  latest.current = props;
+
+  const surfaceRef = useRef(null);
   const gestureRef = useRef(null);
   const frameRef = useRef(null);
+  const commitTimerRef = useRef(null);
   const fitAfterLoadRef = useRef(false);
-  const cameraRef = useRef(view);
-  cameraRef.current = view;
+  const cameraRef = useRef({ pan: view.pan, zoom: view.zoom });
+  const storeRef = useRef(null);
+  if (!storeRef.current) storeRef.current = createCardStore();
+  const store = storeRef.current;
+
+  /* ---- cámara imperativa ---- */
+
+  const applyCamera = useCallback((camera) => {
+    cameraRef.current = camera;
+    const surface = surfaceRef.current;
+    if (surface) {
+      surface.style.transform = `translate3d(${camera.pan.x}px, ${camera.pan.y}px, 0) scale(${camera.zoom})`;
+    }
+  }, []);
+
+  const setInteracting = useCallback((active) => {
+    stageRef.current?.classList.toggle('is-moving', active);
+    document.documentElement.classList.toggle('is-interacting', active);
+  }, [stageRef]);
+
+  const commitCamera = useCallback(() => {
+    if (commitTimerRef.current) {
+      window.clearTimeout(commitTimerRef.current);
+      commitTimerRef.current = null;
+    }
+    setInteracting(false);
+    latest.current.onCamera(cameraRef.current);
+  }, [setInteracting]);
+
+  const scheduleCameraCommit = useCallback(() => {
+    setInteracting(true);
+    if (commitTimerRef.current) window.clearTimeout(commitTimerRef.current);
+    commitTimerRef.current = window.setTimeout(commitCamera, CAMERA_COMMIT_DELAY);
+  }, [commitCamera, setInteracting]);
+
+  // Cambios de cámara desde fuera (encajar, botones de zoom, deshacer…).
+  useLayoutEffect(() => {
+    if (gestureRef.current || commitTimerRef.current) return;
+    applyCamera({ pan: view.pan, zoom: view.zoom });
+  }, [applyCamera, view.pan, view.zoom]);
+
+  useEffect(() => () => {
+    if (commitTimerRef.current) window.clearTimeout(commitTimerRef.current);
+    document.documentElement.classList.remove('is-interacting');
+  }, []);
+
+  /* ---- datos por tarjeta ---- */
 
   const accents = useMemo(() => buildAccentMap(sections), [sections]);
+  const index = useMemo(() => buildTreeIndex(sections, tasks), [sections, tasks]);
+  const previousSlicesRef = useRef(new Map());
+  const slices = useMemo(
+    () => buildSlices(previousSlicesRef.current, {
+      sections, index, accents, filters, filtersActive, matchedIds, view, board,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sections, index, accents, filters, filtersActive, matchedIds, view.selectedSectionId, view.selectedTaskId, board],
+  );
+  // Las tarjetas que se pintan en este mismo render leen ya los datos nuevos;
+  // las que no, se enteran por la suscripción tras el commit.
+  previousSlicesRef.current = slices;
+  store.prime(slices);
+  useLayoutEffect(() => store.notify(), [slices, store]);
 
-  const subtaskCounts = useMemo(() => {
-    const counts = new Map();
-    for (const task of tasks) {
-      if (!task.parentId) continue;
-      counts.set(task.parentId, (counts.get(task.parentId) ?? 0) + 1);
-    }
-    return counts;
-  }, [tasks]);
+  const handlers = useMemo(() => ({
+    onPointerDownHeader: (event, id) => {
+      if (latest.current.layout === 'board') latest.current.onSelectSection(id);
+      else handleCardPointerDown(event, id);
+    },
+    onResizePointerDown: (event, id) => handleResizePointerDown(event, id),
+    onSelectSection: (id) => latest.current.onSelectSection(id),
+    onSelectTask: (taskId, sectionId) => latest.current.onSelectTask(taskId, sectionId),
+    onToggleTask: (id) => latest.current.onToggleTask(id),
+    onDeleteTask: (id) => latest.current.onDeleteTask(id),
+    onCreateTask: (sectionId, title) => latest.current.onCreateTask(sectionId, title),
+    onAddChild: (parentId) => latest.current.onCreateSection(parentId),
+    onToggleCollapse: (id) => latest.current.onToggleCollapse(id),
+    onRename: (id, title) => latest.current.onRenameSection(id, title),
+    onDeleteSection: (id) => latest.current.onDeleteSection(id),
+    onDuplicate: (id) => latest.current.onDuplicateSection?.(id),
+  // Los manejadores leen siempre las props más recientes: su identidad es estable.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), []);
 
-  useLayoutEffect(() => {
+  /* ---- reubicar tarjetas superpuestas y encaje inicial ----
+   * Se mide después de pintar: con la maquetación ya calculada, leer el tamaño
+   * de las tarjetas no obliga al navegador a recalcularla antes de mostrar el
+   * cambio (antes costaba más de 100 ms al crear una tarea con muchas tarjetas). */
+
+  useEffect(() => {
     const stage = stageRef.current;
-    if (!stage || board) return;
+    if (!stage || board) return undefined;
+    let timer = null;
+    const frame = requestAnimationFrame(() => {
+      timer = window.setTimeout(() => resolveLayout(stage), 0);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [board, index, stageRef]);
 
-    const roots = childSections(sections, null);
+  function resolveLayout(stage) {
+    if (gestureRef.current) return;
+
+    const roots = index.childrenByParent.get(null) ?? EMPTY;
     const cards = new Map(
       [...stage.querySelectorAll('.section-card.is-root')].map((card) => [
         card.dataset.sectionId,
@@ -88,9 +289,7 @@ function Canvas({
       do {
         overlaps = false;
         for (const previous of placed) {
-          const overlapsX =
-            section.x < previous.x + previous.width &&
-            section.x + size.width > previous.x;
+          const overlapsX = section.x < previous.x + previous.width && section.x + size.width > previous.x;
           const overlapsY = y < previous.y + previous.height && y + size.height > previous.y;
           if (overlapsX && overlapsY) {
             y = previous.y + previous.height + LAYOUT_GAP_Y;
@@ -101,42 +300,39 @@ function Canvas({
 
       if (y !== section.y) {
         adjusted = true;
-        onMoveSection(section.id, section.x, y);
+        latest.current.onMoveSection(section.id, section.x, y);
       }
       placed.push({ x: section.x, y, ...size });
     }
 
+    const { pan, zoom } = cameraRef.current;
+    const untouched = zoom === 1 && pan.x === 0 && pan.y === 0;
     if (!adjusted && fitAfterLoadRef.current) {
       fitAfterLoadRef.current = false;
-      onFit();
-    } else if (adjusted && view.zoom === 1 && view.pan.x === 0 && view.pan.y === 0) {
+      latest.current.onFit();
+    } else if (adjusted && untouched) {
       fitAfterLoadRef.current = true;
-    } else if (!adjusted && view.zoom === 1 && view.pan.x === 0 && view.pan.y === 0) {
+    } else if (!adjusted && untouched) {
       const maxX = roots.reduce((max, section) => {
         const size = cards.get(section.id);
         return size ? Math.max(max, section.x + size.width) : max;
       }, 0);
       const maxY = placed.reduce((max, section) => Math.max(max, section.y + section.height), 0);
-      if (maxX > stage.clientWidth || maxY > stage.clientHeight) onFit();
+      if (maxX > stage.clientWidth || maxY > stage.clientHeight) latest.current.onFit();
     }
-  }, [board, onFit, onMoveSection, sections, stageRef, tasks, view.pan.x, view.pan.y, view.zoom]);
+  }
 
-  const toWorld = useCallback(
-    (clientX, clientY) => {
-      const rect = stageRef.current?.getBoundingClientRect();
-      const { pan, zoom } = cameraRef.current;
-      if (!rect) return { x: 0, y: 0 };
-      return {
-        x: (clientX - rect.left - pan.x) / zoom,
-        y: (clientY - rect.top - pan.y) / zoom,
-      };
-    },
-    [stageRef],
-  );
+  /* ---- gestos ---- */
 
-  // El listener se registra a mano porque React marca `wheel` como pasivo y
-  // necesitamos `preventDefault` para que Ctrl + rueda no haga zoom al
-  // navegador entero.
+  const toWorld = (clientX, clientY) => {
+    const rect = stageRef.current?.getBoundingClientRect();
+    const { pan, zoom } = cameraRef.current;
+    if (!rect) return { x: 0, y: 0 };
+    return { x: (clientX - rect.left - pan.x) / zoom, y: (clientY - rect.top - pan.y) / zoom };
+  };
+
+  // Se registra a mano porque React marca `wheel` como pasivo y necesitamos
+  // `preventDefault` para que Ctrl + rueda no haga zoom al navegador entero.
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage || board) return undefined;
@@ -144,34 +340,35 @@ function Canvas({
     const onWheel = (event) => {
       event.preventDefault();
       const { pan, zoom } = cameraRef.current;
-
       if (event.ctrlKey || event.metaKey) {
         const rect = stage.getBoundingClientRect();
         const pointX = event.clientX - rect.left;
         const pointY = event.clientY - rect.top;
         const nextZoom = clamp(zoom * Math.exp(-event.deltaY * 0.0022), ZOOM_MIN, ZOOM_MAX);
-
-        onCamera({
+        applyCamera({
           zoom: nextZoom,
           pan: {
             x: pointX - ((pointX - pan.x) / zoom) * nextZoom,
             y: pointY - ((pointY - pan.y) / zoom) * nextZoom,
           },
         });
-        return;
+      } else {
+        applyCamera({
+          zoom,
+          pan: {
+            x: pan.x - (event.shiftKey ? event.deltaY : event.deltaX),
+            y: pan.y - (event.shiftKey ? 0 : event.deltaY),
+          },
+        });
       }
-
-      onCamera({
-        pan: {
-          x: pan.x - (event.shiftKey ? event.deltaY : event.deltaX),
-          y: pan.y - (event.shiftKey ? 0 : event.deltaY),
-        },
-      });
+      scheduleCameraCommit();
     };
 
     stage.addEventListener('wheel', onWheel, { passive: false });
     return () => stage.removeEventListener('wheel', onWheel);
-  }, [board, onCamera, stageRef]);
+  }, [applyCamera, board, scheduleCameraCommit, stageRef]);
+
+  const cardElement = (id) => stageRef.current?.querySelector(`.section-card.is-root[data-section-id="${id}"]`);
 
   const beginGesture = (event, gesture) => {
     gestureRef.current = gesture;
@@ -183,11 +380,12 @@ function Canvas({
     if (event.target.closest('.canvas-welcome')) return;
 
     const onBackground = event.target.closest('.section-card') === null;
-    const wantsPan = event.button === 1 || spacePressed || onBackground;
+    const wantsPan = event.button === 1 || latest.current.spacePressed || onBackground;
     if (!wantsPan) return;
 
-    if (onBackground && event.button === 0 && !spacePressed) onSelectSection(null);
+    if (onBackground && event.button === 0 && !latest.current.spacePressed) latest.current.onSelectSection(null);
 
+    setInteracting(true);
     beginGesture(event, {
       kind: 'pan',
       originX: event.clientX - cameraRef.current.pan.x,
@@ -195,71 +393,83 @@ function Canvas({
     });
   };
 
-  const handleCardPointerDown = (event, sectionId) => {
-    if (event.button !== 0 || spacePressed) return;
+  function handleCardPointerDown(event, sectionId) {
+    if (event.button !== 0 || latest.current.spacePressed) return;
     event.stopPropagation();
-
-    const section = sections.find((item) => item.id === sectionId);
+    const section = latest.current.sections.find((item) => item.id === sectionId);
     if (!section) return;
-
-    onDragStart();
     beginGesture(event, {
       kind: 'card',
       sectionId,
+      startClient: { x: event.clientX, y: event.clientY },
       start: toWorld(event.clientX, event.clientY),
       origin: { x: section.x, y: section.y },
+      position: { x: section.x, y: section.y },
       moved: false,
     });
-  };
+  }
 
-  const handleResizePointerDown = (event, sectionId) => {
+  function handleResizePointerDown(event, sectionId) {
     if (event.button !== 0) return;
     event.stopPropagation();
-
-    const section = sections.find((item) => item.id === sectionId);
+    const section = latest.current.sections.find((item) => item.id === sectionId);
     if (!section) return;
-
-    onDragStart();
     beginGesture(event, {
       kind: 'resize',
       sectionId,
       startX: event.clientX,
       originWidth: section.width,
+      width: section.width,
+      moved: false,
     });
-  };
+  }
 
   const handlePointerMove = (event) => {
     const gesture = gestureRef.current;
     if (!gesture) return;
-
-    if (frameRef.current) cancelAnimationFrame(frameRef.current);
     const { clientX, clientY } = event;
 
+    // Un clic no es un arrastre: no se crea entrada de deshacer ni se mueve nada.
+    if (gesture.kind === 'card' && !gesture.moved) {
+      if (Math.hypot(clientX - gesture.startClient.x, clientY - gesture.startClient.y) < DRAG_THRESHOLD) return;
+      gesture.moved = true;
+      latest.current.onDragStart();
+      setInteracting(true);
+      cardElement(gesture.sectionId)?.classList.add('is-dragging');
+    }
+
+    if (frameRef.current) cancelAnimationFrame(frameRef.current);
     frameRef.current = requestAnimationFrame(() => {
       frameRef.current = null;
 
       if (gesture.kind === 'pan') {
-        onCamera({ pan: { x: clientX - gesture.originX, y: clientY - gesture.originY } });
+        applyCamera({ zoom: cameraRef.current.zoom, pan: { x: clientX - gesture.originX, y: clientY - gesture.originY } });
         return;
       }
 
       if (gesture.kind === 'card') {
         const point = toWorld(clientX, clientY);
-        gesture.moved = true;
-        onMoveSection(
-          gesture.sectionId,
-          Math.round(gesture.origin.x + point.x - gesture.start.x),
-          Math.round(gesture.origin.y + point.y - gesture.start.y),
-        );
+        gesture.position = {
+          x: Math.round(gesture.origin.x + point.x - gesture.start.x),
+          y: Math.round(gesture.origin.y + point.y - gesture.start.y),
+        };
+        const element = cardElement(gesture.sectionId);
+        if (element) {
+          element.style.left = `${gesture.position.x}px`;
+          element.style.top = `${gesture.position.y}px`;
+        }
         return;
       }
 
       if (gesture.kind === 'resize') {
+        if (!gesture.moved) {
+          gesture.moved = true;
+          latest.current.onDragStart();
+        }
         const delta = (clientX - gesture.startX) / cameraRef.current.zoom;
-        onResizeSection(
-          gesture.sectionId,
-          clamp(Math.round(gesture.originWidth + delta), CARD_MIN_WIDTH, CARD_MAX_WIDTH),
-        );
+        gesture.width = clamp(Math.round(gesture.originWidth + delta), CARD_MIN_WIDTH, CARD_MAX_WIDTH);
+        const element = cardElement(gesture.sectionId);
+        if (element) element.style.width = `${gesture.width}px`;
       }
     });
   };
@@ -275,7 +485,20 @@ function Canvas({
     }
     stageRef.current?.releasePointerCapture?.(event.pointerId);
 
-    if (gesture.kind !== 'pan') onDragEnd(gesture.sectionId);
+    if (gesture.kind === 'pan') {
+      commitCamera();
+      return;
+    }
+    setInteracting(false);
+    if (!gesture.moved) return;
+
+    if (gesture.kind === 'card') {
+      cardElement(gesture.sectionId)?.classList.remove('is-dragging');
+      latest.current.onMoveSection(gesture.sectionId, gesture.position.x, gesture.position.y);
+    } else if (gesture.kind === 'resize') {
+      latest.current.onResizeSection(gesture.sectionId, gesture.width);
+    }
+    latest.current.onDragEnd(gesture.sectionId);
   };
 
   const handleDoubleClick = (event) => {
@@ -289,119 +512,86 @@ function Canvas({
     onLoadSample();
   };
 
-  const renderSectionCard = (section, nested = false) => {
-    const ownTasks = sectionTasks(tasks, section.id);
-    const visibleTasks = filtersActive
-      ? ownTasks.filter((task) => taskMatches(task, filters))
-      : ownTasks;
-    const childSectionsList = childSections(sections, section.id);
-
-    return (
-      <SectionCard
-        key={section.id}
-        section={section}
-        tasks={visibleTasks}
-        children={childSectionsList.length ? (
-          <div className="section-children">
-            {childSectionsList.map((child) => renderSectionCard(child, true))}
-          </div>
-        ) : null}
-        nested={nested}
-        board={board}
-        accent={accents.get(section.id)}
-        subtaskCounts={subtaskCounts}
-        hiddenCount={ownTasks.length - visibleTasks.length}
-        stats={{ ...sectionStats(sections, tasks, section.id), children: childSectionsList.length }}
-        selected={view.selectedSectionId === section.id}
-        dimmed={filtersActive && !matchedIds.has(section.id)}
-        selectedTaskId={view.selectedTaskId}
-        onPointerDownHeader={board ? (event, id) => onSelectSection(id) : handleCardPointerDown}
-        onResizePointerDown={handleResizePointerDown}
-        onSelectSection={onSelectSection}
-        onSelectTask={onSelectTask}
-        onToggleTask={onToggleTask}
-        onDeleteTask={onDeleteTask}
-        onCreateTask={onCreateTask}
-        onAddChild={(parentId) => onCreateSection(parentId)}
-        onToggleCollapse={onToggleCollapse}
-        onRename={onRenameSection}
-        onDeleteSection={onDeleteSection}
-        onDuplicate={onDuplicateSection}
-      />
-    );
-  };
+  const roots = index.childrenByParent.get(null) ?? EMPTY;
 
   if (board && sections.length) {
     // Mismo orden visual que en el lienzo: de arriba abajo y de izquierda a derecha.
-    const roots = [...childSections(sections, null)].sort((a, b) => a.y - b.y || a.x - b.x);
+    const ordered = [...roots].sort((a, b) => a.y - b.y || a.x - b.x);
     return (
-      <main ref={stageRef} className="canvas-stage is-board" aria-label="Categorías">
-        <div className="board-list">
-          {roots.map((section) => renderSectionCard(section))}
-          <button type="button" className="board-add" onClick={() => onCreateSection(null)}>
-            <Icon name="plus" size={18} />
-            Nueva categoría
-          </button>
-        </div>
-      </main>
+      <CardStoreContext.Provider value={store}>
+        <CardHandlersContext.Provider value={handlers}>
+          <main ref={stageRef} className="canvas-stage is-board" aria-label="Categorías">
+            <div className="board-list">
+              {ordered.map((section) => <CanvasCard key={section.id} id={section.id} />)}
+              <button type="button" className="board-add" onClick={() => onCreateSection(null)}>
+                <Icon name="plus" size={18} />
+                Nueva categoría
+              </button>
+            </div>
+          </main>
+        </CardHandlersContext.Provider>
+      </CardStoreContext.Provider>
     );
   }
 
   return (
-    <main
-      ref={stageRef}
-      className={`canvas-stage ${spacePressed ? 'is-grabbing' : ''}`}
-      onPointerDown={handleStagePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={endGesture}
-      onPointerCancel={endGesture}
-      onDoubleClick={handleDoubleClick}
-    >
-      <div
-        className="canvas-surface"
-        style={{
-          transform: `translate3d(${view.pan.x}px, ${view.pan.y}px, 0) scale(${view.zoom})`,
-        }}
-      >
-        <div className="root-sections">
-          {childSections(sections, null).map((section) => renderSectionCard(section))}
-        </div>
-      </div>
-
-      {sections.length === 0 ? (
-        <div className="canvas-welcome">
-          <span className="welcome-glyph">
-            <Icon name="layers" size={26} />
-          </span>
-          <h2>Tu espacio de trabajo está vacío</h2>
-          <p>
-            Crea una categoría para empezar. Dentro podrás anidar subcategorías y capturar tareas sin salir
-            del lienzo.
-          </p>
-
-          <div className="welcome-actions">
-            <Button icon="plus" variant="primary" onClick={() => onCreateSection(null)}>
-              Crear mi primera categoría
-            </Button>
-            <Button icon="sparkle" variant="secondary" onClick={handleLoadSample}>
-              Ver un ejemplo
-            </Button>
+    <CardStoreContext.Provider value={store}>
+      <CardHandlersContext.Provider value={handlers}>
+        <main
+          ref={stageRef}
+          className={`canvas-stage ${spacePressed ? 'is-grabbing' : ''}`}
+          onPointerDown={handleStagePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={endGesture}
+          onPointerCancel={endGesture}
+          onDoubleClick={handleDoubleClick}
+        >
+          <div
+            ref={surfaceRef}
+            className="canvas-surface"
+            style={{ transform: `translate3d(${view.pan.x}px, ${view.pan.y}px, 0) scale(${view.zoom})` }}
+          >
+            <div className="root-sections">
+              {roots.map((section) => <CanvasCard key={section.id} id={section.id} />)}
+            </div>
           </div>
 
-          <ul className="welcome-hints">
-            <li>
-              <Icon name="plus" size={12} /> Doble clic en el lienzo para crear una categoría donde quieras
-            </li>
-            <li>
-              <Icon name="search" size={12} /> Ctrl + K abre el buscador de comandos
-            </li>
-            <li>
-              <Icon name="cloudCheck" size={12} /> Todo se guarda solo en este navegador
-            </li>
-          </ul>
-        </div>
-      ) : null}
-    </main>
+          {sections.length === 0 ? (
+            <div className="canvas-welcome">
+              <span className="welcome-glyph">
+                <Icon name="layers" size={26} />
+              </span>
+              <h2>Tu espacio de trabajo está vacío</h2>
+              <p>
+                Crea una categoría para empezar. Dentro podrás anidar subcategorías y capturar tareas sin salir
+                del lienzo.
+              </p>
+
+              <div className="welcome-actions">
+                <Button icon="plus" variant="primary" onClick={() => onCreateSection(null)}>
+                  Crear mi primera categoría
+                </Button>
+                <Button icon="sparkle" variant="secondary" onClick={handleLoadSample}>
+                  Ver un ejemplo
+                </Button>
+              </div>
+
+              <ul className="welcome-hints">
+                <li>
+                  <Icon name="plus" size={12} /> Doble clic en el lienzo para crear una categoría donde quieras
+                </li>
+                <li>
+                  <Icon name="search" size={12} /> Ctrl + K abre el buscador de comandos
+                </li>
+                <li>
+                  <Icon name="cloudCheck" size={12} /> Todo se guarda solo en este navegador
+                </li>
+              </ul>
+            </div>
+          ) : null}
+        </main>
+      </CardHandlersContext.Provider>
+    </CardStoreContext.Provider>
   );
 }
 

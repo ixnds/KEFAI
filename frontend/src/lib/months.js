@@ -14,14 +14,17 @@ export const nextMonthId = (monthId) => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 };
 
+const monthFormat = new Intl.DateTimeFormat('es-MX', { month: 'long', year: 'numeric' });
+const monthLabelCache = new Map();
+
 export const monthLabel = (monthId) => {
   if (!isMonthId(monthId)) return monthId;
+  if (monthLabelCache.has(monthId)) return monthLabelCache.get(monthId);
   const [year, month] = monthId.split('-').map(Number);
-  const label = new Date(year, month - 1, 1).toLocaleDateString('es-MX', {
-    month: 'long',
-    year: 'numeric',
-  });
-  return label.charAt(0).toUpperCase() + label.slice(1);
+  const label = monthFormat.format(new Date(year, month - 1, 1));
+  const result = label.charAt(0).toUpperCase() + label.slice(1);
+  monthLabelCache.set(monthId, result);
+  return result;
 };
 
 export const createMonthSnapshot = (doc, id = doc.activeMonthId) => ({

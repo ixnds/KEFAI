@@ -23,8 +23,8 @@ import {
   childSections,
   getSection,
   getTask,
+  buildTreeIndex,
   sectionPath,
-  sectionStats,
   sectionTasks,
   workspaceStats,
 } from './lib/tree';
@@ -196,8 +196,9 @@ function Inspector({
 }) {
   const [draftTask, setDraftTask] = useState('');
   const [showTrash, setShowTrash] = useState(false);
-  const stats = section ? sectionStats(doc.sections, doc.tasks, section.id) : null;
-  const children = section ? childSections(doc.sections, section.id) : [];
+  const treeIndex = useMemo(() => buildTreeIndex(doc.sections, doc.tasks), [doc.sections, doc.tasks]);
+  const stats = section ? treeIndex.stats.get(section.id) : null;
+  const children = section ? treeIndex.childrenByParent.get(section.id) ?? [] : [];
   const accents = useMemo(() => buildAccentMap(doc.sections), [doc.sections]);
   const rootOfSection = section?.parentId ? sectionPath(doc.sections, section.id)[0] : null;
   const ownTasks = section ? sectionTasks(doc.tasks, section.id) : [];
@@ -471,8 +472,8 @@ function Inspector({
             <div className="inspector-browse-list" aria-label="Categorías existentes">
               {(() => {
                 const renderSections = (parentId = null, depth = 0) =>
-                  childSections(doc.sections, parentId).flatMap((item) => {
-                    const itemStats = sectionStats(doc.sections, doc.tasks, item.id);
+                  (treeIndex.childrenByParent.get(parentId) ?? []).flatMap((item) => {
+                    const itemStats = treeIndex.stats.get(item.id);
                     return [
                       <button
                         key={item.id}

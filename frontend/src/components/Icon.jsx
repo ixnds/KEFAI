@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 /** Set de iconos en línea (trazo de 1.7, rejilla de 24) usado por toda la app. */
 
 const PATHS = {
@@ -86,9 +88,14 @@ const PATHS = {
 /** Nombres disponibles (útil para el styleguide). */
 export const ICON_NAMES = Object.keys(PATHS);
 
+// Trazados ya separados por subtrazo: se calcula una vez por icono, no en cada render.
+const SEGMENTS = Object.fromEntries(
+  Object.entries(PATHS).map(([key, path]) => [key, path.split('M').filter(Boolean).map((segment) => `M${segment}`)]),
+);
+
 function Icon({ name, size = 16, className = '', strokeWidth = 1.7, ...rest }) {
-  const path = PATHS[name];
-  if (!path) return null;
+  const segments = SEGMENTS[name];
+  if (!segments) return null;
 
   return (
     <svg
@@ -105,11 +112,9 @@ function Icon({ name, size = 16, className = '', strokeWidth = 1.7, ...rest }) {
       focusable="false"
       {...rest}
     >
-      {path.split('M').filter(Boolean).map((segment, index) => (
-        <path key={index} d={`M${segment}`} />
-      ))}
+      {segments.map((segment, index) => <path key={index} d={segment} />)}
     </svg>
   );
 }
 
-export default Icon;
+export default memo(Icon);

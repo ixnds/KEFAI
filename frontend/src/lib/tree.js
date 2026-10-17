@@ -216,3 +216,64 @@ export const computeTidyLayout = (sections, tasks) => {
     return position ? { ...section, x: position.x, y: position.y } : section;
   });
 };
+
+/**
+ * Índice del árbol en una sola pasada: hijos ordenados por sección, tareas de
+ * primer nivel por sección, número de subtareas por tarea y estadísticas
+ * acumuladas (sección + descendencia). Sustituye a llamar a `sectionStats` y
+ * `sectionTasks` por cada tarjeta, que es cuadrático con muchas categorías.
+ */
+export const buildTreeIndex = (sections, tasks) => {
+  const childrenByParent = new Map();
+  for (const section of sections) {
+    const key = section.parentId ?? null;
+    if (!childrenByParent.has(key)) childrenByParent.set(key, []);
+    childrenByParent.get(key).push(section);
+  }
+  for (const list of childrenByParent.values()) list.sort(byOrder);
+
+  const tasksBySection = new Map();
+  const counts = new Map();
+  const subtaskCounts = new Map();
+  for (const task of tasks) {
+    const count = counts.get(task.sectionId) ?? { total: 0, done: 0 };
+    count.total += 1;
+    if (task.status === 'done') count.done += 1;
+    counts.set(task.sectionId, count);
+    if (task.parentId) {
+      subtaskCounts.set(task.parentId, (subtaskCounts.get(task.parentId) ?? 0) + 1);
+    } else {
+      if (!tasksBySection.has(task.sectionId)) tasksBySection.set(task.sectionId, []);
+      tasksBySection.get(task.sectionId).push(task);
+    }
+  }
+  for (const list of tasksBySection.values()) list.sort(byOrder);
+
+  const stats = new Map();
+  const visit = (section) => {
+    if (stats.has(section.id)) return stats.get(section.id);
+    // Marca provisional: un ciclo padre-hijo en datos dañados no puede recursar sin fin.
+    stats.set(section.id, { total: 0, done: 0, pending: 0, own: 0, children: 0, progress: 0 });
+    const own = counts.get(section.id) ?? { total: 0, done: 0 };
+    let { total, done } = own;
+    const children = childrenByParent.get(section.id) ?? [];
+    for (const child of children) {
+      const childStats = visit(child);
+      total += childStats.total;
+      done += childStats.done;
+    }
+    const result = {
+      total,
+      done,
+      pending: total - done,
+      own: (tasksBySection.get(section.id) ?? []).length,
+      children: children.length,
+      progress: total ? Math.round((done / total) * 100) : 0,
+    };
+    stats.set(section.id, result);
+    return result;
+  };
+  for (const section of sections) visit(section);
+
+  return { childrenByParent, tasksBySection, subtaskCounts, stats };
+};

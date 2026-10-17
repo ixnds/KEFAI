@@ -11,6 +11,7 @@ import './workspace.css';
 import './styles/theme.css';
 import './styles/mobile.css';
 import './styles/pomodoro.css';
+import './styles/performance.css';
 import App from './App';
 
 const Styleguide = lazy(() => import('./components/dev/Styleguide'));

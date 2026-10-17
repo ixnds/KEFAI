@@ -54,15 +54,45 @@ const startOfDay = (date) => {
   return copy;
 };
 
+// "Hoy" se calcula una vez por día y cada fecha se resuelve una sola vez:
+// las fechas se muestran en cada fila de tarea y crear objetos Date/Intl en cada
+// render era una de las partes más caras de pintar las tarjetas.
+let todayStart = 0;
+let nextMidnight = 0;
+const dayCache = new Map();
+const dueLabelCache = new Map();
+const shortDateFormat = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' });
+
+const refreshToday = () => {
+  const now = Date.now();
+  if (now < nextMidnight) return;
+  const start = startOfDay(new Date(now));
+  todayStart = start.getTime();
+  nextMidnight = todayStart + DAY_MS;
+  dayCache.clear();
+  dueLabelCache.clear();
+};
+
 /** Devuelve la diferencia en días naturales entre hoy y una fecha `YYYY-MM-DD`. */
 export const daysUntil = (isoDate) => {
   if (!isoDate) return null;
+  refreshToday();
+  if (dayCache.has(isoDate)) return dayCache.get(isoDate);
   const target = new Date(`${isoDate}T00:00:00`);
-  if (Number.isNaN(target.getTime())) return null;
-  return Math.round((startOfDay(target) - startOfDay(new Date())) / DAY_MS);
+  const diff = Number.isNaN(target.getTime()) ? null : Math.round((startOfDay(target) - todayStart) / DAY_MS);
+  dayCache.set(isoDate, diff);
+  return diff;
 };
 
 export const formatDueDate = (isoDate) => {
+  refreshToday();
+  if (dueLabelCache.has(isoDate)) return dueLabelCache.get(isoDate);
+  const label = computeDueLabel(isoDate);
+  dueLabelCache.set(isoDate, label);
+  return label;
+};
+
+const computeDueLabel = (isoDate) => {
   const diff = daysUntil(isoDate);
   if (diff === null) return '';
   if (diff === 0) return 'Hoy';
@@ -71,10 +101,7 @@ export const formatDueDate = (isoDate) => {
   if (diff < 0) return `Hace ${Math.abs(diff)} días`;
   if (diff <= 7) return `En ${diff} días`;
 
-  return new Date(`${isoDate}T00:00:00`).toLocaleDateString('es', {
-    day: 'numeric',
-    month: 'short',
-  });
+  return shortDateFormat.format(new Date(`${isoDate}T00:00:00`));
 };
 
 export const formatRelativeTime = (timestamp) => {
