@@ -1,6 +1,53 @@
 # KEFAI
 
-Workspace personal para organizar proyectos por meses, categorías, subsecciones y tareas. Está pensado para instalarse como app web en celular, tablet y computadora.
+Espacio de trabajo personal para organizar proyectos por meses, categorías, subcategorías y tareas en un lienzo visual, con modo enfoque (Pomodoro). Se instala como app en celular, tablet y computadora.
+
+**Producción:** <https://kefai-task.up.railway.app>
+
+## Mockups oficiales
+
+Capturas reales de la app en producción con las cuentas demo. Escritorio a 2880×1800 (1440×900 @2x) e iPhone 17 Pro a 1206×2622 (402×874 @3x). Archivos en [`docs/mockups/`](docs/mockups/).
+
+### Cuentas demo
+
+Todas usan la contraseña **`KefaiDemo-2026!`**. Se puede entrar con el usuario o con el correo. Son cuentas de demostración: no guardes datos reales en ellas.
+
+| # | Perfil | Usuario | Correo | Tema | Qué muestra |
+|---|---|---|---|---|---|
+| 02 | Valentina · Estudiante de Ingeniería | `demo.valentina` | valentina@demo.kefai.app | Pastel | Ramos con subcategorías, parciales con fecha, proyecto de título y racha de enfoque de 12 días |
+| 03 | Mateo · Diseñador freelance | `demo.mateo` | mateo@demo.kefai.app | Atardecer | Un cliente por tarjeta, entregas urgentes, tareas bloqueadas y administración |
+| 04 | Camila · Fundadora de startup | `demo.camila` | camila@demo.kefai.app | Brisa marina | Roadmap, calidad, marketing e inversionistas con notas y etiquetas |
+| 05 | Sofía · Creadora de contenido | `demo.sofia` | sofia@demo.kefai.app | Algodón de azúcar | Calendario editorial, redes y colaboraciones con marcas |
+| 06 | Diego · Desarrollador remoto | `demo.diego` | diego@demo.kefai.app | Noche (oscuro) | Sprint, aprendizaje y bienestar; racha de enfoque de 21 días |
+| 07 | Isabel · Hogar y familia | `demo.isabel` | isabel@demo.kefai.app | Menta | Casa, viaje familiar y finanzas, con plantilla mensual |
+
+Cada cuenta incluye además el mes anterior casi completado, una plantilla mensual guardada e historial de enfoque.
+
+### Galería
+
+| | Escritorio | iPhone |
+|---|---|---|
+| **01 · Acceso** | <img src="docs/mockups/01-acceso-escritorio.png" width="420"> | <img src="docs/mockups/01-acceso-iphone.png" width="150"> |
+| **02 · Estudiante** (Pastel) | <img src="docs/mockups/02-estudiante-escritorio.png" width="420"> | <img src="docs/mockups/02-estudiante-iphone.png" width="150"> |
+| **03 · Freelance** (Atardecer) | <img src="docs/mockups/03-freelance-escritorio.png" width="420"> | <img src="docs/mockups/03-freelance-iphone.png" width="150"> |
+| **04 · Startup** (Brisa marina) | <img src="docs/mockups/04-startup-escritorio.png" width="420"> | <img src="docs/mockups/04-startup-iphone.png" width="150"> |
+| **05 · Creadora** (Algodón de azúcar) | <img src="docs/mockups/05-creadora-escritorio.png" width="420"> | <img src="docs/mockups/05-creadora-iphone.png" width="150"> |
+| **06 · Desarrollador** (Noche) | <img src="docs/mockups/06-desarrollador-escritorio.png" width="420"> | <img src="docs/mockups/06-desarrollador-iphone.png" width="150"> |
+| **07 · Hogar** (Menta) | <img src="docs/mockups/07-hogar-escritorio.png" width="420"> | <img src="docs/mockups/07-hogar-iphone.png" width="150"> |
+| **08 · Modo enfoque** | <img src="docs/mockups/08-enfoque-escritorio.png" width="420"> | <img src="docs/mockups/08-enfoque-iphone.png" width="150"> |
+| **09 · Detalle y estructura (iPhone)** | <img src="docs/mockups/09-detalle-tarea-iphone.png" width="150"> | <img src="docs/mockups/09-estructura-iphone.png" width="150"> |
+| **10 · Personalización** | <img src="docs/mockups/10-personalizar-escritorio.png" width="420"> | |
+
+### Regenerar cuentas y mockups
+
+Las fechas de las tareas son relativas al día en que se siembran las cuentas, así los mockups nunca se ven desactualizados.
+
+```powershell
+node scripts/demo/seed.mjs       # crea o actualiza las 6 cuentas demo en producción
+node scripts/demo/capture.mjs    # vuelve a generar docs/mockups/*.png (Edge o Chrome)
+```
+
+Para probar contra el entorno local, pasa la URL: `node scripts/demo/seed.mjs http://localhost:5173`. Los perfiles y su contenido están en [`scripts/demo/personas.mjs`](scripts/demo/personas.mjs).
 
 ## Inicio local en Windows
 
