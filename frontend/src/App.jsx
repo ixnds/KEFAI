@@ -6,6 +6,7 @@ import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
 import { Button, IconButton, LiveInput, Menu, ProgressBar, Switch } from './components/ui';
 import { AccountSection, CloudHistory } from './components/settings/AccountSettings';
+import QuickAddShortcut from './components/settings/QuickAddShortcut';
 import PomodoroPanel from './components/pomodoro/PomodoroPanel';
 import PomodoroPill, { PomodoroClock } from './components/pomodoro/PomodoroPill';
 import FocusCard from './components/pomodoro/FocusCard';
@@ -160,6 +161,7 @@ function WorkspaceSettings({ doc, dispatch, onClose, account, onLogout, onRestor
 
         {account ? (
           <>
+            <QuickAddShortcut notify={notify} />
             <CloudHistory onRestored={onRestored} notify={notify} />
             <AccountSection account={account} onLogout={onLogout} notify={notify} />
           </>

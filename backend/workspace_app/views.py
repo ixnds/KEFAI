@@ -16,13 +16,13 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views import View
-from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
+from django.views.decorators.csrf import csrf_exempt, csrf_protect, ensure_csrf_cookie
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import throttle
+from . import quick_add, throttle
 from .history import (
     create_snapshot,
     maybe_snapshot_before_save,
@@ -30,7 +30,7 @@ from .history import (
     snapshot_payload,
     validate_document,
 )
-from .models import WorkspaceDocument, WorkspaceSnapshot
+from .models import QuickAddToken, WorkspaceDocument, WorkspaceSnapshot
 
 
 User = get_user_model()
@@ -298,3 +298,130 @@ class AccountExportView(APIView):
         stamp = timezone.now().strftime('%Y-%m-%d')
         response['Content-Disposition'] = f'attachment; filename="kefai-datos-{stamp}.json"'
         return response
+
+
+@method_decorator(csrf_protect, name='dispatch')
+class QuickAddTokenView(View):
+    """Clave personal del atajo de iPhone: consultar, crear/renovar y revocar."""
+
+    def _guard(self, request):
+        if not request.user.is_authenticated:
+            return JsonResponse({'error': 'Inicia sesión para gestionar el atajo.'}, status=403)
+        return None
+
+    def get(self, request):
+        denied = self._guard(request)
+        if denied:
+            return denied
+        token = QuickAddToken.objects.filter(user=request.user).first()
+        if token is None:
+            return JsonResponse({'exists': False})
+        return JsonResponse({
+            'exists': True,
+            'prefix': token.prefix,
+            'createdAt': token.created_at.isoformat(),
+            'lastUsedAt': token.last_used_at.isoformat() if token.last_used_at else None,
+        })
+
+    def post(self, request):
+        denied = self._guard(request)
+        if denied:
+            return denied
+        token, prefix, key_hash = quick_add.generate_token()
+        data = _body(request) or {}
+        QuickAddToken.objects.update_or_create(
+            user=request.user,
+            defaults={
+                'key_hash': key_hash,
+                'prefix': prefix,
+                'last_used_at': None,
+                'timezone': quick_add.valid_timezone(data.get('timezone')),
+            },
+        )
+        # La clave completa solo se muestra en esta respuesta.
+        return JsonResponse({'token': token, 'prefix': prefix}, status=201)
+
+    def delete(self, request):
+        denied = self._guard(request)
+        if denied:
+            return denied
+        QuickAddToken.objects.filter(user=request.user).delete()
+        return JsonResponse({'ok': True})
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class QuickAddTaskView(View):
+    """Añade una tarea con la clave personal (sin sesión): para Atajos y Siri.
+
+    POST JSON {"title": "...", "category": "opcional", "due": "AAAA-MM-DD | hoy | mañana"}
+    o texto plano con el título. GET devuelve las categorías para elegir.
+    """
+
+    def _authenticate(self, request):
+        raw = quick_add.bearer_token(request)
+        if not raw.startswith(quick_add.TOKEN_PREFIX):
+            return None, JsonResponse({'error': 'Falta la clave del atajo o no es válida.'}, status=401)
+        key_hash = quick_add.hash_token(raw)
+        token = QuickAddToken.objects.select_related('user').filter(key_hash=key_hash).first()
+        if token is None or not token.user.is_active:
+            return None, JsonResponse({'error': 'La clave del atajo no es válida o fue revocada.'}, status=401)
+        return token, None
+
+    def get(self, request):
+        token, error = self._authenticate(request)
+        if error:
+            return error
+        record = WorkspaceDocument.objects.filter(user=token.user).first()
+        sections = record.document.get('sections', []) if record and isinstance(record.document, dict) else []
+        titles = [s.get('title') for s in sections if isinstance(s, dict) and s.get('title')]
+        return JsonResponse({'categories': titles})
+
+    def post(self, request):
+        token, error = self._authenticate(request)
+        if error:
+            return error
+        if quick_add.rate_limited(token.key_hash):
+            return JsonResponse({'error': 'Demasiadas tareas seguidas. Espera un minuto.'}, status=429)
+
+        content_type = request.META.get('CONTENT_TYPE', '')
+        if 'application/json' in content_type:
+            data = _body(request)
+            if data is None:
+                return JsonResponse({'error': 'El contenido debe ser JSON.'}, status=400)
+        else:
+            text = request.body.decode('utf-8', errors='ignore') if request.body else ''
+            data = {'title': text or request.POST.get('title', '')}
+        title = str(data.get('title') or data.get('titulo') or '').strip()[: quick_add.MAX_TITLE]
+        if not title:
+            return JsonResponse({'error': 'Escribe el nombre de la tarea.'}, status=400)
+        category = str(data.get('category') or data.get('categoria') or '').strip()
+        due = quick_add.parse_due(data.get('due') or data.get('fecha'), quick_add.local_today(token.timezone))
+
+        with transaction.atomic():
+            record = WorkspaceDocument.objects.select_for_update().filter(user=token.user).first()
+            document = record.document if record and isinstance(record.document, dict) else {}
+            task, section = quick_add.add_task(document, title, category, due)
+            document_error = validate_document(document)
+            if document_error:
+                return JsonResponse({'error': document_error}, status=400)
+            if record is None:
+                record = WorkspaceDocument.objects.create(user=token.user, document=document, revision=1)
+            else:
+                maybe_snapshot_before_save(token.user, record)
+                record.document = document
+                record.revision += 1
+                record.save(update_fields=['document', 'revision', 'updated_at'])
+            token.last_used_at = timezone.now()
+            token.save(update_fields=['last_used_at'])
+
+        return JsonResponse(
+            {
+                'ok': True,
+                'message': f'Tarea añadida a «{section["title"]}»',
+                'task': {'id': task['id'], 'title': task['title'], 'due': task['due']},
+                'category': section['title'],
+                'revision': record.revision,
+            },
+            status=201,
+            json_dumps_params={'ensure_ascii': False},
+        )

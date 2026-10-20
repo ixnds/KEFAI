@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import WorkspaceDocument, WorkspaceSnapshot
+from .models import QuickAddToken, WorkspaceDocument, WorkspaceSnapshot
 
 
 @admin.register(WorkspaceDocument)
@@ -16,3 +16,11 @@ class WorkspaceSnapshotAdmin(admin.ModelAdmin):
     list_filter = ('reason',)
     search_fields = ('user__username', 'user__email')
     readonly_fields = ('user', 'revision', 'reason', 'size', 'created_at', 'document')
+
+
+@admin.register(QuickAddToken)
+class QuickAddTokenAdmin(admin.ModelAdmin):
+    list_display = ('user', 'prefix', 'created_at', 'last_used_at')
+    search_fields = ('user__username', 'user__email')
+    readonly_fields = ('user', 'prefix', 'created_at', 'last_used_at')
+    exclude = ('key_hash',)

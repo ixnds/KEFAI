@@ -9,6 +9,8 @@ from .views import (
     LoginView,
     LogoutView,
     PasswordChangeView,
+    QuickAddTaskView,
+    QuickAddTokenView,
     RegisterView,
     WorkspaceDocumentView,
     WorkspaceHistoryEntryView,
@@ -26,6 +28,8 @@ urlpatterns = [
     path('auth/password/', PasswordChangeView.as_view(), name='auth-password'),
     path('auth/account/', AccountDeleteView.as_view(), name='auth-account'),
     path('auth/export/', AccountExportView.as_view(), name='auth-export'),
+    path('auth/quick-token/', QuickAddTokenView.as_view(), name='auth-quick-token'),
+    path('quick/tasks/', QuickAddTaskView.as_view(), name='quick-add-task'),
     path('workspace/', WorkspaceDocumentView.as_view(), name='workspace-document'),
     path('workspace/history/', WorkspaceHistoryView.as_view(), name='workspace-history'),
     path(

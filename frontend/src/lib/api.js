@@ -140,3 +140,13 @@ export const exportAccount = async () => {
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
+
+// Clave del atajo de iPhone (captura rápida de tareas).
+export const getQuickToken = () => apiRequest('/auth/quick-token/');
+export const createQuickToken = () => apiRequest('/auth/quick-token/', {
+  method: 'POST',
+  csrf: true,
+  // "hoy" y "mañana" del atajo se interpretan en la zona horaria de este dispositivo.
+  body: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
+});
+export const revokeQuickToken = () => apiRequest('/auth/quick-token/', { method: 'DELETE', csrf: true, body: {} });

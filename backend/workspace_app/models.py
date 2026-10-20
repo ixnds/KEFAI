@@ -109,3 +109,26 @@ class WorkspaceSnapshot(models.Model):
 
     def __str__(self):
         return f'{self.user_id} snapshot v{self.revision} ({self.reason})'
+
+
+class QuickAddToken(models.Model):
+    """Clave personal para añadir tareas desde fuera de la app (Atajos de iPhone).
+
+    Solo se guarda la huella SHA-256: la clave completa se muestra una única vez
+    al crearla. Cada usuario tiene como máximo una clave activa.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        related_name='quick_add_token',
+        on_delete=models.CASCADE,
+    )
+    key_hash = models.CharField(max_length=64, unique=True)
+    prefix = models.CharField(max_length=16)
+    # Zona horaria del dispositivo que creó la clave: "hoy" y "mañana" se entienden en su hora local.
+    timezone = models.CharField(max_length=64, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f'{self.user_id} quick-add token {self.prefix}…'

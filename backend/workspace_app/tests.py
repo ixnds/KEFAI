@@ -8,7 +8,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from .history import create_snapshot, prune_snapshots
-from .models import WorkspaceDocument, WorkspaceSnapshot
+from .models import QuickAddToken, WorkspaceDocument, WorkspaceSnapshot
 
 
 class WorkspaceDocumentApiTests(TestCase):
@@ -280,3 +280,117 @@ class AccountManagementTests(TestCase):
         cache.clear()
         allowed = client.post('/api/auth/login/', credentials, format='json')
         self.assertEqual(allowed.status_code, 200)
+
+
+class QuickAddTests(TestCase):
+    password = 'Safe-password-2468'
+
+    def setUp(self):
+        cache.clear()
+        self.user = get_user_model().objects.create_user(
+            username='rapido', email='rapido@example.test', password=self.password
+        )
+        self.session = APIClient()
+        self.session.login(username='rapido', password=self.password)
+        self.token = self.session.post('/api/auth/quick-token/', {}, format='json').json()['token']
+        self.shortcut = APIClient()
+
+    def _add(self, body, token=None, **extra):
+        return self.shortcut.post(
+            '/api/quick/tasks/',
+            body,
+            format='json',
+            HTTP_AUTHORIZATION=f'Bearer {token or self.token}',
+            **extra,
+        )
+
+    def test_token_is_shown_once_and_stored_hashed(self):
+        self.assertTrue(self.token.startswith('kefai_'))
+        stored = QuickAddToken.objects.get(user=self.user)
+        self.assertNotEqual(stored.key_hash, self.token)
+        info = self.session.get('/api/auth/quick-token/').json()
+        self.assertTrue(info['exists'])
+        self.assertNotIn('token', info)
+        self.assertTrue(self.token.startswith(info['prefix']))
+
+    def test_adds_task_to_inbox_and_keeps_active_month_in_sync(self):
+        WorkspaceDocument.objects.create(
+            user=self.user,
+            document={
+                'activeMonthId': '2026-10',
+                'sections': [{'id': 'sec-1', 'parentId': None, 'title': 'Trabajo', 'x': 0, 'y': 0, 'width': 300}],
+                'tasks': [],
+                'months': [{'id': '2026-10', 'sections': [], 'tasks': []}],
+            },
+            revision=4,
+        )
+        response = self._add({'title': 'Comprar pan', 'due': 'hoy'})
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()['category'], 'Bandeja de entrada')
+        record = WorkspaceDocument.objects.get(user=self.user)
+        self.assertEqual(record.revision, 5)
+        titles = [s['title'] for s in record.document['sections']]
+        self.assertIn('Bandeja de entrada', titles)
+        task = record.document['tasks'][0]
+        self.assertEqual(task['title'], 'Comprar pan')
+        self.assertEqual(task['status'], 'not_started')
+        self.assertRegex(task['due'], r'^\d{4}-\d{2}-\d{2}$')
+        self.assertEqual(record.document['months'][0]['tasks'][0]['id'], task['id'])
+
+        second = self._add({'title': 'Llamar al dentista'})
+        self.assertEqual(second.status_code, 201)
+        record.refresh_from_db()
+        inbox = [s for s in record.document['sections'] if s['title'] == 'Bandeja de entrada']
+        self.assertEqual(len(inbox), 1)
+
+    def test_adds_to_named_category_and_accepts_plain_text(self):
+        WorkspaceDocument.objects.create(
+            user=self.user,
+            document={'sections': [{'id': 'sec-1', 'parentId': None, 'title': 'Trabajo'}], 'tasks': []},
+        )
+        response = self._add({'title': 'Revisar PR', 'category': 'trabajo'})
+        self.assertEqual(response.json()['category'], 'Trabajo')
+        plain = self.shortcut.post(
+            '/api/quick/tasks/', 'Idea suelta', content_type='text/plain',
+            HTTP_AUTHORIZATION=f'Bearer {self.token}',
+        )
+        self.assertEqual(plain.status_code, 201)
+        categories = self.shortcut.get('/api/quick/tasks/', HTTP_AUTHORIZATION=f'Bearer {self.token}').json()
+        self.assertIn('Trabajo', categories['categories'])
+
+    def test_rejects_missing_wrong_or_revoked_token(self):
+        self.assertEqual(self.shortcut.post('/api/quick/tasks/', {'title': 'x'}, format='json').status_code, 401)
+        self.assertEqual(self._add({'title': 'x'}, token='kefai_inventada').status_code, 401)
+        self.assertEqual(self._add({'title': ''}).status_code, 400)
+        self.session.delete('/api/auth/quick-token/')
+        self.assertEqual(self._add({'title': 'x'}).status_code, 401)
+
+    def test_rotating_the_token_invalidates_the_previous_one(self):
+        new_token = self.session.post('/api/auth/quick-token/', {}, format='json').json()['token']
+        self.assertEqual(self._add({'title': 'vieja'}).status_code, 401)
+        self.assertEqual(self._add({'title': 'nueva'}, token=new_token).status_code, 201)
+
+    def test_does_not_touch_other_users(self):
+        other = get_user_model().objects.create_user(username='otro', email='o@example.test', password=self.password)
+        WorkspaceDocument.objects.create(user=other, document={'sections': [], 'tasks': []}, revision=2)
+        self._add({'title': 'Solo mía'})
+        self.assertEqual(WorkspaceDocument.objects.get(user=other).revision, 2)
+        self.assertEqual(WorkspaceDocument.objects.get(user=self.user).document['tasks'][0]['title'], 'Solo mía')
+
+    def test_token_management_requires_session(self):
+        anonymous = APIClient()
+        self.assertEqual(anonymous.get('/api/auth/quick-token/').status_code, 403)
+
+    def test_relative_due_dates_use_the_users_timezone(self):
+        from datetime import timedelta as delta
+
+        from .quick_add import local_today
+
+        zone = 'Pacific/Kiritimati'  # UTC+14: suele ir un día por delante de UTC
+        token = self.session.post('/api/auth/quick-token/', {'timezone': zone}, format='json').json()['token']
+        self.assertEqual(QuickAddToken.objects.get(user=self.user).timezone, zone)
+        response = self._add({'title': 'Mañana sin falta', 'due': 'mañana'}, token=token)
+        self.assertEqual(response.json()['task']['due'], (local_today(zone) + delta(days=1)).isoformat())
+        invalid = self.session.post('/api/auth/quick-token/', {'timezone': 'Marte/Olympus'}, format='json')
+        self.assertEqual(invalid.status_code, 201)
+        self.assertEqual(QuickAddToken.objects.get(user=self.user).timezone, '')
