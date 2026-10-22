@@ -1,0 +1,237 @@
+/*
+ * Paleta armónica (círculo cromático) y regla 60-30-10.
+ *
+ * 60 % neutros (fondos y superficies levemente teñidos hacia el principal),
+ * 30 % el color principal en tonos suaves (selección, chips, bordes activos) y
+ * 10 % color pleno (acción principal, foco, progreso). El análogo apoya y el
+ * complementario solo destaca. Nada de degradados entre tonos distintos: cada
+ * elemento usa un solo tono con variaciones de claridad.
+ *
+ * Solo redefine colores: se carga al final y no cambia ninguna estructura.
+ */
+
+:root {
+  /* Valores por defecto (pantalla de acceso, antes de cargar el tema del usuario): Índigo */
+  --theme-primary: #4f46e5;
+  --theme-secondary: #2f6db3;
+  --theme-tertiary: #c08a1e;
+  --theme-surface: #f6f7fb;
+  --accent-fg: #ffffff;
+
+  --ink: #1b2030;
+  --shadow-color: #1b2030;
+
+  /* Estados (texto legible ≥ 4.5:1 sobre blanco) */
+  --danger: #b23b2c;
+  --warning: #a8701a;
+  --success: #2f7d4f;
+  --info: #2f6db3;
+  --danger-subtle: color-mix(in oklab, var(--danger) 9%, transparent);
+  --warning-subtle: color-mix(in oklab, var(--warning) 10%, transparent);
+  --success-subtle: color-mix(in oklab, var(--success) 9%, transparent);
+  --info-subtle: color-mix(in oklab, var(--info) 9%, transparent);
+
+  /* Principal: un solo tono en distintas claridades */
+  --accent-text: color-mix(in oklab, var(--accent), var(--ink) 14%);
+  --accent-hover: color-mix(in oklab, var(--accent), black 12%);
+  --accent-subtle: color-mix(in oklab, var(--accent) 9%, transparent);
+  --accent-border: color-mix(in oklab, var(--accent) 36%, transparent);
+  --bg-hover: color-mix(in oklab, var(--ink) 5%, transparent);
+  --bg-active: color-mix(in oklab, var(--accent) 10%, transparent);
+  --focus-ring: var(--accent);
+  --grid-dot: color-mix(in oklab, var(--ink) 11%, transparent);
+
+  /* Antiguos "pasteles": ahora tintes del principal (y del análogo, muy suave) */
+  --pastel-1: color-mix(in oklab, var(--accent) 16%, var(--white));
+  --pastel-2: color-mix(in oklab, var(--accent) 9%, var(--white));
+  --pastel-3: color-mix(in oklab, var(--accent-2) 10%, var(--white));
+  --pastel-1-soft: color-mix(in oklab, var(--accent) 7%, var(--white));
+  --pastel-2-soft: color-mix(in oklab, var(--accent) 4%, var(--white));
+  --pastel-3-soft: color-mix(in oklab, var(--accent-2) 5%, var(--white));
+
+  /* "Degradados": tonales de un solo color (luz cenital sutil), no arcoíris */
+  --gradient-brand: linear-gradient(180deg, color-mix(in oklab, var(--accent), var(--white) 7%), var(--accent));
+  --gradient-brand-hover: linear-gradient(180deg, var(--accent), var(--accent-hover));
+  --gradient-vivid: linear-gradient(var(--accent), var(--accent));
+  --gradient-text: linear-gradient(var(--accent-text), var(--accent-text));
+  --on-gradient: var(--accent-fg);
+
+  /* Fondo: un velo casi imperceptible del principal, sin animación */
+  --aurora-1: color-mix(in oklab, var(--accent) 6%, transparent);
+  --aurora-2: color-mix(in oklab, var(--accent) 3%, transparent);
+  --aurora-3: transparent;
+
+  --ring-selected: 0 0 0 1.5px var(--accent-border), 0 0 0 4px var(--accent-subtle);
+}
+
+:root[data-scheme="dark"] {
+  --ink: #e7e9f2;
+  --shadow-color: #000000;
+  --danger: #f08a7e;
+  --warning: #e0b04a;
+  --success: #7cc49a;
+  --info: #8fb4ee;
+  --accent-text: color-mix(in oklab, var(--accent), var(--white) 12%);
+  --accent-hover: color-mix(in oklab, var(--accent), var(--white) 10%);
+  --accent-subtle: color-mix(in oklab, var(--accent) 14%, transparent);
+  --accent-border: color-mix(in oklab, var(--accent) 42%, transparent);
+  --bg-hover: color-mix(in oklab, var(--ink) 6%, transparent);
+  --pastel-1: color-mix(in oklab, var(--accent) 22%, var(--theme-surface));
+  --pastel-2: color-mix(in oklab, var(--accent) 12%, var(--theme-surface));
+  --pastel-3: color-mix(in oklab, var(--accent-2) 12%, var(--theme-surface));
+  --pastel-1-soft: color-mix(in oklab, var(--accent) 10%, var(--theme-surface));
+  --pastel-2-soft: color-mix(in oklab, var(--accent) 6%, var(--theme-surface));
+  --pastel-3-soft: color-mix(in oklab, var(--accent-2) 6%, var(--theme-surface));
+  --gradient-brand: linear-gradient(180deg, color-mix(in oklab, var(--accent), var(--white) 6%), var(--accent));
+  --gradient-brand-hover: linear-gradient(180deg, var(--accent-hover), var(--accent));
+  --aurora-1: color-mix(in oklab, var(--accent) 7%, transparent);
+  --aurora-2: color-mix(in oklab, var(--accent) 4%, transparent);
+}
+
+/* ---------- Fondo sereno ---------- */
+
+.workspace-app::before,
+.auth-shell::before {
+  animation: none;
+  transform: none;
+}
+
+.brand-dot {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-subtle);
+  animation: none;
+}
+
+.auth-card h1 {
+  background: none;
+  color: var(--text-primary);
+  -webkit-text-fill-color: currentColor;
+}
+
+/* ---------- Acción principal: color pleno, sombra neutra ---------- */
+
+.btn--primary,
+.auth-submit {
+  border-color: transparent;
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--shadow-color) 16%, transparent),
+    inset 0 1px 0 color-mix(in oklab, var(--white) 18%, transparent);
+}
+
+.btn--primary:hover:not(:disabled),
+.auth-submit:hover:not(:disabled) {
+  box-shadow: 0 4px 12px color-mix(in oklab, var(--accent) 24%, transparent),
+    inset 0 1px 0 color-mix(in oklab, var(--white) 18%, transparent);
+}
+
+/* ---------- Tarjetas: neutras; el color de la categoría solo informa ---------- */
+
+.workspace-app .section-card.is-root {
+  --glass-tint: color-mix(in oklab, var(--card-accent) 5%, transparent);
+  border-color: var(--border-subtle);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 1px 2px color-mix(in oklab, var(--shadow-color) 6%, transparent),
+    0 8px 24px color-mix(in oklab, var(--shadow-color) 7%, transparent);
+}
+
+.workspace-app .section-card.is-root:hover {
+  border-color: color-mix(in oklab, var(--card-accent) 26%, var(--border-default));
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 2px 4px color-mix(in oklab, var(--shadow-color) 7%, transparent),
+    0 14px 32px color-mix(in oklab, var(--shadow-color) 10%, transparent);
+}
+
+.workspace-app .section-card.is-root.is-selected {
+  border-color: color-mix(in oklab, var(--card-accent) 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--glass-edge),
+    0 0 0 3px color-mix(in oklab, var(--card-accent) 14%, transparent),
+    0 14px 32px color-mix(in oklab, var(--shadow-color) 10%, transparent);
+}
+
+.workspace-app .section-card.is-root::before {
+  background: var(--card-accent);
+}
+
+.workspace-app .section-card.is-root::after {
+  opacity: .35;
+}
+
+.workspace-app .section-card.is-nested {
+  border-color: color-mix(in oklab, var(--card-accent) 20%, var(--border-subtle));
+  background: color-mix(in oklab, var(--card-accent) 4%, var(--bg-raised));
+  box-shadow: inset 0 1px 0 var(--glass-edge);
+}
+
+.workspace-app .card-task.is-done .task-check {
+  background: var(--card-accent);
+}
+
+.workspace-app .card-task.is-done .task-check::after {
+  border-color: var(--card-accent);
+}
+
+/* ---------- Progreso: un tono ---------- */
+
+.progress-fill {
+  background: var(--progress-color, var(--accent));
+}
+
+/* ---------- Navegación: selección suave del principal (30 %) ---------- */
+
+.workspace-app .tree-row.is-selected {
+  background: var(--accent-subtle);
+}
+
+@media (max-width: 900px) {
+  .mobile-workspace-nav button[aria-pressed="true"] {
+    background: var(--accent-subtle);
+    box-shadow: none;
+    color: var(--accent-text);
+  }
+}
+
+/* ---------- Modo enfoque: análogos, no arcoíris ---------- */
+
+[data-phase="focus"] {
+  --pomo-a: var(--accent);
+  --pomo-b: color-mix(in oklab, var(--accent) 70%, var(--accent-2));
+  --pomo-c: var(--accent-2);
+}
+
+[data-phase="short"],
+[data-phase="long"] {
+  --pomo-a: var(--success);
+  --pomo-b: color-mix(in oklab, var(--success) 65%, var(--info));
+  --pomo-c: var(--info);
+}
+
+.pomodoro-stat.is-streak strong,
+.focus-card-streak {
+  color: var(--accent-3);
+}
+
+.focus-card-streak {
+  background: color-mix(in oklab, var(--accent-3) 12%, transparent);
+}
+
+/* ---------- Personalizar: la vista previa muestra la proporción 60-30-10 ---------- */
+
+.theme-preset-colors i {
+  background: linear-gradient(90deg,
+    var(--preset-a) 0 60%,
+    var(--preset-b) 60% 90%,
+    var(--preset-c) 90% 100%);
+  opacity: 1;
+}
+
+/* ---------- Estados de tarea: legibles en claro y en oscuro ---------- */
+
+.workspace-app .meta-status {
+  color: var(--status-color, var(--text-secondary));
+}
+
+:root[data-scheme="dark"] .workspace-app .meta-status {
+  color: color-mix(in oklab, var(--status-color, var(--text-secondary)), var(--white) 42%);
+}

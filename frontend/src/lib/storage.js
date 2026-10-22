@@ -7,7 +7,16 @@
  * la misma forma que espera la API de Django.
  */
 
-import { LEGACY_DEFAULT_THEME, SCHEMA_VERSION, STORAGE_KEY, ZOOM_MAX, ZOOM_MIN } from './constants';
+import {
+  LEGACY_DEFAULT_THEME,
+  LEGACY_SECTION_COLORS,
+  LEGACY_THEME_MAP,
+  SCHEMA_VERSION,
+  STORAGE_KEY,
+  THEME_PRESETS,
+  ZOOM_MAX,
+  ZOOM_MIN,
+} from './constants';
 import {
   createDefaultFilters,
   createDefaultSettings,
@@ -36,14 +45,21 @@ const asBool = (value, fallback = false) => (typeof value === 'boolean' ? value 
 const asColor = (value, fallback = '') =>
   typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
 
+// Colores de categoría de la paleta anterior → su equivalente en la paleta armónica.
+const SECTION_COLOR_UPGRADE = new Map(Object.entries(LEGACY_SECTION_COLORS));
+const sectionColor = (value) => {
+  const color = asColor(value);
+  return SECTION_COLOR_UPGRADE.get(color.toLowerCase()) ?? color;
+};
+
 const normalizeSection = (raw, index) => {
   if (!isObject(raw) || typeof raw.id !== 'string') return null;
   return {
     id: raw.id,
     parentId: typeof raw.parentId === 'string' ? raw.parentId : null,
-    title: asString(raw.title, 'Sección sin nombre'),
+    title: asString(raw.title, 'Categoría sin nombre'),
     notes: asString(raw.notes),
-    color: asColor(raw.color),
+    color: sectionColor(raw.color),
     x: asNumber(raw.x),
     y: asNumber(raw.y),
     width: clamp(asNumber(raw.width, 300), 240, 520),
@@ -180,6 +196,17 @@ export const normalizeDocument = (raw) => {
     settings.theme.surface.toLowerCase() === legacy.surface
   ) {
     settings.theme = { ...base.settings.theme };
+  }
+  // Los temas pastel anteriores pasan a su equivalente armónico.
+  const upgraded = LEGACY_THEME_MAP[`${settings.theme.primary.toLowerCase()}|${settings.theme.surface.toLowerCase()}`];
+  const preset = upgraded && THEME_PRESETS.find((item) => item.name === upgraded);
+  if (preset) {
+    settings.theme = {
+      primary: preset.primary,
+      secondary: preset.secondary,
+      tertiary: preset.tertiary,
+      surface: preset.surface,
+    };
   }
   settings.pomodoro = {
     ...base.settings.pomodoro,

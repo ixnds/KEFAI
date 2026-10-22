@@ -14,12 +14,12 @@ Todas usan la contraseña **`KefaiDemo-2026!`**. Se puede entrar con el usuario 
 
 | # | Perfil | Usuario | Correo | Tema | Qué muestra |
 |---|---|---|---|---|---|
-| 02 | Valentina · Estudiante de Ingeniería | `demo.valentina` | valentina@demo.kefai.app | Pastel | Ramos con subcategorías, parciales con fecha, proyecto de título y racha de enfoque de 12 días |
-| 03 | Mateo · Diseñador freelance | `demo.mateo` | mateo@demo.kefai.app | Atardecer | Un cliente por tarjeta, entregas urgentes, tareas bloqueadas y administración |
-| 04 | Camila · Fundadora de startup | `demo.camila` | camila@demo.kefai.app | Brisa marina | Roadmap, calidad, marketing e inversionistas con notas y etiquetas |
-| 05 | Sofía · Creadora de contenido | `demo.sofia` | sofia@demo.kefai.app | Algodón de azúcar | Calendario editorial, redes y colaboraciones con marcas |
+| 02 | Valentina · Estudiante de Ingeniería | `demo.valentina` | valentina@demo.kefai.app | Índigo | Ramos con subcategorías, parciales con fecha, proyecto de título y racha de enfoque de 12 días |
+| 03 | Mateo · Diseñador freelance | `demo.mateo` | mateo@demo.kefai.app | Terracota | Un cliente por tarjeta, entregas urgentes, tareas bloqueadas y administración |
+| 04 | Camila · Fundadora de startup | `demo.camila` | camila@demo.kefai.app | Océano | Roadmap, calidad, marketing e inversionistas con notas y etiquetas |
+| 05 | Sofía · Creadora de contenido | `demo.sofia` | sofia@demo.kefai.app | Ciruela | Calendario editorial, redes y colaboraciones con marcas |
 | 06 | Diego · Desarrollador remoto | `demo.diego` | diego@demo.kefai.app | Noche (oscuro) | Sprint, aprendizaje y bienestar; racha de enfoque de 21 días |
-| 07 | Isabel · Hogar y familia | `demo.isabel` | isabel@demo.kefai.app | Menta | Casa, viaje familiar y finanzas, con plantilla mensual |
+| 07 | Isabel · Hogar y familia | `demo.isabel` | isabel@demo.kefai.app | Bosque | Casa, viaje familiar y finanzas, con plantilla mensual |
 
 Cada cuenta incluye además el mes anterior casi completado, una plantilla mensual guardada e historial de enfoque.
 
@@ -28,12 +28,12 @@ Cada cuenta incluye además el mes anterior casi completado, una plantilla mensu
 | | Escritorio | iPhone |
 |---|---|---|
 | **01 · Acceso** | <img src="docs/mockups/01-acceso-escritorio.png" width="420"> | <img src="docs/mockups/01-acceso-iphone.png" width="150"> |
-| **02 · Estudiante** (Pastel) | <img src="docs/mockups/02-estudiante-escritorio.png" width="420"> | <img src="docs/mockups/02-estudiante-iphone.png" width="150"> |
-| **03 · Freelance** (Atardecer) | <img src="docs/mockups/03-freelance-escritorio.png" width="420"> | <img src="docs/mockups/03-freelance-iphone.png" width="150"> |
-| **04 · Startup** (Brisa marina) | <img src="docs/mockups/04-startup-escritorio.png" width="420"> | <img src="docs/mockups/04-startup-iphone.png" width="150"> |
-| **05 · Creadora** (Algodón de azúcar) | <img src="docs/mockups/05-creadora-escritorio.png" width="420"> | <img src="docs/mockups/05-creadora-iphone.png" width="150"> |
+| **02 · Estudiante** (Índigo) | <img src="docs/mockups/02-estudiante-escritorio.png" width="420"> | <img src="docs/mockups/02-estudiante-iphone.png" width="150"> |
+| **03 · Freelance** (Terracota) | <img src="docs/mockups/03-freelance-escritorio.png" width="420"> | <img src="docs/mockups/03-freelance-iphone.png" width="150"> |
+| **04 · Startup** (Océano) | <img src="docs/mockups/04-startup-escritorio.png" width="420"> | <img src="docs/mockups/04-startup-iphone.png" width="150"> |
+| **05 · Creadora** (Ciruela) | <img src="docs/mockups/05-creadora-escritorio.png" width="420"> | <img src="docs/mockups/05-creadora-iphone.png" width="150"> |
 | **06 · Desarrollador** (Noche) | <img src="docs/mockups/06-desarrollador-escritorio.png" width="420"> | <img src="docs/mockups/06-desarrollador-iphone.png" width="150"> |
-| **07 · Hogar** (Menta) | <img src="docs/mockups/07-hogar-escritorio.png" width="420"> | <img src="docs/mockups/07-hogar-iphone.png" width="150"> |
+| **07 · Hogar** (Bosque) | <img src="docs/mockups/07-hogar-escritorio.png" width="420"> | <img src="docs/mockups/07-hogar-iphone.png" width="150"> |
 | **08 · Modo enfoque** | <img src="docs/mockups/08-enfoque-escritorio.png" width="420"> | <img src="docs/mockups/08-enfoque-iphone.png" width="150"> |
 | **09 · Detalle y estructura (iPhone)** | <img src="docs/mockups/09-detalle-tarea-iphone.png" width="150"> | <img src="docs/mockups/09-estructura-iphone.png" width="150"> |
 | **10 · Personalización** | <img src="docs/mockups/10-personalizar-escritorio.png" width="420"> | |

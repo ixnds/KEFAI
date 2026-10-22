@@ -104,7 +104,7 @@ function WorkspaceSettings({ doc, dispatch, onClose, account, onLogout, onRestor
           </div>
           <div className="settings-color-row">
             <label>
-              <span>Color principal</span>
+              <span>Principal</span>
               <input
                 type="color"
                 value={doc.settings.theme.primary}
@@ -113,7 +113,7 @@ function WorkspaceSettings({ doc, dispatch, onClose, account, onLogout, onRestor
               />
             </label>
             <label>
-              <span>Color complementario</span>
+              <span>Secundario (análogo)</span>
               <input
                 type="color"
                 value={doc.settings.theme.secondary}
@@ -122,7 +122,7 @@ function WorkspaceSettings({ doc, dispatch, onClose, account, onLogout, onRestor
               />
             </label>
             <label>
-              <span>Tercer color</span>
+              <span>Acento (complementario)</span>
               <input
                 type="color"
                 value={doc.settings.theme.tertiary}
@@ -131,7 +131,7 @@ function WorkspaceSettings({ doc, dispatch, onClose, account, onLogout, onRestor
               />
             </label>
           </div>
-          <p className="settings-color-hint">Los tres colores forman los degradados pastel de la app. Elige «Noche» si prefieres un fondo oscuro.</p>
+          <p className="settings-color-hint">Cada tema sigue el círculo cromático: el principal guía botones y selección; el análogo, a su lado en el círculo, apoya sin competir; el complementario, en el lado opuesto, solo destaca lo importante. Elige «Noche» para un fondo oscuro.</p>
         </div>
 
         <div className="settings-section">

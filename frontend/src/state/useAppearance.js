@@ -10,7 +10,7 @@ import { useLayoutEffect } from 'react';
 import { normalizeHex, readableOn, relativeLuminance } from '../lib/color';
 
 const THEME_PROPS = ['--theme-primary', '--theme-secondary', '--theme-tertiary', '--theme-surface', '--accent-fg'];
-const DEFAULT_THEME_COLOR = '#f7f5fd';
+const DEFAULT_THEME_COLOR = '#f6f7fb';
 
 /** Fondos con luminancia baja usan el esquema oscuro de tokens.css. */
 export const schemeForSurface = (surface) => (relativeLuminance(surface) < 0.3 ? 'dark' : 'light');

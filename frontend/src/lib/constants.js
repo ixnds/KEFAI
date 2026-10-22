@@ -13,50 +13,92 @@ export const SCHEMA_VERSION = 4;
 export const AUTOSAVE_DEBOUNCE_MS = 250;
 
 export const STATUSES = [
-  { id: 'not_started', label: 'Por hacer', color: '#8a94a6' },
-  { id: 'in_progress', label: 'En curso', color: '#3b82f6' },
-  { id: 'blocked', label: 'Bloqueada', color: '#e5484d' },
-  { id: 'done', label: 'Completada', color: '#16a34a' },
+  { id: 'not_started', label: 'Por hacer', color: '#64748b' },
+  { id: 'in_progress', label: 'En curso', color: '#2f6db3' },
+  { id: 'blocked', label: 'Bloqueada', color: '#b23b2c' },
+  { id: 'done', label: 'Completada', color: '#2f7d4f' },
 ];
 
 export const STATUS_MAP = Object.fromEntries(STATUSES.map((status) => [status.id, status]));
 
 export const PRIORITIES = [
   { id: 'low', label: 'Baja', color: '#94a3b8', weight: 0 },
-  { id: 'medium', label: 'Media', color: '#f59e0b', weight: 1 },
-  { id: 'high', label: 'Alta', color: '#ef4444', weight: 2 },
+  { id: 'medium', label: 'Media', color: '#c08a1e', weight: 1 },
+  { id: 'high', label: 'Alta', color: '#c0483a', weight: 2 },
 ];
 
 export const PRIORITY_MAP = Object.fromEntries(PRIORITIES.map((priority) => [priority.id, priority]));
 
+/**
+ * Temas armónicos según el círculo cromático. Cada uno usa:
+ * - primary: color de marca (botones, selección, foco) — se usa con moderación;
+ * - secondary: análogo (vecino en el círculo) para apoyos y estados secundarios;
+ * - tertiary: complementario (opuesto) solo para destacar (rachas, avisos);
+ * - surface: neutro levemente teñido hacia el principal.
+ */
 export const THEME_PRESETS = [
-  { name: 'Pastel', primary: '#8b5cf6', secondary: '#ec4899', tertiary: '#f59e0b', surface: '#f7f5fd' },
-  { name: 'Algodón de azúcar', primary: '#d946ef', secondary: '#f472b6', tertiary: '#60a5fa', surface: '#fdf6fb' },
-  { name: 'Brisa marina', primary: '#0ea5e9', secondary: '#14b8a6', tertiary: '#a78bfa', surface: '#f3f9fc' },
-  { name: 'Atardecer', primary: '#f97316', secondary: '#ec4899', tertiary: '#eab308', surface: '#fdf7f3' },
-  { name: 'Menta', primary: '#10b981', secondary: '#38bdf8', tertiary: '#a3e635', surface: '#f3fbf7' },
-  { name: 'Noche', primary: '#a78bfa', secondary: '#f472b6', tertiary: '#fbbf24', surface: '#0f0e17' },
+  { name: 'Índigo', primary: '#4f46e5', secondary: '#2f6db3', tertiary: '#c08a1e', surface: '#f6f7fb' },
+  { name: 'Océano', primary: '#1d4ed8', secondary: '#0e7490', tertiary: '#c2410c', surface: '#f5f8fb' },
+  { name: 'Bosque', primary: '#0f766e', secondary: '#4b8f63', tertiary: '#b9461f', surface: '#f5f8f6' },
+  { name: 'Ciruela', primary: '#7e22ce', secondary: '#b14d74', tertiary: '#a87d16', surface: '#f8f6fb' },
+  { name: 'Terracota', primary: '#b9461f', secondary: '#bf6f22', tertiary: '#1d8a8a', surface: '#fbf8f5' },
+  { name: 'Noche', primary: '#8b93f8', secondary: '#7fb0ee', tertiary: '#e0b04a', surface: '#12141c' },
 ];
+
+/** Temas anteriores (paleta pastel) → su equivalente armónico. Clave: principal|fondo. */
+export const LEGACY_THEME_MAP = {
+  '#8b5cf6|#f7f5fd': 'Índigo',
+  '#d946ef|#fdf6fb': 'Ciruela',
+  '#0ea5e9|#f3f9fc': 'Océano',
+  '#f97316|#fdf7f3': 'Terracota',
+  '#10b981|#f3fbf7': 'Bosque',
+  '#a78bfa|#0f0e17': 'Noche',
+};
 
 /** Tema verde oscuro que fue el predeterminado antes del rediseño pastel. */
 export const LEGACY_DEFAULT_THEME = { primary: '#acc98f', secondary: '#82d1c4', surface: '#0a0a0a' };
 
 /** Colores de acento por sección (el primero significa "usa el color del tema"). */
+/**
+ * Colores de categoría (el primero significa "usa el color del tema"). Todos
+ * tienen luminosidad y saturación parecidas y solo varía el tono, repartido por
+ * el círculo cromático: combinan entre sí y cumplen contraste 3:1 sobre blanco.
+ */
 export const SECTION_COLORS = [
   '',
-  '#8b5cf6',
-  '#ec4899',
-  '#f59e0b',
-  '#10b981',
-  '#0ea5e9',
-  '#f97316',
-  '#d946ef',
-  '#14b8a6',
-  '#6366f1',
-  '#84cc16',
-  '#f43f5e',
-  '#06b6d4',
+  '#5a5fcf',
+  '#3a78c2',
+  '#1d8a8a',
+  '#4b8f63',
+  '#738536',
+  '#a87d16',
+  '#bf6f22',
+  '#c0583a',
+  '#b14d74',
+  '#8656ad',
+  '#5d6b82',
+  '#24879f',
 ];
+
+/**
+ * Colores de categoría anteriores → el tono armónico más cercano en el círculo
+ * cromático (no por posición: el índigo sigue siendo índigo, el cielo pasa a azul…).
+ */
+export const LEGACY_SECTION_COLORS = {
+  '#8b5cf6': '#8656ad',
+  '#ec4899': '#b14d74',
+  '#f59e0b': '#bf6f22',
+  '#10b981': '#4b8f63',
+  '#0ea5e9': '#3a78c2',
+  '#f97316': '#c0583a',
+  '#d946ef': '#b14d74',
+  '#14b8a6': '#1d8a8a',
+  '#6366f1': '#5a5fcf',
+  '#84cc16': '#738536',
+  '#f43f5e': '#c0583a',
+  '#06b6d4': '#24879f',
+  '#eab308': '#a87d16',
+};
 
 export const CARD_MIN_WIDTH = 240;
 export const CARD_MAX_WIDTH = 520;

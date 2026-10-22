@@ -62,18 +62,18 @@ export const SAVE_STATES = {
 /** Nombre en español de cada índice de `SECTION_COLORS` (lib/constants.js). */
 export const SECTION_COLOR_NAMES = [
   'Color del tema',
-  'Lavanda',
-  'Rosa',
-  'Durazno',
-  'Menta',
-  'Cielo',
-  'Mandarina',
-  'Orquídea',
-  'Turquesa',
   'Índigo',
-  'Lima',
-  'Frambuesa',
-  'Aqua',
+  'Azul',
+  'Petróleo',
+  'Salvia',
+  'Musgo',
+  'Mostaza',
+  'Ámbar',
+  'Terracota',
+  'Rosa antiguo',
+  'Ciruela',
+  'Pizarra',
+  'Cian',
 ];
 
 /** Elige singular o plural: `plural(3, 'tarea', 'tareas')` → "3 tareas". */

@@ -35,7 +35,7 @@ function TaskLine({ task, subtaskCount, selected, onToggle, onOpen, onDelete }) 
           {task.urgent ? <Icon name="bolt" size={11} className="meta-urgent" /> : null}
           <span className="meta-priority" style={{ background: priority?.color }} title={`Prioridad ${priority?.label}`} />
           {task.status !== 'not_started' && task.status !== 'done' ? (
-            <span className="meta-status" style={{ color: STATUS_MAP[task.status]?.color }}>
+            <span className="meta-status" style={{ "--status-color": STATUS_MAP[task.status]?.color }}>
               {STATUS_MAP[task.status]?.label}
             </span>
           ) : null}

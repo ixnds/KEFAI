@@ -127,8 +127,8 @@ export const createSampleDocument = () => {
   const doc = createEmptyDocument();
   doc.workspace.name = 'Espacio de ejemplo';
 
-  const trabajo = createSection({ title: 'Trabajo', x: 0, y: 0, order: 0, color: '#0ea5e9' });
-  const personal = createSection({ title: 'Personal', x: 0, y: 320, order: 1, color: '#10b981' });
+  const trabajo = createSection({ title: 'Trabajo', x: 0, y: 0, order: 0, color: '#3a78c2' });
+  const personal = createSection({ title: 'Personal', x: 0, y: 320, order: 1, color: '#4b8f63' });
   const clientes = createSection({
     title: 'Clientes',
     parentId: trabajo.id,

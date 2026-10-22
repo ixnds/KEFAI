@@ -3,8 +3,8 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // Color de la barra de estado y de la pantalla de arranque: el fondo del tema
-// "Pastel" predeterminado. La app lo actualiza en vivo si el usuario cambia de tema.
-const APP_BACKGROUND = '#f7f5fd';
+// "Índigo" predeterminado. La app lo actualiza en vivo si el usuario cambia de tema.
+const APP_BACKGROUND = '#f6f7fb';
 
 export default defineConfig({
   plugins: [
