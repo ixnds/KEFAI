@@ -146,6 +146,7 @@ function buildDocument(persona, now = new Date()) {
         roundsBeforeLongBreak: 4,
         autoStartBreaks: true,
         sound: true,
+        scene: persona.focus.scene ?? 'rocket',
         history: focusHistory(persona, now),
       },
       showGrid: true,

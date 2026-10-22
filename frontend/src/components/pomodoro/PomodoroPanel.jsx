@@ -1,8 +1,11 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import Icon from '../Icon';
 import { Dialog, IconButton, Switch } from '../ui';
-import { PHASES, focusStats, formatMinutes } from '../../lib/pomodoro';
+import {
+  DURATION_PRESETS, PHASES, PHASE_LIMITS, SCENES, focusStats, formatMinutes, formatPreset, phaseMinutes,
+} from '../../lib/pomodoro';
+import FocusScene from './FocusScene';
 import PomodoroRing from './PomodoroRing';
 
 const PARTICLES = Array.from({ length: 14 }, (_, index) => index);
@@ -19,26 +22,95 @@ function Burst({ burstKey }) {
   );
 }
 
+/** Entero con − / +. Se puede escribir libremente; se valida al salir del campo o con Enter. */
+function Stepper({ label, value, min, max, step = 1, onChange, format }) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft(String(value)), [value]);
+  const commit = (event) => {
+    const text = event.target.value;
+    const next = Math.round(Number(text));
+    if (text.trim() === '' || !Number.isFinite(next)) setDraft(String(value));
+    else if (next !== value) onChange(Math.min(max, Math.max(min, next)));
+    else setDraft(String(value));
+  };
+  return (
+    <span className="pomodoro-stepper">
+      <button type="button" aria-label={`Menos ${label}`} onClick={() => onChange(Math.max(min, value - step))} disabled={value <= min}>−</button>
+      <input
+        type="text"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        aria-label={label}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value.replace(/D/g, '').slice(0, 3))}
+        onFocus={(event) => event.target.select()}
+        onBlur={commit}
+        onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }}
+      />
+      {format ? <small aria-hidden="true">{format}</small> : null}
+      <button type="button" aria-label={`Más ${label}`} onClick={() => onChange(Math.min(max, value + step))} disabled={value >= max}>+</button>
+    </span>
+  );
+}
+
 function NumberSetting({ label, value, min, max, onChange }) {
   return (
     <label className="pomodoro-number">
       <span>{label}</span>
-      <span className="pomodoro-stepper">
-        <button type="button" aria-label={`Menos ${label.toLowerCase()}`} onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min}>−</button>
-        <input
-          type="number"
-          inputMode="numeric"
-          min={min}
-          max={max}
-          value={value}
-          onChange={(event) => {
-            const next = Number(event.target.value);
-            if (Number.isFinite(next)) onChange(Math.min(max, Math.max(min, Math.round(next))));
-          }}
-        />
-        <button type="button" aria-label={`Más ${label.toLowerCase()}`} onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max}>+</button>
-      </span>
+      <Stepper label={label.toLowerCase()} value={value} min={min} max={max} onChange={onChange} />
     </label>
+  );
+}
+
+/** Duración de la fase actual: atajos de un toque + horas y minutos a medida. */
+function DurationPicker({ phase, minutes, onChange }) {
+  const limits = PHASE_LIMITS[phase];
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  const set = (value) => onChange(Math.min(limits.max, Math.max(limits.min, value)));
+  const withHours = limits.max >= 120;
+  return (
+    <section className="pomodoro-duration" data-phase={phase} aria-label={`Duración de ${PHASES[phase].label.toLowerCase()}`}>
+      <header>
+        <span>{phase === 'focus' ? '¿Cuánto quieres enfocarte?' : '¿Cuánto descansas?'}</span>
+        <strong>{formatMinutes(minutes)}</strong>
+      </header>
+      <div className="pomodoro-presets" role="group" aria-label="Duraciones rápidas">
+        {DURATION_PRESETS[phase].map((preset) => (
+          <button
+            key={preset}
+            type="button"
+            aria-pressed={preset === minutes}
+            className={preset === minutes ? 'is-active' : undefined}
+            onClick={() => set(preset)}
+          >
+            {formatPreset(preset)}
+          </button>
+        ))}
+      </div>
+      <div className="pomodoro-custom">
+        {withHours ? (
+          <Stepper
+            label="horas"
+            format="h"
+            value={hours}
+            min={0}
+            max={Math.floor(limits.max / 60)}
+            onChange={(value) => set(value * 60 + rest)}
+          />
+        ) : null}
+        <Stepper
+          label="minutos"
+          format="min"
+          value={withHours ? rest : minutes}
+          // Con horas, pasar de 55 a 60 suma una hora y bajar de 0 resta una.
+          min={withHours ? (hours > 0 ? -55 : limits.min) : limits.min}
+          max={withHours ? 60 : limits.max}
+          step={withHours ? 5 : 1}
+          onChange={(value) => set(withHours ? hours * 60 + value : value)}
+        />
+      </div>
+    </section>
   );
 }
 
@@ -64,6 +136,15 @@ function PomodoroPanel({ open, onClose, pomodoro, sections, tasks, history, sett
   const patch = (values) => onPatchSettings({ ...settings, ...values });
   const rounds = config.roundsBeforeLongBreak;
   const doneInCycle = pomodoro.completedFocus % rounds;
+  const idle = pomodoro.status === 'idle';
+  const phaseLabel = running ? PHASES[pomodoro.phase].verb : pomodoro.status === 'paused' ? 'En pausa' : PHASES[pomodoro.phase].label;
+  const roundDots = (
+    <span className="pomodoro-rounds" aria-label={`Sesión ${Math.min(doneInCycle + 1, rounds)} de ${rounds}`}>
+      {Array.from({ length: rounds }, (_, index) => (
+        <i key={index} className={index < doneInCycle ? 'is-done' : index === doneInCycle && pomodoro.phase === 'focus' ? 'is-current' : undefined} />
+      ))}
+    </span>
+  );
 
   return (
     <Dialog
@@ -89,26 +170,20 @@ function PomodoroPanel({ open, onClose, pomodoro, sections, tasks, history, sett
         ))}
       </div>
 
-      <div className="pomodoro-stage" data-phase={pomodoro.phase} data-status={pomodoro.status}>
+      <div className="pomodoro-stage" data-phase={pomodoro.phase} data-status={pomodoro.status} data-scene={config.scene}>
         <span className="pomodoro-aura" aria-hidden="true" />
-        <PomodoroRing pomodoro={pomodoro} size={248} stroke={14}>
-          <span className="pomodoro-phase-label">
-            {running ? PHASES[pomodoro.phase].verb : pomodoro.status === 'paused' ? 'En pausa' : PHASES[pomodoro.phase].label}
-          </span>
-          <span className="pomodoro-rounds" aria-label={`Sesión ${Math.min(doneInCycle + 1, rounds)} de ${rounds}`}>
-            {Array.from({ length: rounds }, (_, index) => (
-              <i key={index} className={index < doneInCycle ? 'is-done' : index === doneInCycle && pomodoro.phase === 'focus' ? 'is-current' : undefined} />
-            ))}
-          </span>
-        </PomodoroRing>
+        {config.scene === 'ring' ? (
+          <PomodoroRing pomodoro={pomodoro} size={248} stroke={14}>
+            <span className="pomodoro-phase-label">{phaseLabel}</span>
+            {roundDots}
+          </PomodoroRing>
+        ) : (
+          <FocusScene key={config.scene} pomodoro={pomodoro} scene={config.scene} label={phaseLabel}>
+            {roundDots}
+          </FocusScene>
+        )}
         <Burst burstKey={pomodoro.celebration?.at} />
       </div>
-
-      {currentTask ? (
-        <p className="pomodoro-focus-task" data-phase={pomodoro.phase}>
-          <Icon name="target" size={14} /> {currentTask.title}
-        </p>
-      ) : null}
 
       <div className="pomodoro-controls" data-phase={pomodoro.phase}>
         <IconButton icon="refresh" label="Reiniciar esta fase" onClick={pomodoro.reset} disabled={pomodoro.status === 'idle'} />
@@ -123,6 +198,51 @@ function PomodoroPanel({ open, onClose, pomodoro, sections, tasks, history, sett
         </button>
         <IconButton icon="skip" label="Saltar a la siguiente fase" onClick={pomodoro.skip} />
       </div>
+
+      {idle ? (
+        <DurationPicker
+          phase={pomodoro.phase}
+          minutes={phaseMinutes(pomodoro.phase, config)}
+          onChange={(value) => patch({ [PHASE_LIMITS[pomodoro.phase].key]: value })}
+        />
+      ) : (
+        <div className="pomodoro-extend" data-phase={pomodoro.phase}>
+          <span>¿Necesitas más tiempo?</span>
+          <div role="group" aria-label="Añadir tiempo a esta sesión">
+            {[1, 5, 15, 30].map((minutes) => (
+              <button key={minutes} type="button" onClick={() => pomodoro.addTime(minutes)}>+{minutes} min</button>
+            ))}
+          </div>
+          {pomodoro.phase === 'focus' ? (
+            <button type="button" className="pomodoro-finish" onClick={pomodoro.finish}>
+              <Icon name="check" size={14} /> Terminar y guardar lo hecho
+            </button>
+          ) : null}
+        </div>
+      )}
+
+      <div className="pomodoro-scenes" role="radiogroup" aria-label="Animación del progreso">
+        {SCENES.map((scene) => (
+          <button
+            key={scene.id}
+            type="button"
+            role="radio"
+            aria-checked={config.scene === scene.id}
+            className={config.scene === scene.id ? 'is-active' : undefined}
+            onClick={() => patch({ scene: scene.id })}
+            title={scene.label}
+          >
+            <span aria-hidden="true">{scene.emoji}</span>
+            <small>{scene.label}</small>
+          </button>
+        ))}
+      </div>
+
+      {currentTask ? (
+        <p className="pomodoro-focus-task" data-phase={pomodoro.phase}>
+          <Icon name="target" size={14} /> {currentTask.title}
+        </p>
+      ) : null}
 
       <label className="pomodoro-task-picker">
         <span>¿En qué te vas a enfocar?</span>
@@ -160,11 +280,10 @@ function PomodoroPanel({ open, onClose, pomodoro, sections, tasks, history, sett
       </section>
 
       <details className="pomodoro-settings">
-        <summary><Icon name="settings" size={14} /> Ajustar tiempos</summary>
+        <summary><Icon name="settings" size={14} /> Descansos y ciclo</summary>
         <div className="pomodoro-settings-grid">
-          <NumberSetting label="Enfoque (min)" value={config.workMinutes} min={1} max={120} onChange={(value) => patch({ workMinutes: value })} />
-          <NumberSetting label="Descanso (min)" value={config.breakMinutes} min={1} max={60} onChange={(value) => patch({ breakMinutes: value })} />
-          <NumberSetting label="Descanso largo (min)" value={config.longBreakMinutes} min={1} max={90} onChange={(value) => patch({ longBreakMinutes: value })} />
+          <NumberSetting label="Descanso (min)" value={config.breakMinutes} min={PHASE_LIMITS.short.min} max={PHASE_LIMITS.short.max} onChange={(value) => patch({ breakMinutes: value })} />
+          <NumberSetting label="Descanso largo (min)" value={config.longBreakMinutes} min={PHASE_LIMITS.long.min} max={PHASE_LIMITS.long.max} onChange={(value) => patch({ longBreakMinutes: value })} />
           <NumberSetting label="Sesiones por ciclo" value={config.roundsBeforeLongBreak} min={2} max={8} onChange={(value) => patch({ roundsBeforeLongBreak: value })} />
         </div>
         <Switch

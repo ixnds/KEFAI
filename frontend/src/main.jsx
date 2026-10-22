@@ -11,6 +11,7 @@ import './workspace.css';
 import './styles/theme.css';
 import './styles/mobile.css';
 import './styles/pomodoro.css';
+import './styles/focus-scenes.css';
 import './styles/performance.css';
 import './styles/palette.css';
 import App from './App';

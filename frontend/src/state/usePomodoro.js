@@ -92,14 +92,20 @@ const askNotificationPermission = () => {
 
 /* ------------------------------------------------------------------ hook */
 
+// `durationMs` es la duración de la fase en curso: se fija al prepararla y solo
+// cambia al añadir tiempo, así el progreso no salta si se editan los ajustes.
 const idleState = (phase, config, completedFocus = 0, taskId = null) => ({
   phase,
   status: 'idle',
   endsAt: null,
   remainingMs: phaseDurationMs(phase, config),
+  durationMs: phaseDurationMs(phase, config),
   completedFocus,
   taskId,
 });
+
+/** Máximo que puede durar una fase sumando tiempo extra: 8 horas. */
+const MAX_DURATION_MS = 8 * 60 * 60 * 1000;
 
 export function usePomodoro({ settings, onFocusComplete }) {
   const config = useMemo(() => pomodoroConfig(settings), [settings]);
@@ -115,7 +121,7 @@ export function usePomodoro({ settings, onFocusComplete }) {
   // Si cambian las duraciones con el temporizador detenido, la fase actual se ajusta.
   useEffect(() => {
     setState((current) => (current.status === 'idle'
-      ? { ...current, remainingMs: phaseDurationMs(current.phase, config) }
+      ? { ...current, remainingMs: phaseDurationMs(current.phase, config), durationMs: phaseDurationMs(current.phase, config) }
       : current));
   }, [config]);
 
@@ -124,15 +130,18 @@ export function usePomodoro({ settings, onFocusComplete }) {
 
   // Los efectos (historial, sonido, aviso) se ejecutan aquí una sola vez, nunca
   // dentro de un actualizador de setState (React puede repetirlos).
-  const complete = useCallback(() => {
+  // `early`: el usuario termina antes de tiempo y se guarda lo ya hecho.
+  const complete = useCallback((early = false) => {
     const current = stateRef.current;
-    if (current.status !== 'running') return;
+    if (current.status !== 'running' && !early) return;
+    const totalMs = current.durationMs ?? phaseDurationMs(current.phase, configRef.current);
+    const doneMs = early ? totalMs - remainingNow(current) : totalMs;
     const cfg = configRef.current;
     const finished = current.phase;
     const completedFocus = finished === 'focus' ? current.completedFocus + 1 : current.completedFocus;
     const phase = nextPhase(finished, completedFocus, cfg);
     // Tras un enfoque el descanso puede empezar solo; tras un descanso se espera al usuario.
-    const autoStart = finished === 'focus' && cfg.autoStartBreaks;
+    const autoStart = finished === 'focus' && cfg.autoStartBreaks && !early;
     const duration = phaseDurationMs(phase, cfg);
     const next = {
       ...current,
@@ -141,14 +150,15 @@ export function usePomodoro({ settings, onFocusComplete }) {
       status: autoStart ? 'running' : 'idle',
       endsAt: autoStart ? Date.now() + duration : null,
       remainingMs: duration,
+      durationMs: duration,
     };
     stateRef.current = next;
     setState(next);
 
     if (finished === 'focus') {
-      onFocusCompleteRef.current?.({ minutes: cfg.workMinutes, taskId: current.taskId });
+      onFocusCompleteRef.current?.({ minutes: Math.max(1, Math.round(doneMs / 60000)), taskId: current.taskId });
     }
-    if (cfg.sound) playChime(finished);
+    if (cfg.sound && !early) playChime(finished);
     notify(
       finished === 'focus' ? '¡Sesión completada!' : 'Descanso terminado',
       finished === 'focus' ? `Tómate un ${PHASES[phase].label.toLowerCase()}.` : 'Vuelve a tu sesión de enfoque.',
@@ -196,6 +206,29 @@ export function usePomodoro({ settings, onFocusComplete }) {
     setState((current) => idleState(current.phase, configRef.current, current.completedFocus, current.taskId));
   }, []);
 
+  /** Termina el enfoque ahora y guarda el tiempo ya hecho; con menos de 1 minuto solo reinicia. */
+  const finish = useCallback(() => {
+    const current = stateRef.current;
+    if (current.phase !== 'focus' || current.status === 'idle') return;
+    const totalMs = current.durationMs ?? phaseDurationMs(current.phase, configRef.current);
+    if (totalMs - remainingNow(current) < 60000) {
+      setState(idleState(current.phase, configRef.current, current.completedFocus, current.taskId));
+      return;
+    }
+    complete(true);
+  }, [complete]);
+
+  /** Suma minutos a la fase en curso (sigue corriendo o en pausa). */
+  const addTime = useCallback((minutes) => {
+    const extra = minutes * 60000;
+    setState((current) => {
+      const total = current.durationMs ?? phaseDurationMs(current.phase, configRef.current);
+      if (total + extra > MAX_DURATION_MS) return current;
+      if (current.status === 'running') return { ...current, endsAt: current.endsAt + extra, durationMs: total + extra };
+      return { ...current, remainingMs: current.remainingMs + extra, durationMs: total + extra };
+    });
+  }, []);
+
   /** Salta a la siguiente fase sin contarla como completada. */
   const skip = useCallback(() => {
     setState((current) => {
@@ -217,7 +250,7 @@ export function usePomodoro({ settings, onFocusComplete }) {
     setState((current) => ({ ...current, taskId: taskId || null }));
   }, []);
 
-  const totalMs = phaseDurationMs(state.phase, config);
+  const totalMs = state.durationMs ?? phaseDurationMs(state.phase, config);
 
   return useMemo(() => ({
     ...state,
@@ -231,9 +264,11 @@ export function usePomodoro({ settings, onFocusComplete }) {
     toggle,
     reset,
     skip,
+    finish,
+    addTime,
     selectPhase,
     setTaskId,
-  }), [celebration, config, pause, reset, selectPhase, setTaskId, skip, start, state, toggle, totalMs]);
+  }), [addTime, celebration, config, finish, pause, reset, selectPhase, setTaskId, skip, start, state, toggle, totalMs]);
 }
 
 /** Milisegundos restantes en este instante. */

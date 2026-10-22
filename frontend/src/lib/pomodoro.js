@@ -11,6 +11,29 @@ export const PHASES = {
   long: { id: 'long', label: 'Descanso largo', short: 'Descanso largo', verb: 'Desconecta' },
 };
 
+/** Límites de duración (minutos) por fase. */
+export const PHASE_LIMITS = {
+  focus: { min: 1, max: 240, key: 'workMinutes' },
+  short: { min: 1, max: 60, key: 'breakMinutes' },
+  long: { min: 1, max: 90, key: 'longBreakMinutes' },
+};
+
+/** Atajos de un toque para elegir la duración de cada fase. */
+export const DURATION_PRESETS = {
+  focus: [15, 25, 45, 60, 90, 120, 180],
+  short: [3, 5, 10, 15],
+  long: [10, 15, 20, 30],
+};
+
+/** Animaciones de progreso disponibles en el modo enfoque. */
+export const SCENES = [
+  { id: 'rocket', label: 'Cohete', emoji: '🚀' },
+  { id: 'plane', label: 'Avión', emoji: '✈️' },
+  { id: 'apple', label: 'Manzana', emoji: '🍎' },
+  { id: 'hourglass', label: 'Reloj de arena', emoji: '⏳' },
+  { id: 'ring', label: 'Anillo', emoji: '⭕' },
+];
+
 const HISTORY_DAYS = 60;
 const clampInt = (value, min, max, fallback) => {
   const number = Math.round(Number(value));
@@ -19,19 +42,20 @@ const clampInt = (value, min, max, fallback) => {
 
 /** Configuración saneada a partir de settings.pomodoro. */
 export const pomodoroConfig = (settings = {}) => ({
-  workMinutes: clampInt(settings.workMinutes, 1, 120, POMODORO_DEFAULTS.workMinutes),
-  breakMinutes: clampInt(settings.breakMinutes, 1, 60, POMODORO_DEFAULTS.breakMinutes),
-  longBreakMinutes: clampInt(settings.longBreakMinutes, 1, 90, POMODORO_DEFAULTS.longBreakMinutes),
+  workMinutes: clampInt(settings.workMinutes, PHASE_LIMITS.focus.min, PHASE_LIMITS.focus.max, POMODORO_DEFAULTS.workMinutes),
+  breakMinutes: clampInt(settings.breakMinutes, PHASE_LIMITS.short.min, PHASE_LIMITS.short.max, POMODORO_DEFAULTS.breakMinutes),
+  longBreakMinutes: clampInt(settings.longBreakMinutes, PHASE_LIMITS.long.min, PHASE_LIMITS.long.max, POMODORO_DEFAULTS.longBreakMinutes),
   roundsBeforeLongBreak: clampInt(settings.roundsBeforeLongBreak, 2, 8, POMODORO_DEFAULTS.roundsBeforeLongBreak),
   autoStartBreaks: settings.autoStartBreaks !== false,
   sound: settings.sound !== false,
+  scene: SCENES.some((scene) => scene.id === settings.scene) ? settings.scene : 'rocket',
 });
 
+/** Minutos configurados para una fase. */
+export const phaseMinutes = (phase, config) => config[PHASE_LIMITS[phase]?.key ?? 'workMinutes'];
+
 export const phaseDurationMs = (phase, config) => {
-  const minutes = phase === 'focus'
-    ? config.workMinutes
-    : phase === 'long' ? config.longBreakMinutes : config.breakMinutes;
-  return minutes * 60 * 1000;
+  return phaseMinutes(phase, config) * 60 * 1000;
 };
 
 /** Fase que sigue a `phase`; `completedFocus` es el número de enfoques terminados en el ciclo. */
@@ -42,9 +66,11 @@ export const nextPhase = (phase, completedFocus, config) => {
 
 export const formatClock = (ms) => {
   const total = Math.max(0, Math.ceil(ms / 1000));
-  const minutes = Math.floor(total / 60);
-  const seconds = total % 60;
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = String(total % 60).padStart(2, '0');
+  // Desde una hora: H:MM:SS; por debajo, MM:SS.
+  return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${seconds}` : `${String(minutes).padStart(2, '0')}:${seconds}`;
 };
 
 export const formatMinutes = (minutes) => {
@@ -52,6 +78,13 @@ export const formatMinutes = (minutes) => {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return rest ? `${hours} h ${rest} min` : `${hours} h`;
+};
+
+/** Etiqueta corta de un atajo: 45 min, 1 h, 1 h 30. */
+export const formatPreset = (minutes) => {
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return rest ? `${Math.floor(minutes / 60)} h ${rest}` : `${minutes / 60} h`;
 };
 
 /** Fecha local AAAA-MM-DD. */

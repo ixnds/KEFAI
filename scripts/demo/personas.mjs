@@ -21,7 +21,7 @@ export const PERSONAS = [
     pitch: 'Ramos, parciales y proyecto de título en un solo lienzo, con sesiones Pomodoro para estudiar.',
     theme: 'Índigo',
     workspace: 'Semestre de primavera',
-    focus: { streak: 12, todaySessions: 3, taskKey: 'calculo:0' },
+    focus: { streak: 12, todaySessions: 3, taskKey: 'calculo:0', scene: 'rocket' },
     selected: 'calculo:0',
     sections: [
       {
@@ -75,7 +75,7 @@ export const PERSONAS = [
     pitch: 'Cada cliente en su tarjeta, entregas con fecha y la administración del estudio bajo control.',
     theme: 'Terracota',
     workspace: 'Estudio Mateo Design',
-    focus: { streak: 6, todaySessions: 4, taskKey: 'aroma:0' },
+    focus: { streak: 6, todaySessions: 4, taskKey: 'aroma:0', scene: 'apple' },
     selected: 'aroma:0',
     sections: [
       {
@@ -128,7 +128,7 @@ export const PERSONAS = [
     pitch: 'Producto, marketing e inversionistas: la visión completa del mes en un vistazo.',
     theme: 'Océano',
     workspace: 'Nimbus · Q4',
-    focus: { streak: 9, todaySessions: 2, taskKey: 'roadmap:0' },
+    focus: { streak: 9, todaySessions: 2, taskKey: 'roadmap:0', scene: 'plane' },
     selected: 'roadmap:0',
     sections: [
       {
@@ -178,7 +178,7 @@ export const PERSONAS = [
     pitch: 'Calendario editorial, colaboraciones con marcas y redes, organizado por semana.',
     theme: 'Ciruela',
     workspace: 'Contenido · Sofía Makes',
-    focus: { streak: 4, todaySessions: 2, taskKey: 'youtube:0' },
+    focus: { streak: 4, todaySessions: 2, taskKey: 'youtube:0', scene: 'hourglass' },
     selected: 'youtube:0',
     sections: [
       {
@@ -216,7 +216,7 @@ export const PERSONAS = [
     pitch: 'Sprint, aprendizaje y bienestar con el tema oscuro Noche para trabajar de noche.',
     theme: 'Noche',
     workspace: 'Diego · Trabajo remoto',
-    focus: { streak: 21, todaySessions: 5, taskKey: 'sprint:0' },
+    focus: { streak: 21, todaySessions: 5, taskKey: 'sprint:0', scene: 'apple' },
     selected: 'sprint:0',
     sections: [
       {
@@ -260,7 +260,7 @@ export const PERSONAS = [
     pitch: 'Casa, finanzas familiares y el próximo viaje, con una plantilla que se repite cada mes.',
     theme: 'Bosque',
     workspace: 'Familia Ortega',
-    focus: { streak: 3, todaySessions: 1, taskKey: 'viaje:0' },
+    focus: { streak: 3, todaySessions: 1, taskKey: 'viaje:0', scene: 'plane' },
     selected: 'viaje:0',
     sections: [
       {

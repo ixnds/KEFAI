@@ -11,7 +11,7 @@ import PomodoroPanel from './components/pomodoro/PomodoroPanel';
 import PomodoroPill, { PomodoroClock } from './components/pomodoro/PomodoroPill';
 import FocusCard from './components/pomodoro/FocusCard';
 import { buildAccentMap } from './lib/palette';
-import { recordFocusSession } from './lib/pomodoro';
+import { formatMinutes, recordFocusSession } from './lib/pomodoro';
 import { usePomodoro } from './state/usePomodoro';
 import AuthGate from './components/AuthGate';
 import { isFiltersActive, matchedSectionIds } from './lib/filtering';
@@ -898,8 +898,8 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
     });
     const focusedTask = taskId ? tasksRef.current.find((item) => item.id === taskId) : null;
     setNotice(focusedTask
-      ? `¡Sesión completada! ${minutes} min de enfoque en «${focusedTask.title}».`
-      : `¡Sesión completada! ${minutes} min de enfoque.`);
+      ? `¡Sesión completada! ${formatMinutes(minutes)} de enfoque en «${focusedTask.title}».`
+      : `¡Sesión completada! ${formatMinutes(minutes)} de enfoque.`);
   }, [dispatch]);
   const pomodoro = usePomodoro({ settings: doc.settings.pomodoro, onFocusComplete: handleFocusComplete });
 
