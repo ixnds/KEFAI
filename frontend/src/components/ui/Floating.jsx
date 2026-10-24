@@ -243,6 +243,10 @@ export function Menu({
             data-side={position?.side ?? side}
             style={floatingStyle(position, width)}
             onKeyDown={onMenuKeyDown}
+            // Los eventos de un portal suben por el árbol de React: sin esto, pulsar una
+            // opción llegaría a la cabecera de la tarjeta (que inicia un arrastre y captura
+            // el puntero) y el clic nunca llegaría a la opción.
+            onPointerDown={(event) => event.stopPropagation()}
           >
             {items.map((item, index) => {
               const type = item.type ?? 'item';
@@ -369,6 +373,7 @@ export function Popover({
             className={cx('popover', className)}
             data-side={position?.side ?? side}
             style={floatingStyle(position, width)}
+            onPointerDown={(event) => event.stopPropagation()}
             onKeyDown={(event) => {
               if (event.key === 'Escape') {
                 event.preventDefault();

@@ -193,6 +193,13 @@ summary,
   .workspace-app .tree-actions {
     opacity: 1;
   }
+
+  /* En escritorio las acciones del árbol aparecen al pasar el cursor (display: none);
+     en pantallas táctiles no hay hover, así que se muestran siempre. */
+  .workspace-app .tree-actions {
+    display: flex;
+    flex: 0 0 auto;
+  }
 }
 
 /* ---------- Floating glass tab bar (phones and tablets) ---------- */

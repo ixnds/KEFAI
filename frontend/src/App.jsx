@@ -4,7 +4,8 @@ import Canvas from './components/Canvas';
 import Icon from './components/Icon';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
-import { Button, IconButton, LiveInput, Menu, ProgressBar, Switch } from './components/ui';
+import { Button, IconButton, LiveInput, Menu, ProgressBar, Switch, ToastViewport } from './components/ui';
+import { useToasts } from './state/useToasts';
 import { AccountSection, CloudHistory } from './components/settings/AccountSettings';
 import QuickAddShortcut from './components/settings/QuickAddShortcut';
 import PomodoroPanel from './components/pomodoro/PomodoroPanel';
@@ -639,6 +640,39 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pomodoroOpen, setPomodoroOpen] = useState(false);
   const [shoppingId, setShoppingId] = useState(null);
+  const toasts = useToasts();
+
+  // Borrar siempre deja una salida: aviso con «Deshacer» que restaura desde la
+  // papelera (funciona aunque después se hayan hecho otros cambios).
+  const deleteDocRef = useRef(doc);
+  deleteDocRef.current = doc;
+  const restoreDeleted = useCallback((itemId) => {
+    const entry = deleteDocRef.current.trash.find((item) => (
+      item.payload.sections.some((section) => section.id === itemId)
+      || item.payload.tasks.some((task) => task.id === itemId)
+    ));
+    if (entry) dispatch({ type: 'trash/restore', payload: { entryId: entry.id } });
+  }, [dispatch]);
+  const deleteSection = useCallback((id) => {
+    const current = deleteDocRef.current;
+    const target = getSection(current.sections, id);
+    if (!target) return;
+    dispatch({ type: 'section/delete', payload: { id } });
+    toasts.notify({
+      message: `«${target.title}» se movió a la papelera.`,
+      action: { label: 'Deshacer', onClick: () => restoreDeleted(id) },
+      duration: 7000,
+    });
+  }, [dispatch, restoreDeleted, toasts]);
+  const deleteTask = useCallback((id) => {
+    const target = getTask(deleteDocRef.current.tasks, id);
+    if (!target) return;
+    dispatch({ type: 'task/delete', payload: { id } });
+    toasts.notify({
+      message: `«${target.title}» se movió a la papelera.`,
+      action: { label: 'Deshacer', onClick: () => restoreDeleted(id) },
+    });
+  }, [dispatch, restoreDeleted, toasts]);
   const [notice, setNotice] = useState('');
   const [compactViewport, setCompactViewport] = useState(() =>
     window.matchMedia('(max-width: 900px)').matches,
@@ -1206,6 +1240,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
       )}
 
       {notice ? <div className="workspace-notice" role="status">{notice}</div> : null}
+      <ToastViewport toasts={toasts.toasts} onDismiss={toasts.dismiss} onPause={toasts.pause} onResume={toasts.resume} />
       {save.cloudStatus === 'conflict' && save.conflict ? (
         <div className="sync-conflict" role="alert">
           <span>Otro dispositivo guardó cambios. Exporta una copia antes de reemplazar la versión de aquí.</span>
@@ -1235,7 +1270,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
             onToggleExpanded={(id) => dispatch({ type: 'view/toggleExpanded', payload: { id } })}
             onCreateRoot={() => createSection()}
             onCreateChild={(parentId) => createSection(parentId)}
-            onDeleteSection={(id) => dispatch({ type: 'section/delete', payload: { id } })}
+            onDeleteSection={deleteSection}
             onPatchFilters={(patch) => dispatch({ type: 'filters/patch', payload: patch })}
             onResetFilters={() => dispatch({ type: 'filters/patch', payload: { query: '', statuses: [], priorities: [], urgentOnly: false, hideDone: false } })}
             onTidy={() => dispatch({ type: 'sections/layout' })}
@@ -1254,7 +1289,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
           onSelectSection={selectSection}
           onSelectTask={selectTask}
           onToggleTask={(id) => dispatch({ type: 'task/toggle', payload: { id } })}
-          onDeleteTask={(id) => dispatch({ type: 'task/delete', payload: { id } })}
+          onDeleteTask={deleteTask}
           onCreateTask={createTask}
           onCreateSection={createSection}
           onMoveSection={(id, x, y) => dispatch({ type: 'section/move', payload: { id, x, y } })}
@@ -1266,7 +1301,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
             dispatch({ type: 'section/update', payload: { id, patch: { collapsed: !current?.collapsed } } });
           }}
           onRenameSection={(id, title) => dispatch({ type: 'section/update', payload: { id, patch: { title } } })}
-          onDeleteSection={(id) => dispatch({ type: 'section/delete', payload: { id } })}
+          onDeleteSection={deleteSection}
           onDuplicateSection={(id) => dispatch({ type: 'section/duplicate', payload: { id } })}
           onResetSection={(id) => dispatch({ type: 'behavior/resetNow', payload: { id } })}
           onEditBehavior={editBehavior}
@@ -1291,8 +1326,8 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
             onSelectTask={selectTask}
             onCreateChild={createSection}
             onCreateTask={createTask}
-            onDeleteSection={(id) => dispatch({ type: 'section/delete', payload: { id } })}
-            onDeleteTask={(id) => dispatch({ type: 'task/delete', payload: { id } })}
+            onDeleteSection={deleteSection}
+            onDeleteTask={deleteTask}
             onOpenShopping={setShoppingId}
           />
         ) : null}

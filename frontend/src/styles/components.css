@@ -1328,11 +1328,19 @@
 }
 
 @media (max-width: 900px) {
+  /* En el celular los avisos bajan desde arriba, como en iOS: abajo taparían la
+     barra de pestañas flotante (su altura real varía con el área segura). */
   .toast-viewport {
+    top: calc(env(safe-area-inset-top) + var(--space-3));
     right: 50%;
-    bottom: calc(var(--mobile-nav-h) + env(safe-area-inset-bottom) + var(--space-3));
+    bottom: auto;
     width: min(420px, calc(100vw - 24px));
     transform: translateX(50%);
+  }
+
+  /* Solo el aviso más reciente: apilados taparían la primera tarjeta. */
+  .toast-viewport .toast:not(:last-child) {
+    display: none;
   }
 }
 

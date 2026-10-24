@@ -43,6 +43,7 @@ function ShoppingItem({ task, selected, onToggle, onSkip, onOpen, onDelete }) {
       <button type="button" className="shop-name" onClick={onOpen} title={task.title}>
         <span className="shop-emoji" aria-hidden="true">{itemEmoji(name, '·')}</span>
         <span className="shop-title">{name}</span>
+        <span className="shop-leader" aria-hidden="true" />
         {quantity ? <span className="shop-qty">{quantity}</span> : null}
       </button>
       <button
@@ -276,12 +277,11 @@ function SectionCard({
 
           {shoppingList ? (
             <div className="shop-summary">
-              <div className="shop-summary-counts">
-                <strong>{shoppingList[0]}</strong> por comprar
-                <span aria-hidden="true">·</span>
-                <strong>{shoppingList[1]}</strong> en el carro
-                {shoppingList[2] ? <><span aria-hidden="true">·</span><span>{shoppingList[2]} hoy no</span></> : null}
-              </div>
+              <dl className="shop-totals">
+                <div><dt>Por comprar</dt><dd>{shoppingList[0]}</dd></div>
+                <div><dt>En el carro</dt><dd>{shoppingList[1]}</dd></div>
+                {shoppingList[2] ? <div><dt>Hoy no</dt><dd>{shoppingList[2]}</dd></div> : null}
+              </dl>
               <div className="shop-summary-actions">
                 <button
                   type="button"
@@ -411,7 +411,11 @@ function SectionCard({
               {isShopping ? 'Añadir pasillo' : 'Añadir subcategoría'}
             </button>
             {stats.children ? (
-              <span className="card-children-count">{stats.children} {stats.children === 1 ? 'subcategoría' : 'subcategorías'}</span>
+              <span className="card-children-count">
+                {stats.children} {isShopping
+                  ? (stats.children === 1 ? 'pasillo' : 'pasillos')
+                  : (stats.children === 1 ? 'subcategoría' : 'subcategorías')}
+              </span>
             ) : null}
           </footer>
           {children}
