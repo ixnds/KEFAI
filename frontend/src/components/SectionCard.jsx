@@ -219,7 +219,11 @@ function SectionCard({
           value={section.title}
           onCommit={(value) => onRename(section.id, value)}
           aria-label={`Nombre de la categoría ${section.title}`}
-          onPointerDown={(event) => event.stopPropagation()}
+          // Editar el título no arrastra la tarjeta, pero sí la muestra en Detalles.
+          onPointerDown={(event) => {
+            event.stopPropagation();
+            onSelectSection(section.id);
+          }}
         />
 
         <span className="card-count" title={`${stats.done} de ${stats.total} tareas completadas`}>

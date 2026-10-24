@@ -503,6 +503,9 @@ function Canvas(props) {
     event.stopPropagation();
     const section = latest.current.sections.find((item) => item.id === sectionId);
     if (!section) return;
+    // La cabecera detiene el evento (para arrastrar), así que la selección se hace aquí:
+    // pulsar la cabecera muestra la categoría en el panel de detalles.
+    latest.current.onSelectSection(sectionId);
     beginGesture(event, {
       kind: 'card',
       sectionId,
@@ -633,7 +636,11 @@ function Canvas(props) {
   };
 
   const handleDoubleClick = (event) => {
-    if (event.target.closest('.section-card')) return;
+    // Con el puntero capturado (al pulsar una cabecera) el doble clic llega al fondo
+    // del lienzo: se comprueba qué hay realmente bajo el cursor para no crear
+    // categorías nuevas al hacer doble clic sobre una tarjeta.
+    const under = document.elementFromPoint(event.clientX, event.clientY);
+    if (event.target.closest('.section-card') || under?.closest('.section-card, .canvas-guides')) return;
     const point = toWorld(event.clientX, event.clientY);
     onCreateSection(null, { x: Math.round(point.x - 150), y: Math.round(point.y - 40) });
   };
