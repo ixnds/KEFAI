@@ -53,6 +53,7 @@ const UNDOABLE = new Set([
   'section/behavior',
   'behavior/resetNow',
   'sections/layout',
+  'sections/arrange',
   'task/create',
   'task/update',
   'task/toggle',
@@ -356,6 +357,25 @@ export function documentReducer(doc, action) {
         ...doc,
         sections: doc.sections.map((item) => (item.id === section.id ? touch(result.section) : item)),
         tasks: result.tasks,
+      };
+    }
+
+    // Distribución automática: posiciones (y ancho común) calculadas en lib/layout.js.
+    case 'sections/arrange': {
+      const placed = new Map((action.payload?.positions ?? []).map((item) => [item.id, item]));
+      if (!placed.size) return doc;
+      return {
+        ...doc,
+        sections: doc.sections.map((section) => {
+          const target = placed.get(section.id);
+          if (!target) return section;
+          return touch({
+            ...section,
+            x: clamp(target.x, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX),
+            y: clamp(target.y, WORLD_BOUNDS.minY, WORLD_BOUNDS.maxY),
+            ...(target.width ? { width: clamp(target.width, 240, 520) } : {}),
+          });
+        }),
       };
     }
 

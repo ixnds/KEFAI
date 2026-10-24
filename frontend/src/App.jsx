@@ -640,6 +640,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pomodoroOpen, setPomodoroOpen] = useState(false);
   const [shoppingId, setShoppingId] = useState(null);
+  const [arrangeRequest, setArrangeRequest] = useState(null);
   const toasts = useToasts();
 
   // Borrar siempre deja una salida: aviso con «Deshacer» que restaura desde la
@@ -1273,7 +1274,9 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
             onDeleteSection={deleteSection}
             onPatchFilters={(patch) => dispatch({ type: 'filters/patch', payload: patch })}
             onResetFilters={() => dispatch({ type: 'filters/patch', payload: { query: '', statuses: [], priorities: [], urgentOnly: false, hideDone: false } })}
-            onTidy={() => dispatch({ type: 'sections/layout' })}
+            onArrange={(mode) => setArrangeRequest({ mode, at: Date.now() })}
+            magnet={doc.settings.magnet !== false}
+            onToggleMagnet={() => dispatch({ type: 'settings/patch', payload: { magnet: doc.settings.magnet === false } })}
           />
         ) : null}
         <Canvas
@@ -1305,6 +1308,9 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
           onDuplicateSection={(id) => dispatch({ type: 'section/duplicate', payload: { id } })}
           onResetSection={(id) => dispatch({ type: 'behavior/resetNow', payload: { id } })}
           onEditBehavior={editBehavior}
+          arrangeRequest={arrangeRequest}
+          magnet={doc.settings.magnet !== false}
+          onArrange={(positions) => dispatch({ type: 'sections/arrange', payload: { positions } })}
           onSkipTask={(id) => dispatch({ type: 'task/skip', payload: { id } })}
           onOpenShopping={setShoppingId}
           onLoadSample={() => {

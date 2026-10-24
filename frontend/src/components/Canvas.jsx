@@ -32,7 +32,8 @@ import { Button } from './ui';
 import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, LAYOUT_GAP_Y, ZOOM_MAX, ZOOM_MIN } from '../lib/constants';
 import { taskMatches } from '../lib/filtering';
 import { buildAccentMap } from '../lib/palette';
-import { buildTreeIndex } from '../lib/tree';
+import { buildTreeIndex, estimateSubtreeHeight } from '../lib/tree';
+import { SNAP_DISTANCE, computeArrangement, snapPosition } from '../lib/layout';
 import { shoppingStats } from '../lib/shopping';
 import { clamp } from '../lib/utils';
 
@@ -181,6 +182,7 @@ function Canvas(props) {
     onCreateSection,
     onLoadSample,
     layout = 'canvas',
+    arrangeRequest = null,
   } = props;
   // En el celular (layout "board") las tarjetas se muestran como una lista
   // vertical a tamaño real, con desplazamiento nativo y sin arrastres.
@@ -189,6 +191,7 @@ function Canvas(props) {
   latest.current = props;
 
   const surfaceRef = useRef(null);
+  const guidesRef = useRef(null);
   const gestureRef = useRef(null);
   const frameRef = useRef(null);
   const commitTimerRef = useRef(null);
@@ -354,6 +357,76 @@ function Canvas(props) {
     }
   }
 
+  /* ---- distribución automática ----
+   * Se iguala el ancho de las tarjetas en el DOM, se miden sus alturas reales y
+   * se calcula la posición de cada una; el reductor aplica todo de una vez (una
+   * sola entrada de deshacer) y las tarjetas se deslizan a su sitio. */
+
+  useEffect(() => {
+    if (!arrangeRequest) return;
+    const stage = stageRef.current;
+    if (!stage) return;
+    const { sections: allSections, tasks: allTasks } = latest.current;
+    const ordered = index.childrenByParent.get(null) ?? EMPTY;
+    if (!ordered.length) return;
+
+    let cards;
+    if (board) {
+      // En la lista del celular las tarjetas ocupan todo el ancho: se estima.
+      cards = ordered.map((section) => ({
+        id: section.id,
+        width: section.width ?? CARD_MIN_WIDTH,
+        height: estimateSubtreeHeight(allSections, allTasks, section),
+      }));
+    } else {
+      const elements = ordered.map((section) => cardElement(section.id));
+      const widths = elements.map((element, position) => element?.offsetWidth ?? ordered[position].width);
+      const common = [...widths].sort((a, b) => a - b)[Math.floor(widths.length / 2)];
+      elements.forEach((element) => { if (element) element.style.width = `${common}px`; });
+      cards = ordered.map((section, position) => ({
+        id: section.id,
+        width: common,
+        height: elements[position]?.offsetHeight ?? estimateSubtreeHeight(allSections, allTasks, section),
+      }));
+    }
+
+    const aspect = board ? 1.6 : stage.clientWidth / Math.max(stage.clientHeight, 1);
+    const positions = computeArrangement(cards, { mode: arrangeRequest.mode, aspect });
+    if (!board) {
+      stage.classList.add('is-arranging');
+      window.setTimeout(() => stage.classList.remove('is-arranging'), 600);
+      fitAfterLoadRef.current = true;
+    }
+    latest.current.onArrange?.(positions);
+  // Solo cuando llega una petición nueva.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrangeRequest]);
+
+  /* ---- guías magnéticas ---- */
+
+  const drawGuides = (guides) => {
+    const layer = guidesRef.current;
+    if (!layer) return;
+    if (!guides.length) {
+      if (layer.childElementCount) layer.replaceChildren();
+      return;
+    }
+    layer.replaceChildren(...guides.map((guide) => {
+      const element = document.createElement('span');
+      element.className = `canvas-guide is-${guide.type} is-${guide.axis}`;
+      const vertical = (guide.type === 'line') === (guide.axis === 'x');
+      element.style.left = `${guide.x}px`;
+      element.style.top = `${guide.y}px`;
+      element.style[vertical ? 'height' : 'width'] = `${guide.length}px`;
+      if (guide.type === 'gap') {
+        const label = document.createElement('b');
+        label.textContent = String(guide.length);
+        element.append(label);
+      }
+      return element;
+    }));
+  };
+
   /* ---- gestos ---- */
 
   const toWorld = (clientX, clientY) => {
@@ -467,7 +540,19 @@ function Canvas(props) {
       gesture.moved = true;
       latest.current.onDragStart();
       setInteracting(true);
-      cardElement(gesture.sectionId)?.classList.add('is-dragging');
+      const dragged = cardElement(gesture.sectionId);
+      dragged?.classList.add('is-dragging');
+      // Tamaños medidos una vez al empezar: las demás tarjetas no se mueven durante el arrastre.
+      gesture.size = { width: dragged?.offsetWidth ?? 300, height: dragged?.offsetHeight ?? 200 };
+      gesture.others = (index.childrenByParent.get(null) ?? EMPTY)
+        .filter((section) => section.id !== gesture.sectionId)
+        .map((section) => {
+          const element = cardElement(section.id);
+          return element
+            ? { x: section.x, y: section.y, width: element.offsetWidth, height: element.offsetHeight }
+            : null;
+        })
+        .filter(Boolean);
     }
 
     if (frameRef.current) cancelAnimationFrame(frameRef.current);
@@ -485,6 +570,19 @@ function Canvas(props) {
           x: Math.round(gesture.origin.x + point.x - gesture.start.x),
           y: Math.round(gesture.origin.y + point.y - gesture.start.y),
         };
+        // Imán: se pega a bordes, centros y al espacio estándar de otras tarjetas.
+        // Mantener Alt lo desactiva al vuelo.
+        if (latest.current.magnet !== false && !event.altKey && gesture.others?.length) {
+          const snapped = snapPosition(
+            { ...gesture.position, ...gesture.size },
+            gesture.others,
+            { threshold: SNAP_DISTANCE / cameraRef.current.zoom },
+          );
+          gesture.position = { x: snapped.x, y: snapped.y };
+          drawGuides(snapped.guides);
+        } else {
+          drawGuides([]);
+        }
         const element = cardElement(gesture.sectionId);
         if (element) {
           element.style.left = `${gesture.position.x}px`;
@@ -516,6 +614,7 @@ function Canvas(props) {
       frameRef.current = null;
     }
     stageRef.current?.releasePointerCapture?.(event.pointerId);
+    drawGuides([]);
 
     if (gesture.kind === 'pan') {
       commitCamera();
@@ -586,6 +685,7 @@ function Canvas(props) {
             <div className="root-sections">
               {roots.map((section) => <CanvasCard key={section.id} id={section.id} />)}
             </div>
+            <div ref={guidesRef} className="canvas-guides" aria-hidden="true" />
           </div>
 
           {sections.length === 0 ? (

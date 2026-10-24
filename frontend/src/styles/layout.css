@@ -1,0 +1,122 @@
+/*
+ * Distribución automática y guías magnéticas del lienzo.
+ */
+
+/* Al distribuir, las tarjetas se deslizan a su sitio. */
+.workspace-app .canvas-stage.is-arranging .section-card.is-root {
+  transition:
+    left 520ms var(--ease-out),
+    top 520ms var(--ease-out),
+    width 520ms var(--ease-out);
+}
+
+/* ---------- Guías magnéticas ---------- */
+
+.canvas-guides {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 50;
+}
+
+.canvas-guide {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+/* Alineación: línea fina que cruza ambas tarjetas. */
+.canvas-guide.is-line.is-x {
+  width: 0;
+  border-left: 1.5px solid var(--accent);
+  transform: translateX(-.75px);
+}
+
+.canvas-guide.is-line.is-y {
+  height: 0;
+  border-top: 1.5px solid var(--accent);
+  transform: translateY(-.75px);
+}
+
+/* Espacio magnético: una cota con la distancia estándar. */
+.canvas-guide.is-gap.is-x {
+  height: 0;
+  border-top: 2px solid var(--accent-3);
+}
+
+.canvas-guide.is-gap.is-y {
+  width: 0;
+  border-left: 2px solid var(--accent-3);
+}
+
+.canvas-guide.is-gap::before,
+.canvas-guide.is-gap::after {
+  position: absolute;
+  background: var(--accent-3);
+  content: "";
+}
+
+/* Etiqueta con la distancia estándar. */
+.canvas-guide.is-gap b {
+  position: absolute;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-3);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.canvas-guide.is-gap.is-x b {
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.canvas-guide.is-gap.is-y b {
+  top: 50%;
+  left: 8px;
+  transform: translateY(-50%);
+}
+
+/* Topes en los extremos de la cota. */
+.canvas-guide.is-gap.is-x::before,
+.canvas-guide.is-gap.is-x::after {
+  top: -6px;
+  width: 1.5px;
+  height: 11px;
+}
+
+.canvas-guide.is-gap.is-x::before { left: 0; }
+.canvas-guide.is-gap.is-x::after { right: 0; }
+
+.canvas-guide.is-gap.is-y::before,
+.canvas-guide.is-gap.is-y::after {
+  left: -6px;
+  width: 11px;
+  height: 1.5px;
+}
+
+.canvas-guide.is-gap.is-y::before { top: 0; }
+.canvas-guide.is-gap.is-y::after { bottom: 0; }
+
+/* La tarjeta que se arrastra queda por encima de las guías y las demás. */
+.workspace-app .section-card.is-root.is-dragging {
+  z-index: 60;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-app .canvas-stage.is-arranging .section-card.is-root {
+    transition: none;
+  }
+}
+
+:root[data-reduce-motion="true"] .workspace-app .canvas-stage.is-arranging .section-card.is-root {
+  transition: none;
+}

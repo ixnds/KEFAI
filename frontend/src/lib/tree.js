@@ -193,18 +193,20 @@ export const findFreeSpot = (sections, tasks, { parentId = null, preferred = nul
 };
 
 /** Auto-ordenado: distribuye los árboles raíz verticalmente en el lienzo. */
+/** Altura estimada de una tarjeta con sus subcategorías (cuando no se puede medir). */
+export const estimateSubtreeHeight = (sections, tasks, section) => {
+  const ownHeight = cardHeightOf(tasks, section);
+  if (section.collapsed) return ownHeight;
+  const children = childSections(sections, section.id);
+  return children.length
+    ? ownHeight + 32 + children.reduce((height, child) => height + estimateSubtreeHeight(sections, tasks, child) + LAYOUT_GAP_Y, 0)
+    : ownHeight;
+};
+
 export const computeTidyLayout = (sections, tasks) => {
   const positions = new Map();
   let cursorY = 0;
-
-  const subtreeHeight = (section) => {
-    const ownHeight = cardHeightOf(tasks, section);
-    if (section.collapsed) return ownHeight;
-    const children = childSections(sections, section.id);
-    return children.length
-      ? ownHeight + 32 + children.reduce((height, child) => height + subtreeHeight(child) + LAYOUT_GAP_Y, 0)
-      : ownHeight;
-  };
+  const subtreeHeight = (section) => estimateSubtreeHeight(sections, tasks, section);
 
   for (const root of rootSections(sections)) {
     positions.set(root.id, { x: 0, y: cursorY });

@@ -14,6 +14,7 @@ import './styles/pomodoro.css';
 import './styles/focus-scenes.css';
 import './styles/behavior.css';
 import './styles/shopping.css';
+import './styles/layout.css';
 import './styles/performance.css';
 import './styles/palette.css';
 import App from './App';

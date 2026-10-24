@@ -9,7 +9,8 @@
 import { useMemo } from 'react';
 
 import Icon from './Icon';
-import { Button, Chip, IconButton, ProgressBar, SearchInput, Switch } from './ui';
+import { Button, Chip, IconButton, Menu, ProgressBar, SearchInput, Switch } from './ui';
+import { ARRANGE_MODES } from '../lib/layout';
 import { PRIORITIES, STATUSES } from '../lib/constants';
 import { COPY } from '../lib/copy';
 import { buildAccentMap } from '../lib/palette';
@@ -127,7 +128,9 @@ function Sidebar({
   onDeleteSection,
   onPatchFilters,
   onResetFilters,
-  onTidy,
+  onArrange,
+  magnet = true,
+  onToggleMagnet,
   focusSlot = null,
 }) {
   const roots = useMemo(() => childSections(sections, null), [sections]);
@@ -271,9 +274,38 @@ function Sidebar({
           </div>
         </dl>
 
-        <Button icon="sparkle" variant="secondary" size="sm" onClick={onTidy} disabled={!sections.length}>
-          Ordenar el lienzo
-        </Button>
+        <Menu
+          label="Organizar el lienzo"
+          width={290}
+          side="top"
+          trigger={(props) => (
+            <Button {...props} icon="sparkle" variant="secondary" size="sm" disabled={!sections.length}>
+              Organizar el lienzo
+            </Button>
+          )}
+          items={[
+            { type: 'label', id: 'arrange-label', label: 'Distribución automática' },
+            ...ARRANGE_MODES.map((mode) => ({
+              id: mode.id,
+              label: mode.label,
+              description: mode.description,
+              icon: mode.icon,
+              onSelect: () => onArrange?.(mode.id),
+            })),
+            { type: 'separator', id: 'arrange-sep' },
+            {
+              id: 'magnet',
+              label: 'Guías magnéticas',
+              description: magnet
+                ? 'Al arrastrar, las tarjetas se alinean y guardan el mismo espacio. Alt para soltar libre.'
+                : 'Desactivadas: las tarjetas se mueven libremente.',
+              icon: 'target',
+              badge: magnet ? 'Sí' : 'No',
+              keepOpen: true,
+              onSelect: () => onToggleMagnet?.(),
+            },
+          ]}
+        />
       </div>
     </aside>
   );
