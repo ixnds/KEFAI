@@ -33,7 +33,8 @@ export function buildAccentMap(sections) {
   const visit = (parentId, parentAccent) => {
     const list = (children.get(parentId) ?? []).sort(byOrder);
     list.forEach((section, index) => {
-      const accent = parentAccent
+      // Una subcategoría usa un tono de su familia, salvo que se le elija un color propio.
+      const accent = parentAccent && !(section.ownColor && section.color)
         ? TONES[index % TONES.length](parentAccent)
         : section.color || THEME_ACCENT;
       accents.set(section.id, accent);

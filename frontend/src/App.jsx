@@ -347,31 +347,32 @@ function Inspector({
               aria-label="Nombre de la categoría"
             />
           </label>
-          <BehaviorEditor
-            section={section}
-            tasks={ownTasks}
-            aisles={children.map((child) => child.title)}
-            onAddAisle={(title) => dispatch({ type: 'section/create', payload: { parentId: section.id, title, select: false } })}
-            onOpenShopping={() => onOpenShopping?.(section.id)}
-            onChange={(behavior) => dispatch({ type: 'section/behavior', payload: { id: section.id, behavior } })}
-            onResetNow={() => dispatch({ type: 'behavior/resetNow', payload: { id: section.id } })}
-          />
-          {rootOfSection ? (
-            <div className="inspector-field inspector-tone">
-              <span>Color</span>
-              <p className="inspector-tone-note">
-                <span className="inspector-tone-swatch" style={{ background: accents.get(section.id) }} />
-                Usa un tono de <strong>{rootOfSection.title}</strong>. Cambia el color de la categoría principal y
-                todas sus subcategorías se ajustan.
-              </p>
-            </div>
-          ) : (
           <div className="inspector-field">
-            <span>Color de categoría</span>
+            <span>{section.parentId ? 'Color de subcategoría' : 'Color de categoría'}</span>
+            {rootOfSection ? (
+              // Por defecto un tono de la familia; también se le puede dar un color propio.
+              <button
+                type="button"
+                className={`inspector-family-tone ${section.ownColor ? '' : 'is-selected'}`}
+                aria-pressed={!section.ownColor}
+                onClick={() =>
+                  dispatch({ type: 'section/update', payload: { id: section.id, patch: { ownColor: false } } })
+                }
+              >
+                <span
+                  className="inspector-tone-swatch"
+                  style={{ background: section.ownColor ? accents.get(section.parentId) : accents.get(section.id) }}
+                />
+                <span>Tono de la familia <strong>{rootOfSection.title}</strong></span>
+                {section.ownColor ? null : <Icon name="check" size={13} />}
+              </button>
+            ) : null}
             <div className="inspector-color-picker" role="group" aria-label="Color de la categoría">
               {SECTION_COLORS.map((color, index) => {
                 const value = color || doc.settings.theme.primary;
-                const selected = (section.color || '') === color;
+                const selected = section.parentId
+                  ? Boolean(section.ownColor) && section.color === value
+                  : (section.color || '') === color;
                 return (
                   <button
                     key={color || 'theme'}
@@ -381,7 +382,13 @@ function Inspector({
                     aria-label={SECTION_COLOR_NAMES[index] ?? `Color ${index}`}
                     aria-pressed={selected}
                     onClick={() =>
-                      dispatch({ type: 'section/update', payload: { id: section.id, patch: { color } } })
+                      dispatch({
+                        type: 'section/update',
+                        payload: {
+                          id: section.id,
+                          patch: section.parentId ? { color: value, ownColor: true } : { color },
+                        },
+                      })
                     }
                   />
                 );
@@ -395,14 +402,27 @@ function Inspector({
                 onChange={(event) =>
                   dispatch({
                     type: 'section/update',
-                    payload: { id: section.id, patch: { color: event.target.value } },
+                    payload: {
+                      id: section.id,
+                      patch: section.parentId
+                        ? { color: event.target.value, ownColor: true }
+                        : { color: event.target.value },
+                    },
                   })
                 }
                 aria-label={`Color personalizado para ${section.title}`}
               />
             </label>
           </div>
-          )}
+          <BehaviorEditor
+            section={section}
+            tasks={ownTasks}
+            aisles={children.map((child) => child.title)}
+            onAddAisle={(title) => dispatch({ type: 'section/create', payload: { parentId: section.id, title, select: false } })}
+            onOpenShopping={() => onOpenShopping?.(section.id)}
+            onChange={(behavior) => dispatch({ type: 'section/behavior', payload: { id: section.id, behavior } })}
+            onResetNow={() => dispatch({ type: 'behavior/resetNow', payload: { id: section.id } })}
+          />
           <NoteInput
             label="Descripción"
             value={section.notes}

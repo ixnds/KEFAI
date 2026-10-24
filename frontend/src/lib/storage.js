@@ -65,6 +65,8 @@ const normalizeSection = (raw, index) => {
     y: asNumber(raw.y),
     width: clamp(asNumber(raw.width, 300), 240, 520),
     collapsed: asBool(raw.collapsed),
+    // Subcategoría con color propio (si no, usa un tono de su familia).
+    ...(raw.ownColor === true ? { ownColor: true } : {}),
     // Comportamiento (lista, hábito, compromiso semanal…) y su historial de periodos.
     ...(isObject(raw.behavior) ? {
       behavior: normalizeBehavior(raw.behavior),
