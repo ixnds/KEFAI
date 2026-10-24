@@ -25,6 +25,7 @@ import {
   periodNoun,
   thisPeriodLabel,
 } from '../lib/behavior';
+import { aisleEmoji, missingAisles } from '../lib/shopping';
 
 const FIRST_PERIOD = {
   daily: 'tu primer día',
@@ -51,7 +52,7 @@ function TimeField({ behavior, onChange }) {
   );
 }
 
-function BehaviorEditor({ section, tasks, onChange, onResetNow }) {
+function BehaviorEditor({ section, tasks, aisles = [], onChange, onResetNow, onAddAisle, onOpenShopping }) {
   const behavior = normalizeBehavior(section.behavior);
   const summary = useMemo(() => behaviorSummary(section, tasks, new Date()), [section, tasks]);
   const [text, setText] = useState(behavior.note);
@@ -230,7 +231,41 @@ function BehaviorEditor({ section, tasks, onChange, onResetNow }) {
           </p>
         ) : null}
 
-        {isResettable(behavior) && behavior.mode !== 'sequence' ? (
+        {behavior.mode === 'shopping' ? (
+          <div className="behavior-shopping">
+            {onOpenShopping ? (
+              <button type="button" className="behavior-go" onClick={onOpenShopping}>
+                <Icon name="cart" size={14} /> Ir al súper
+              </button>
+            ) : null}
+            {missingAisles(aisles).length ? (
+              <>
+                <span className="behavior-field-label">
+                  {aisles.length ? 'Pasillos que podrías añadir' : 'Empieza con pasillos sugeridos'}
+                </span>
+                <div className="behavior-examples">
+                  {missingAisles(aisles).map((title) => (
+                    <button key={title} type="button" onClick={() => onAddAisle?.(title)}>
+                      {aisleEmoji(title)} {title}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : null}
+            <p className="behavior-tip">
+              Consejo: escribe la cantidad en el nombre («2 kg tomates», «leche x6») y usa «Hoy no» para
+              saltarte algo sin borrarlo.
+            </p>
+            {summary.history.length ? (
+              <p className="behavior-tip">
+                Última compra: {new Date(`${summary.history[summary.history.length - 1].key}Z`).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })}
+                {' · '}{summary.history[summary.history.length - 1].done} productos.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {isResettable(behavior) && behavior.mode !== 'sequence' && behavior.mode !== 'shopping' ? (
           <>
             <div className="behavior-progress">
               <span>
@@ -264,7 +299,11 @@ function BehaviorEditor({ section, tasks, onChange, onResetNow }) {
         {isResettable(behavior) ? (
           <button type="button" className="behavior-reset" onClick={onResetNow}>
             <Icon name="restore" size={13} />
-            {behavior.mode === 'checklist' ? 'Empezar nueva ronda' : behavior.mode === 'sequence' ? 'Empezar la ruta de nuevo' : 'Reiniciar ahora'}
+            {behavior.mode === 'checklist'
+              ? 'Empezar nueva ronda'
+              : behavior.mode === 'sequence'
+                ? 'Empezar la ruta de nuevo'
+                : behavior.mode === 'shopping' ? 'Terminar compra' : 'Reiniciar ahora'}
           </button>
         ) : null}
       </div>

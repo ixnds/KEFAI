@@ -11,6 +11,7 @@ import PomodoroPanel from './components/pomodoro/PomodoroPanel';
 import PomodoroPill, { PomodoroClock } from './components/pomodoro/PomodoroPill';
 import FocusCard from './components/pomodoro/FocusCard';
 import BehaviorEditor from './components/BehaviorEditor';
+import ShoppingMode from './components/ShoppingMode';
 import { applyRollovers, periodNoun } from './lib/behavior';
 import { buildAccentMap } from './lib/palette';
 import { formatMinutes, recordFocusSession } from './lib/pomodoro';
@@ -197,6 +198,7 @@ function Inspector({
   onCreateTask,
   onDeleteSection,
   onDeleteTask,
+  onOpenShopping,
 }) {
   const [draftTask, setDraftTask] = useState('');
   const [showTrash, setShowTrash] = useState(false);
@@ -347,6 +349,9 @@ function Inspector({
           <BehaviorEditor
             section={section}
             tasks={ownTasks}
+            aisles={children.map((child) => child.title)}
+            onAddAisle={(title) => dispatch({ type: 'section/create', payload: { parentId: section.id, title, select: false } })}
+            onOpenShopping={() => onOpenShopping?.(section.id)}
             onChange={(behavior) => dispatch({ type: 'section/behavior', payload: { id: section.id, behavior } })}
             onResetNow={() => dispatch({ type: 'behavior/resetNow', payload: { id: section.id } })}
           />
@@ -633,6 +638,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pomodoroOpen, setPomodoroOpen] = useState(false);
+  const [shoppingId, setShoppingId] = useState(null);
   const [notice, setNotice] = useState('');
   const [compactViewport, setCompactViewport] = useState(() =>
     window.matchMedia('(max-width: 900px)').matches,
@@ -1264,6 +1270,8 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
           onDuplicateSection={(id) => dispatch({ type: 'section/duplicate', payload: { id } })}
           onResetSection={(id) => dispatch({ type: 'behavior/resetNow', payload: { id } })}
           onEditBehavior={editBehavior}
+          onSkipTask={(id) => dispatch({ type: 'task/skip', payload: { id } })}
+          onOpenShopping={setShoppingId}
           onLoadSample={() => {
             const sample = createSampleDocument();
             // En el celular el ejemplo se abre directamente en el lienzo.
@@ -1285,6 +1293,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
             onCreateTask={createTask}
             onDeleteSection={(id) => dispatch({ type: 'section/delete', payload: { id } })}
             onDeleteTask={(id) => dispatch({ type: 'task/delete', payload: { id } })}
+            onOpenShopping={setShoppingId}
           />
         ) : null}
       </div>
@@ -1298,6 +1307,22 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
           onSelectTask={selectTask}
         />
       ) : null}
+      <ShoppingMode
+        open={Boolean(shoppingId && getSection(doc.sections, shoppingId))}
+        list={shoppingId ? getSection(doc.sections, shoppingId) : null}
+        sections={doc.sections}
+        tasks={doc.tasks}
+        onClose={() => setShoppingId(null)}
+        onToggle={(id) => dispatch({ type: 'task/toggle', payload: { id } })}
+        onSkip={(id) => dispatch({ type: 'task/skip', payload: { id } })}
+        onCreateTask={createTask}
+        onFinish={() => {
+          const list = getSection(doc.sections, shoppingId);
+          dispatch({ type: 'behavior/resetNow', payload: { id: shoppingId } });
+          setShoppingId(null);
+          setNotice(`Compra terminada en «${list?.title ?? 'tu lista'}». Todo quedó listo para la próxima vez.`);
+        }}
+      />
       <PomodoroPill pomodoro={pomodoro} onOpen={() => setPomodoroOpen(true)} hidden={pomodoroOpen} />
       <PomodoroPanel
         open={pomodoroOpen}

@@ -33,6 +33,7 @@ import { CARD_MAX_WIDTH, CARD_MIN_WIDTH, LAYOUT_GAP_Y, ZOOM_MAX, ZOOM_MIN } from
 import { taskMatches } from '../lib/filtering';
 import { buildAccentMap } from '../lib/palette';
 import { buildTreeIndex } from '../lib/tree';
+import { shoppingStats } from '../lib/shopping';
 import { clamp } from '../lib/utils';
 
 const EMPTY = [];
@@ -64,9 +65,34 @@ const sameArray = (a, b) => a.length === b.length && a.every((item, index) => it
 const sameStats = (a, b) =>
   a.total === b.total && a.done === b.done && a.progress === b.progress && a.children === b.children && a.own === b.own;
 
+/**
+ * Listas de compras: la categoría con ese comportamiento es la lista y sus
+ * descendientes, pasillos. Devuelve por id una cadena estable («list:3:2:1» con
+ * por comprar, en el carro y «hoy no»; o «aisle») para no romper la memoización.
+ */
+function shoppingRoles(sections, index) {
+  const roles = new Map();
+  for (const section of sections) {
+    if (section.behavior?.mode !== 'shopping') continue;
+    const items = [];
+    const visit = (id) => {
+      items.push(...(index.tasksBySection.get(id) ?? EMPTY));
+      for (const child of index.childrenByParent.get(id) ?? EMPTY) {
+        if (!roles.has(child.id)) roles.set(child.id, 'aisle');
+        visit(child.id);
+      }
+    };
+    visit(section.id);
+    const { needed, cart, skip } = shoppingStats(items);
+    roles.set(section.id, `list:${needed}:${cart}:${skip}`);
+  }
+  return roles;
+}
+
 /** Reutiliza el slice anterior de cada tarjeta si su contenido no cambió. */
 function buildSlices(previous, { sections, index, accents, filters, filtersActive, matchedIds, view, board }) {
   const next = new Map();
+  const shopping = shoppingRoles(sections, index);
   for (const section of sections) {
     const own = index.tasksBySection.get(section.id) ?? EMPTY;
     const visible = filtersActive ? own.filter((task) => taskMatches(task, filters)) : own;
@@ -96,6 +122,7 @@ function buildSlices(previous, { sections, index, accents, filters, filtersActiv
       dimmed: filtersActive && !matchedIds.has(section.id),
       hiddenCount: own.length - visible.length,
       board,
+      shopping: shopping.get(section.id) ?? null,
     };
 
     const unchanged = old && Object.keys(slice).every((key) => slice[key] === old[key]);
@@ -126,6 +153,7 @@ const CanvasCard = memo(function CanvasCard({ id, nested = false }) {
       stats={slice.stats}
       selected={slice.selected}
       dimmed={slice.dimmed}
+      shopping={slice.shopping}
       selectedTaskId={slice.selectedTaskId}
       {...handlers}
     >
@@ -247,6 +275,8 @@ function Canvas(props) {
     onDuplicate: (id) => latest.current.onDuplicateSection?.(id),
     onResetSection: (id) => latest.current.onResetSection?.(id),
     onEditBehavior: (id) => latest.current.onEditBehavior?.(id),
+    onSkipTask: (id) => latest.current.onSkipTask?.(id),
+    onOpenShopping: (id) => latest.current.onOpenShopping?.(id),
   // Los manejadores leen siempre las props más recientes: su identidad es estable.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), []);

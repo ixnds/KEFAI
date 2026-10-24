@@ -93,6 +93,8 @@ const normalizeTask = (raw, index) => {
     urgent: asBool(raw.urgent),
     due: typeof raw.due === 'string' && raw.due ? raw.due : null,
     tags: asArray(raw.tags).filter((tag) => typeof tag === 'string'),
+    // Lista de compras: «hoy no» (se salta en esta compra sin borrarlo).
+    ...(raw.skip === true ? { skip: true } : {}),
     order: asNumber(raw.order, index),
     createdAt: asString(raw.createdAt, nowIso()),
     updatedAt: asString(raw.updatedAt, nowIso()),

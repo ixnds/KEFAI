@@ -7,6 +7,7 @@
  *  - monthly:   meta mensual, se desmarca un día del mes.
  *  - checklist: checklist reutilizable, se reinicia cuando el usuario quiere.
  *  - sequence:  ruta de aprendizaje, las tareas se desbloquean en orden.
+ *  - shopping:  lista de compras; las subcategorías son pasillos (lib/shopping.js).
  *
  * Los modos periódicos guardan en `section.behaviorState` el periodo actual
  * (`periodKey`) y el historial de periodos cerrados, que alimenta la racha.
@@ -49,6 +50,12 @@ export const BEHAVIOR_MODES = [
     label: 'Ruta de aprendizaje',
     icon: 'flag',
     description: 'Avanzas en orden: cada tarea desbloquea la siguiente.',
+  },
+  {
+    id: 'shopping',
+    label: 'Lista de compras',
+    icon: 'cart',
+    description: 'Subcategorías como pasillos, modo súper y lista reutilizable.',
   },
 ];
 
@@ -301,6 +308,7 @@ export const describeBehavior = (behavior) => {
     case 'monthly': return `Se desmarcan el día ${behavior.dayOfMonth} de cada mes a las ${time}.`;
     case 'checklist': return 'Se reinician cuando pulses «Nueva ronda».';
     case 'sequence': return 'Se completan en orden: la siguiente se desbloquea al terminar la anterior.';
+    case 'shopping': return 'Cada subcategoría es un pasillo. Marca lo que echas al carro y, al terminar, la lista queda lista para la próxima compra.';
     default: return 'Las tareas se completan una vez y quedan hechas.';
   }
 };
@@ -314,6 +322,7 @@ export const behaviorBadge = (behavior) => {
     case 'monthly': return `Mensual · día ${behavior.dayOfMonth}`;
     case 'checklist': return 'Checklist';
     case 'sequence': return 'Ruta';
+    case 'shopping': return 'Lista de compras';
     default: return '';
   }
 };
@@ -386,7 +395,10 @@ export const parseBehavior = (text, base = DEFAULT_BEHAVIOR) => {
 
   const day = DAY_WORDS.find(([word]) => new RegExp(`\\b${word}s?\\b`).test(input));
 
-  if (/\b(en orden|paso a paso|una (tarea )?(a|por) (la )?vez|secuencia|ruta|curso|leccion|modulo|desbloque)/.test(input)) {
+  if (/\b(super|supermercado|mercado|compras?|lista de (la )?compra|feria|despensa)\b/.test(input)) {
+    next.mode = 'shopping';
+    understood = true;
+  } else if (/\b(en orden|paso a paso|una (tarea )?(a|por) (la )?vez|secuencia|ruta|curso|leccion|modulo|desbloque)/.test(input)) {
     next.mode = 'sequence';
     understood = true;
   } else if (/\b(manual|cuando (yo )?(quiera|decida|pulse)|reutiliz|checklist|cada (clase|sesion|viaje|vez que))/.test(input)) {
@@ -464,4 +476,5 @@ export const BEHAVIOR_EXAMPLES = [
   'Hábito diario que se desmarque a las 6 am, al menos 3',
   'Ruta de aprendizaje: una lección a la vez',
   'Meta mensual el día 1',
+  'Lista para el supermercado que pueda reutilizar',
 ];

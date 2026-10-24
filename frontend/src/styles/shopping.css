@@ -1,0 +1,546 @@
+/*
+ * Lista de compras «estilo cocina»: la lista es una libreta de papel cálido
+ * con una franja de mantel a cuadros, los pasillos son etiquetas con emoji y
+ * los productos tienen casillas grandes que se vuelven verdes al ir al carro.
+ */
+
+.section-card.is-shopping {
+  --paper: #fffaf1;
+  --paper-line: color-mix(in oklab, #c9a77a 16%, transparent);
+  --cart: var(--success);
+}
+
+:root[data-scheme="dark"] .section-card.is-shopping {
+  --paper: color-mix(in oklab, #3a2f22 55%, var(--bg-raised));
+  --paper-line: color-mix(in oklab, #e8c99a 7%, transparent);
+}
+
+/* ---------- Libreta (lista principal) ---------- */
+
+.workspace-app .section-card.is-root.is-shopping-list {
+  --glass-tint: transparent;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 33px, var(--paper-line) 33px 34px),
+    var(--paper);
+}
+
+/* Mantel a cuadros en lugar de la barra de color superior. */
+.workspace-app .section-card.is-root.is-shopping-list::before {
+  height: 8px;
+  background:
+    repeating-linear-gradient(90deg, color-mix(in oklab, var(--card-accent) 55%, transparent) 0 8px, transparent 8px 16px),
+    repeating-linear-gradient(0deg, color-mix(in oklab, var(--card-accent) 40%, transparent) 0 4px, transparent 4px 8px),
+    color-mix(in oklab, var(--card-accent) 18%, var(--paper));
+  opacity: 1;
+}
+
+.aisle-emoji {
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--card-accent) 14%, var(--bg-raised));
+  font-size: 15px;
+  line-height: 1;
+}
+
+.section-card.is-shopping-list > .card-header .aisle-emoji {
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+}
+
+/* ---------- Pasillos ---------- */
+
+.workspace-app .section-card.is-nested.is-shopping-aisle {
+  border: 1px dashed color-mix(in oklab, var(--card-accent) 35%, var(--border-default));
+  background: color-mix(in oklab, var(--paper) 70%, var(--bg-raised));
+}
+
+.section-card.is-shopping-aisle .card-title {
+  font-weight: var(--weight-semibold);
+}
+
+/* ---------- Resumen y acciones ---------- */
+
+.shop-summary {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-1);
+  padding: var(--space-2) var(--space-2_5, 10px);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--bg-raised) 75%, transparent);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+
+.shop-summary-counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 6px;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.shop-summary-counts strong {
+  color: var(--text-primary);
+  font-size: var(--text-md, 15px);
+  font-variant-numeric: tabular-nums;
+}
+
+.shop-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.shop-go,
+.shop-finish {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+
+.shop-go {
+  background: var(--accent);
+  color: var(--accent-fg, #ffffff);
+}
+
+.shop-finish {
+  background: var(--bg-inset);
+  color: var(--text-primary);
+}
+
+.shop-go:active,
+.shop-finish:active {
+  transform: scale(.97);
+}
+
+/* ---------- Productos en la tarjeta ---------- */
+
+.shop-items {
+  display: grid;
+  gap: 2px;
+}
+
+.shop-item {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px 4px;
+  border-radius: var(--radius-md);
+  transition: background-color var(--dur-fast) var(--ease-out), opacity var(--dur-base) var(--ease-out);
+}
+
+.shop-item:hover,
+.shop-item.is-selected {
+  background: color-mix(in oklab, var(--card-accent) 7%, transparent);
+}
+
+.shop-check,
+.shop-row-check {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 2px solid color-mix(in oklab, var(--card-accent, var(--accent)) 45%, var(--border-strong, var(--border-default)));
+  background: var(--bg-raised);
+  color: transparent;
+  transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-spring, 420ms) var(--ease-spring, var(--ease-out)), color var(--dur-fast) var(--ease-out);
+}
+
+.shop-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+}
+
+.shop-check:active {
+  transform: scale(.88);
+}
+
+.shop-item.is-cart .shop-check,
+.shop-row.is-cart .shop-row-check {
+  border-color: var(--cart, var(--success));
+  background: var(--cart, var(--success));
+  color: #ffffff;
+  transform: scale(1.04);
+}
+
+.shop-name {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.shop-emoji {
+  width: 20px;
+  flex: 0 0 auto;
+  font-size: 16px;
+  line-height: 1;
+  text-align: center;
+}
+
+.shop-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shop-qty {
+  flex: 0 0 auto;
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--accent-3) 15%, transparent);
+  color: color-mix(in oklab, var(--accent-3), var(--ink) 30%);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+:root[data-scheme="dark"] .shop-qty {
+  color: color-mix(in oklab, var(--accent-3), var(--white) 35%);
+}
+
+.shop-item.is-cart .shop-title {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in oklab, var(--cart, var(--success)) 70%, transparent);
+  text-decoration-thickness: 2px;
+}
+
+.shop-item.is-skip {
+  opacity: .5;
+}
+
+.shop-item.is-skip .shop-title {
+  font-style: italic;
+}
+
+.shop-skip {
+  flex: 0 0 auto;
+  min-height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.shop-skip:hover {
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+.shop-item.is-cart .shop-skip {
+  visibility: hidden;
+}
+
+/* En escritorio «Hoy no» aparece al pasar el cursor; en el celular, siempre. */
+@media (min-width: 901px) {
+  .shop-item:not(:hover):not(.is-skip) .shop-skip {
+    opacity: 0;
+  }
+}
+
+/* ---------- Modo súper ---------- */
+
+.shopping-dialog {
+  width: min(560px, calc(100vw - 16px));
+}
+
+.shopping-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-bottom: var(--space-4);
+  overflow-x: hidden;
+}
+
+.shopping-body > *,
+.shopping-progress > * {
+  min-width: 0;
+}
+
+.shopping-progress {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background:
+    repeating-linear-gradient(180deg, transparent 0 27px, color-mix(in oklab, #c9a77a 14%, transparent) 27px 28px),
+    color-mix(in oklab, #fff3dc 70%, var(--bg-raised));
+}
+
+:root[data-scheme="dark"] .shopping-progress {
+  background: color-mix(in oklab, #3a2f22 50%, var(--bg-raised));
+}
+
+.shopping-progress > div:first-child {
+  display: grid;
+  gap: 2px;
+}
+
+.shopping-progress strong {
+  color: var(--text-primary);
+  font-size: var(--text-lg);
+}
+
+.shopping-progress span {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.shopping-progress.is-done strong {
+  color: var(--success);
+}
+
+.shopping-aisle {
+  display: grid;
+  gap: 6px;
+}
+
+.shopping-aisle header {
+  position: sticky;
+  top: -1px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 0;
+  background: var(--bg-overlay, var(--bg-raised));
+}
+
+.shopping-aisle-emoji {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg-inset);
+  font-size: 18px;
+}
+
+.shopping-aisle h3 {
+  flex: 1;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--text-md, 15px);
+  font-weight: var(--weight-semibold);
+}
+
+.shopping-aisle-count {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.shopping-aisle.is-complete .shopping-aisle-count {
+  color: var(--success);
+}
+
+.shopping-aisle ul,
+.shopping-skipped ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-right: var(--space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out);
+}
+
+.shop-row-main {
+  display: flex;
+  min-width: 0;
+  min-height: 56px;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--text-md, 16px);
+  text-align: left;
+}
+
+.shop-row-check {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.shop-row-emoji {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.shop-row-name {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.shop-row.is-cart {
+  border-color: color-mix(in oklab, var(--success) 30%, transparent);
+  background: color-mix(in oklab, var(--success) 8%, var(--bg-raised));
+}
+
+.shop-row.is-cart .shop-row-name {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.shop-row.is-skip {
+  opacity: .6;
+}
+
+.shopping-skipped summary {
+  min-height: 40px;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.shopping-add {
+  display: flex;
+  gap: 6px;
+  padding: var(--space-2);
+  border: 1px dashed var(--border-default);
+  border-radius: var(--radius-lg);
+}
+
+.shopping-add input,
+.shopping-add select {
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 var(--space-2_5, 10px);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+}
+
+.shopping-add input {
+  flex: 1;
+}
+
+.shopping-add select {
+  max-width: 40%;
+}
+
+.shopping-add button {
+  display: grid;
+  width: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--accent-fg, #ffffff);
+}
+
+.shopping-add button:disabled {
+  opacity: .45;
+}
+
+.shopping-footer {
+  display: flex;
+  width: 100%;
+}
+
+.shopping-finish {
+  display: inline-flex;
+  min-height: 48px;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--success);
+  color: #ffffff;
+  font-size: var(--text-md, 15px);
+  font-weight: var(--weight-semibold);
+}
+
+.shopping-finish:disabled {
+  background: var(--bg-inset);
+  color: var(--text-disabled);
+}
+
+/* ---------- Editor de comportamiento ---------- */
+
+.behavior-shopping {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.behavior-field-label {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.behavior-tip {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.behavior-go {
+  display: inline-flex;
+  min-height: 34px;
+  justify-self: start;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--accent-fg, #ffffff);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-check,
+  .shop-row-check,
+  .shop-row {
+    transition: none;
+  }
+}

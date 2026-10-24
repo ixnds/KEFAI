@@ -56,6 +56,7 @@ const UNDOABLE = new Set([
   'task/create',
   'task/update',
   'task/toggle',
+  'task/skip',
   'task/delete',
   'task/duplicate',
   'task/reorder',
@@ -326,6 +327,30 @@ export function documentReducer(doc, action) {
     case 'behavior/resetNow': {
       const section = getSection(doc.sections, action.payload.id);
       if (!section) return doc;
+      if (normalizeBehavior(section.behavior).mode === 'shopping') {
+        // Terminar compra: todos los pasillos vuelven a «por comprar» y se guarda el viaje.
+        const ids = new Set(descendantSectionIds(doc.sections, section.id));
+        const items = doc.tasks.filter((task) => ids.has(task.sectionId) && !task.parentId);
+        const state = section.behaviorState ?? { history: [] };
+        const trip = {
+          key: new Date().toISOString().slice(0, 16),
+          done: items.filter((task) => task.status === 'done').length,
+          total: items.filter((task) => !task.skip).length,
+        };
+        const stamp = nowIso();
+        return {
+          ...doc,
+          sections: replaceById(doc.sections, section.id, (item) => ({
+            ...item,
+            behaviorState: { periodKey: null, history: [...(state.history ?? []), trip].slice(-52) },
+          })),
+          tasks: doc.tasks.map((task) => {
+            if (!ids.has(task.sectionId) || (task.status !== 'done' && !task.skip)) return task;
+            const { skip, ...rest } = task;
+            return { ...rest, status: 'not_started', completedAt: null, updatedAt: stamp };
+          }),
+        };
+      }
       const result = resetSectionNow(section, doc.tasks);
       return {
         ...doc,
@@ -385,12 +410,26 @@ export function documentReducer(doc, action) {
         tasks: doc.tasks.map((item) => {
           // Completar una tarea completa también sus subtareas.
           if (item.id !== id && !(done && subtaskIds.has(item.id))) return item;
+          const { skip, ...rest } = item;
           return touch({
-            ...item,
+            ...rest,
             status: done ? 'done' : 'not_started',
             completedAt: done ? nowIso() : null,
           });
         }),
+      };
+    }
+
+    // Lista de compras: «hoy no» / volver a necesitarlo.
+    case 'task/skip': {
+      const { id } = action.payload;
+      const task = getTask(doc.tasks, id);
+      if (!task) return doc;
+      return {
+        ...doc,
+        tasks: replaceById(doc.tasks, id, ({ skip, ...item }) => (skip
+          ? item
+          : { ...item, skip: true, status: 'not_started', completedAt: null })),
       };
     }
 

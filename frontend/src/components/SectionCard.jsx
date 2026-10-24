@@ -23,6 +23,50 @@ import {
   sequenceState,
   thisPeriodLabel,
 } from '../lib/behavior';
+import { aisleEmoji, itemEmoji, itemState, parseQuantity, sortForShopping } from '../lib/shopping';
+
+/** Producto de una lista de compras: casilla grande, emoji, cantidad y «hoy no». */
+function ShoppingItem({ task, selected, onToggle, onSkip, onOpen, onDelete }) {
+  const state = itemState(task);
+  const { name, quantity } = parseQuantity(task.title);
+  return (
+    <li className={`shop-item is-${state} ${selected ? 'is-selected' : ''}`}>
+      <button
+        type="button"
+        className="shop-check"
+        onClick={onToggle}
+        aria-pressed={state === 'cart'}
+        aria-label={state === 'cart' ? `Sacar ${name} del carro` : `Echar ${name} al carro`}
+      >
+        <Icon name="check" size={13} strokeWidth={2.8} />
+      </button>
+      <button type="button" className="shop-name" onClick={onOpen} title={task.title}>
+        <span className="shop-emoji" aria-hidden="true">{itemEmoji(name, '·')}</span>
+        <span className="shop-title">{name}</span>
+        {quantity ? <span className="shop-qty">{quantity}</span> : null}
+      </button>
+      <button
+        type="button"
+        className="shop-skip"
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={onSkip}
+        aria-pressed={state === 'skip'}
+        title={state === 'skip' ? 'Volver a necesitarlo' : 'Esta vez no hace falta'}
+      >
+        {state === 'skip' ? 'Lo necesito' : 'Hoy no'}
+      </button>
+      <IconButton
+        icon="trash"
+        size={13}
+        tone="danger"
+        label={`Quitar ${name} de la lista`}
+        className="task-delete-button"
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={onDelete}
+      />
+    </li>
+  );
+}
 
 function TaskLine({ task, subtaskCount, selected, locked = false, current = false, onToggle, onOpen, onDelete }) {
   const priority = PRIORITY_MAP[task.priority];
@@ -108,11 +152,17 @@ function SectionCard({
   onDuplicate,
   onResetSection,
   onEditBehavior,
+  shopping = null,
+  onSkipTask,
+  onOpenShopping,
 }) {
   const [draft, setDraft] = useState('');
   const accent = accentProp || section.color || 'var(--accent)';
   const behavior = normalizeBehavior(section.behavior);
-  const resettable = isResettable(behavior);
+  // Lista de compras: «list:porComprar:enCarro:hoyNo» en la raíz, «aisle» en sus pasillos.
+  const shoppingList = shopping?.startsWith('list') ? shopping.split(':').slice(1).map(Number) : null;
+  const isShopping = Boolean(shopping);
+  const resettable = isResettable(behavior) && !shoppingList;
   const summary = useMemo(
     () => (resettable ? behaviorSummary(section, tasks, new Date()) : null),
     [resettable, section, tasks],
@@ -132,7 +182,7 @@ function SectionCard({
 
   return (
     <article
-      className={`section-card ${nested ? 'is-nested' : 'is-root'} ${selected ? 'is-selected' : ''} ${dimmed ? 'is-dimmed' : ''}`}
+      className={`section-card ${nested ? 'is-nested' : 'is-root'} ${selected ? 'is-selected' : ''} ${dimmed ? 'is-dimmed' : ''} ${isShopping ? `is-shopping is-shopping-${shoppingList ? 'list' : 'aisle'}` : ''}`}
       style={{
         ...(nested || board ? {} : { left: section.x, top: section.y, width: section.width }),
         '--card-accent': accent,
@@ -160,6 +210,9 @@ function SectionCard({
           </span>
         )}
 
+        {isShopping ? (
+          <span className="aisle-emoji" aria-hidden="true">{shoppingList ? '🛒' : aisleEmoji(section.title)}</span>
+        ) : null}
         <LiveInput
           className="card-title"
           value={section.title}
@@ -221,6 +274,38 @@ function SectionCard({
         <>
           <ProgressBar value={stats.progress} tone={accent} />
 
+          {shoppingList ? (
+            <div className="shop-summary">
+              <div className="shop-summary-counts">
+                <strong>{shoppingList[0]}</strong> por comprar
+                <span aria-hidden="true">·</span>
+                <strong>{shoppingList[1]}</strong> en el carro
+                {shoppingList[2] ? <><span aria-hidden="true">·</span><span>{shoppingList[2]} hoy no</span></> : null}
+              </div>
+              <div className="shop-summary-actions">
+                <button
+                  type="button"
+                  className="shop-go"
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onClick={() => onOpenShopping?.(section.id)}
+                >
+                  <Icon name="cart" size={14} /> Ir al súper
+                </button>
+                {shoppingList[1] || shoppingList[2] ? (
+                  <button
+                    type="button"
+                    className="shop-finish"
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={() => onResetSection?.(section.id)}
+                    title="Todo vuelve a «por comprar» para la próxima vez"
+                  >
+                    <Icon name="restore" size={13} /> Terminar compra
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
           {resettable ? (
             <div className="card-behavior" data-mode={behavior.mode}>
               <button
@@ -260,7 +345,21 @@ function SectionCard({
             </div>
           ) : null}
 
-          {tasks.length ? (
+          {tasks.length && isShopping ? (
+            <ul className="card-tasks shop-items">
+              {sortForShopping(tasks).map((task) => (
+                <ShoppingItem
+                  key={task.id}
+                  task={task}
+                  selected={selectedTaskId === task.id}
+                  onToggle={() => onToggleTask(task.id)}
+                  onSkip={() => onSkipTask?.(task.id)}
+                  onOpen={() => onSelectTask(task.id, section.id)}
+                  onDelete={() => onDeleteTask(task.id)}
+                />
+              ))}
+            </ul>
+          ) : tasks.length ? (
             <ul className="card-tasks">
               {tasks.map((task) => (
                 <TaskLine
@@ -276,9 +375,11 @@ function SectionCard({
                 />
               ))}
             </ul>
-          ) : (
+          ) : shoppingList && stats.children ? null : (
             <p className="card-empty">
-              {hiddenCount ? 'Ninguna tarea coincide con el filtro.' : 'Sin tareas todavía.'}
+              {hiddenCount
+                ? 'Ninguna tarea coincide con el filtro.'
+                : isShopping ? 'Sin productos todavía.' : 'Sin tareas todavía.'}
             </p>
           )}
 
@@ -291,7 +392,7 @@ function SectionCard({
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={(event) => event.stopPropagation()}
               data-compose-for={section.id}
-              placeholder="Añadir tarea y pulsar Enter"
+              placeholder={isShopping ? 'Añadir producto · ej.: 2 kg tomates' : 'Añadir tarea y pulsar Enter'}
               aria-label={`Añadir una tarea a ${section.title}`}
             />
             <button
@@ -307,7 +408,7 @@ function SectionCard({
           <footer className="card-footer">
             <button type="button" className="card-footer-action" onClick={() => onAddChild(section.id)}>
               <Icon name="layers" size={13} />
-              Añadir subcategoría
+              {isShopping ? 'Añadir pasillo' : 'Añadir subcategoría'}
             </button>
             {stats.children ? (
               <span className="card-children-count">{stats.children} {stats.children === 1 ? 'subcategoría' : 'subcategorías'}</span>
