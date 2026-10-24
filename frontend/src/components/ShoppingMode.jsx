@@ -58,7 +58,7 @@ function ShoppingMode({ open, list, sections, tasks, onClose, onToggle, onSkip, 
     const groups = result.map(({ section }) => ({
       id: section.id,
       title: section.title,
-      emoji: aisleEmoji(section.title),
+      emoji: section.icon || aisleEmoji(section.title),
       items: byAisle(section.id),
     }));
     const loose = byAisle(list.id);

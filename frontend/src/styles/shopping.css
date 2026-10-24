@@ -1,24 +1,26 @@
 /*
- * Lista de compras «estilo boleta»: un ticket de papel blanco, compacto y
+ * Lista de compras «estilo boleta»: un ticket de papel teñido con el color de
+ * la categoría (cambiar el color cambia toda la boleta), compacto y
  * ordenado. Letra monoespaciada, una línea por producto con puntos guía hasta
  * la cantidad (como los precios de un ticket), pasillos como encabezados de
  * sección y el borde inferior en zigzag de papel arrancado.
  */
 
 .section-card.is-shopping {
-  --receipt: #fffefb;
-  --receipt-ink: #2b2a27;
-  --receipt-muted: #8a857c;
-  --receipt-rule: #cfc9bd;
+  /* Todo se deriva del color de la categoría: papel, tinta, líneas y botones. */
+  --receipt: color-mix(in oklab, var(--card-accent) 16%, #fffefb);
+  --receipt-ink: color-mix(in oklab, var(--card-accent) 42%, #22201d);
+  --receipt-muted: color-mix(in oklab, var(--card-accent) 38%, #8a857c);
+  --receipt-rule: color-mix(in oklab, var(--card-accent) 42%, #ddd6ca);
   --cart: var(--success);
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
 }
 
 :root[data-scheme="dark"] .section-card.is-shopping {
-  --receipt: #262420;
-  --receipt-ink: #ece7dd;
-  --receipt-muted: #a49d90;
-  --receipt-rule: #4a463f;
+  --receipt: color-mix(in oklab, var(--card-accent) 24%, #22201d);
+  --receipt-ink: color-mix(in oklab, var(--card-accent) 22%, #f0ebe1);
+  --receipt-muted: color-mix(in oklab, var(--card-accent) 30%, #a49d90);
+  --receipt-rule: color-mix(in oklab, var(--card-accent) 45%, #4a463f);
 }
 
 /* ---------- La boleta (lista principal) ---------- */
@@ -153,8 +155,8 @@
 
 .shop-go {
   border: 0;
-  background: var(--receipt-ink);
-  color: var(--receipt);
+  background: color-mix(in oklab, var(--card-accent) 85%, #1b1a17);
+  color: #ffffff;
 }
 
 .shop-finish {

@@ -29,6 +29,7 @@ import { computeTidyLayout } from './tree';
 import { currentMonthId, isMonthId } from './months';
 import { clamp, createId, nowIso } from './utils';
 import { normalizeBehavior, normalizeBehaviorState } from './behavior';
+import { normalizeIcon } from './icons';
 
 const LEGACY_STORAGE_KEY = 'infinite-canvas-workspace-v1';
 const LAST_ACCOUNT_KEY = `${STORAGE_KEY}:last-account`;
@@ -65,6 +66,8 @@ const normalizeSection = (raw, index) => {
     y: asNumber(raw.y),
     width: clamp(asNumber(raw.width, 300), 240, 520),
     collapsed: asBool(raw.collapsed),
+    // Icono (emoji) junto al nombre.
+    ...(normalizeIcon(raw.icon) ? { icon: normalizeIcon(raw.icon) } : {}),
     // Subcategoría con color propio (si no, usa un tono de su familia).
     ...(raw.ownColor === true ? { ownColor: true } : {}),
     // Comportamiento (lista, hábito, compromiso semanal…) y su historial de periodos.

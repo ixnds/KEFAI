@@ -56,7 +56,11 @@ function SectionNode({
         </button>
 
         <button type="button" className="tree-label" onClick={() => onSelect(section.id)}>
-          <span className="tree-dot" style={{ background: accents.get(section.id) }} />
+          {section.icon ? (
+            <span className="tree-icon" aria-hidden="true">{section.icon}</span>
+          ) : (
+            <span className="tree-dot" style={{ background: accents.get(section.id) }} />
+          )}
           <span className="tree-title">{section.title}</span>
           {section.behavior && section.behavior.mode !== 'list' ? (
             <span className="tree-behavior" title={BEHAVIOR_MAP[normalizeBehavior(section.behavior).mode].label}>

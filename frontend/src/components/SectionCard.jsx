@@ -211,8 +211,10 @@ function SectionCard({
           </span>
         )}
 
-        {isShopping ? (
-          <span className="aisle-emoji" aria-hidden="true">{shoppingList ? '🛒' : aisleEmoji(section.title)}</span>
+        {section.icon || isShopping ? (
+          <span className={isShopping ? 'aisle-emoji' : 'card-icon'} aria-hidden="true">
+            {section.icon || (shoppingList ? '🛒' : aisleEmoji(section.title))}
+          </span>
         ) : null}
         <LiveInput
           className="card-title"

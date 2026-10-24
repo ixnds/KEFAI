@@ -13,6 +13,7 @@ import PomodoroPill, { PomodoroClock } from './components/pomodoro/PomodoroPill'
 import FocusCard from './components/pomodoro/FocusCard';
 import BehaviorEditor from './components/BehaviorEditor';
 import ShoppingMode from './components/ShoppingMode';
+import IconPicker from './components/IconPicker';
 import { applyRollovers, periodNoun } from './lib/behavior';
 import { buildAccentMap } from './lib/palette';
 import { formatMinutes, recordFocusSession } from './lib/pomodoro';
@@ -348,6 +349,13 @@ function Inspector({
             />
           </label>
           <div className="inspector-field">
+            <span>Icono</span>
+            <IconPicker
+              value={section.icon ?? ''}
+              onChange={(icon) => dispatch({ type: 'section/update', payload: { id: section.id, patch: { icon } } })}
+            />
+          </div>
+          <div className="inspector-field">
             <span>{section.parentId ? 'Color de subcategoría' : 'Color de categoría'}</span>
             {rootOfSection ? (
               // Por defecto un tono de la familia; también se le puede dar un color propio.
@@ -452,7 +460,11 @@ function Inspector({
             <div className="inspector-link-list">
               {children.map((child) => (
                 <button key={child.id} type="button" onClick={() => onSelectSection(child.id)}>
-                  <span className="tree-dot" style={{ background: accents.get(child.id) }} />
+                  {child.icon ? (
+                    <span className="tree-icon" aria-hidden="true">{child.icon}</span>
+                  ) : (
+                    <span className="tree-dot" style={{ background: accents.get(child.id) }} />
+                  )}
                   <span>{child.title}</span>
                   <Icon name="chevronRight" size={13} />
                 </button>
