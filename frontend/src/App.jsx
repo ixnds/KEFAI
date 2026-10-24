@@ -14,6 +14,7 @@ import FocusCard from './components/pomodoro/FocusCard';
 import BehaviorEditor from './components/BehaviorEditor';
 import ShoppingMode from './components/ShoppingMode';
 import IconPicker from './components/IconPicker';
+import CategoryIcon from './components/CategoryIcon';
 import { applyRollovers, periodNoun } from './lib/behavior';
 import { buildAccentMap } from './lib/palette';
 import { formatMinutes, recordFocusSession } from './lib/pomodoro';
@@ -351,7 +352,8 @@ function Inspector({
           <div className="inspector-field">
             <span>Icono</span>
             <IconPicker
-              value={section.icon ?? ''}
+              value={section.icon || ''}
+              color={accents.get(section.id)}
               onChange={(icon) => dispatch({ type: 'section/update', payload: { id: section.id, patch: { icon } } })}
             />
           </div>
@@ -461,7 +463,7 @@ function Inspector({
               {children.map((child) => (
                 <button key={child.id} type="button" onClick={() => onSelectSection(child.id)}>
                   {child.icon ? (
-                    <span className="tree-icon" aria-hidden="true">{child.icon}</span>
+                    <CategoryIcon icon={child.icon} size={18} color={accents.get(child.id)} className="tree-icon" />
                   ) : (
                     <span className="tree-dot" style={{ background: accents.get(child.id) }} />
                   )}

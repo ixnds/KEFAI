@@ -9,6 +9,24 @@
  * «Terminar compra» devuelve todo a pendiente (ver workspaceReducer).
  */
 
+// Iconos sueltos (un archivo por icono): no arrastran la biblioteca completa al inicio.
+import Baby from 'lucide/dist/esm/icons/baby.mjs';
+import Bath from 'lucide/dist/esm/icons/bath.mjs';
+import Beef from 'lucide/dist/esm/icons/beef.mjs';
+import Carrot from 'lucide/dist/esm/icons/carrot.mjs';
+import Coffee from 'lucide/dist/esm/icons/coffee.mjs';
+import Cookie from 'lucide/dist/esm/icons/cookie.mjs';
+import Croissant from 'lucide/dist/esm/icons/croissant.mjs';
+import CupSoda from 'lucide/dist/esm/icons/cup-soda.mjs';
+import Milk from 'lucide/dist/esm/icons/milk.mjs';
+import Package from 'lucide/dist/esm/icons/package.mjs';
+import PawPrint from 'lucide/dist/esm/icons/paw-print.mjs';
+import ShoppingCart from 'lucide/dist/esm/icons/shopping-cart.mjs';
+import Snowflake from 'lucide/dist/esm/icons/snowflake.mjs';
+import SprayCan from 'lucide/dist/esm/icons/spray-can.mjs';
+import UtensilsCrossed from 'lucide/dist/esm/icons/utensils-crossed.mjs';
+import Wine from 'lucide/dist/esm/icons/wine.mjs';
+
 const strip = (text) => (text ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 /** Pasillos: palabras clave → emoji. El primero que coincide gana. */
@@ -30,6 +48,22 @@ const AISLES = [
   [/mascota|perro|gato/, '🐾'],
   [/comida|alimento|cocina/, '🍽️'],
 ];
+
+// Icono de línea por pasillo (mismo orden de coincidencia que los emojis).
+const AISLE_ICONS = {
+  '🥦': ['Carrot', Carrot], '🥛': ['Milk', Milk], '🥩': ['Beef', Beef], '🥖': ['Croissant', Croissant],
+  '🧊': ['Snowflake', Snowflake], '🥤': ['CupSoda', CupSoda], '🍷': ['Wine', Wine], '🍪': ['Cookie', Cookie],
+  '☕': ['Coffee', Coffee], '🥫': ['Package', Package], '🧽': ['SprayCan', SprayCan], '🪥': ['Bath', Bath],
+  '🧼': ['SprayCan', SprayCan], '🍼': ['Baby', Baby], '🐾': ['PawPrint', PawPrint], '🍽️': ['UtensilsCrossed', UtensilsCrossed],
+};
+
+/** Icono automático del pasillo ({ name, node }) cuando el usuario no eligió uno. */
+export const aisleIcon = (title) => {
+  const [name, node] = AISLE_ICONS[aisleEmoji(title)] ?? ['ShoppingCart', ShoppingCart];
+  return { name, node };
+};
+
+export const LIST_ICON = { name: 'ShoppingCart', node: ShoppingCart };
 
 export const aisleEmoji = (title) => {
   const text = strip(title);

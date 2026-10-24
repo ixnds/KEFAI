@@ -23,7 +23,8 @@ import {
   sequenceState,
   thisPeriodLabel,
 } from '../lib/behavior';
-import { aisleEmoji, itemEmoji, itemState, parseQuantity, sortForShopping } from '../lib/shopping';
+import { LIST_ICON, aisleIcon, itemEmoji, itemState, parseQuantity, sortForShopping } from '../lib/shopping';
+import CategoryIcon from './CategoryIcon';
 
 /** Producto de una lista de compras: casilla grande, emoji, cantidad y «hoy no». */
 function ShoppingItem({ task, selected, onToggle, onSkip, onOpen, onDelete }) {
@@ -212,9 +213,11 @@ function SectionCard({
         )}
 
         {section.icon || isShopping ? (
-          <span className={isShopping ? 'aisle-emoji' : 'card-icon'} aria-hidden="true">
-            {section.icon || (shoppingList ? '🛒' : aisleEmoji(section.title))}
-          </span>
+          <CategoryIcon
+            icon={section.icon || (shoppingList ? LIST_ICON : aisleIcon(section.title))}
+            size={nested ? 20 : 24}
+            className="card-icon"
+          />
         ) : null}
         <LiveInput
           className="card-title"

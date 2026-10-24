@@ -9,7 +9,9 @@ import { useMemo, useState } from 'react';
 
 import Icon from './Icon';
 import { Dialog, ProgressBar, Switch } from './ui';
-import { aisleEmoji, itemEmoji, itemState, parseQuantity, shoppingStats, sortForShopping } from '../lib/shopping';
+import { LIST_ICON, aisleIcon, itemEmoji, itemState, parseQuantity, shoppingStats, sortForShopping } from '../lib/shopping';
+import { buildAccentMap } from '../lib/palette';
+import CategoryIcon from './CategoryIcon';
 import { childSections } from '../lib/tree';
 
 function ShoppingRow({ task, onToggle, onSkip }) {
@@ -58,14 +60,15 @@ function ShoppingMode({ open, list, sections, tasks, onClose, onToggle, onSkip, 
     const groups = result.map(({ section }) => ({
       id: section.id,
       title: section.title,
-      emoji: section.icon || aisleEmoji(section.title),
+      icon: section.icon || aisleIcon(section.title),
       items: byAisle(section.id),
     }));
     const loose = byAisle(list.id);
-    return [...(loose.length ? [{ id: list.id, title: 'Otros', emoji: '🛒', items: loose }] : []), ...groups];
+    return [...(loose.length ? [{ id: list.id, title: 'Otros', icon: list.icon || LIST_ICON, items: loose }] : []), ...groups];
   }, [list, sections, tasks]);
 
   const all = useMemo(() => aisles.flatMap((aisle) => aisle.items), [aisles]);
+  const accents = useMemo(() => buildAccentMap(sections), [sections]);
   const stats = shoppingStats(all);
   const skipped = all.filter((task) => itemState(task) === 'skip');
   const done = stats.toBuy > 0 && stats.needed === 0;
@@ -121,7 +124,7 @@ function ShoppingMode({ open, list, sections, tasks, onClose, onToggle, onSkip, 
         return (
           <section key={aisle.id} className={`shopping-aisle ${left ? '' : 'is-complete'}`}>
             <header>
-              <span className="shopping-aisle-emoji" aria-hidden="true">{aisle.emoji}</span>
+              <CategoryIcon icon={aisle.icon} size={34} color={accents.get(aisle.id)} className="shopping-aisle-icon" />
               <h3>{aisle.title}</h3>
               <span className="shopping-aisle-count">{left ? `${left} por comprar` : '✓ Listo'}</span>
             </header>
@@ -157,7 +160,7 @@ function ShoppingMode({ open, list, sections, tasks, onClose, onToggle, onSkip, 
         {aisles.length > 1 ? (
           <select value={targetAisle} onChange={(event) => setAisleId(event.target.value)} aria-label="Pasillo">
             {aisles.map((aisle) => (
-              <option key={aisle.id} value={aisle.id}>{aisle.emoji} {aisle.title}</option>
+              <option key={aisle.id} value={aisle.id}>{aisle.title}</option>
             ))}
           </select>
         ) : null}

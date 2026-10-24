@@ -11,6 +11,7 @@ import { useMemo } from 'react';
 import Icon from './Icon';
 import { Button, Chip, IconButton, Menu, ProgressBar, SearchInput, Switch } from './ui';
 import { ARRANGE_MODES } from '../lib/layout';
+import CategoryIcon from './CategoryIcon';
 import { PRIORITIES, STATUSES } from '../lib/constants';
 import { COPY } from '../lib/copy';
 import { buildAccentMap } from '../lib/palette';
@@ -57,7 +58,7 @@ function SectionNode({
 
         <button type="button" className="tree-label" onClick={() => onSelect(section.id)}>
           {section.icon ? (
-            <span className="tree-icon" aria-hidden="true">{section.icon}</span>
+            <CategoryIcon icon={section.icon} size={18} color={accents.get(section.id)} className="tree-icon" />
           ) : (
             <span className="tree-dot" style={{ background: accents.get(section.id) }} />
           )}
