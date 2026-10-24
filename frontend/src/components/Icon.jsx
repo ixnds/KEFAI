@@ -82,6 +82,8 @@ const PATHS = {
   dot: 'M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
   minimap: 'M3 5h18v14H3zM13 12h6v5h-6z',
   move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',
+  lock: 'M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  repeat: 'M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4',
   cornerDownRight: 'M4 4v7a4 4 0 0 0 4 4h12M15 10l5 5-5 5',
 };
 

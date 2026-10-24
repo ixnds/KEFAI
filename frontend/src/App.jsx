@@ -10,6 +10,8 @@ import QuickAddShortcut from './components/settings/QuickAddShortcut';
 import PomodoroPanel from './components/pomodoro/PomodoroPanel';
 import PomodoroPill, { PomodoroClock } from './components/pomodoro/PomodoroPill';
 import FocusCard from './components/pomodoro/FocusCard';
+import BehaviorEditor from './components/BehaviorEditor';
+import { applyRollovers, periodNoun } from './lib/behavior';
 import { buildAccentMap } from './lib/palette';
 import { formatMinutes, recordFocusSession } from './lib/pomodoro';
 import { usePomodoro } from './state/usePomodoro';
@@ -342,6 +344,12 @@ function Inspector({
               aria-label="Nombre de la categoría"
             />
           </label>
+          <BehaviorEditor
+            section={section}
+            tasks={ownTasks}
+            onChange={(behavior) => dispatch({ type: 'section/behavior', payload: { id: section.id, behavior } })}
+            onResetNow={() => dispatch({ type: 'behavior/resetNow', payload: { id: section.id } })}
+          />
           {rootOfSection ? (
             <div className="inspector-field inspector-tone">
               <span>Color</span>
@@ -709,6 +717,51 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
       dispatch({ type: 'view/patch', payload: { sidebarOpen: false, inspectorOpen: true } });
     }
   }, [compactViewport, dispatch]);
+
+  // Abre el inspector de la categoría y lleva la vista a su comportamiento.
+  const editBehavior = useCallback((sectionId) => {
+    dispatch({ type: 'view/select', payload: { sectionId, taskId: null, open: true } });
+    if (compactViewport) {
+      dispatch({ type: 'view/patch', payload: { sidebarOpen: false, inspectorOpen: true } });
+    }
+    window.setTimeout(() => {
+      const editor = document.getElementById(`behavior-${sectionId}`);
+      editor?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      editor?.classList.add('is-spotlit');
+      window.setTimeout(() => editor?.classList.remove('is-spotlit'), 1400);
+    }, 80);
+  }, [compactViewport, dispatch]);
+
+  // Categorías con comportamiento periódico: al llegar su hora de reinicio se
+  // cierran los periodos vencidos y se desmarcan las tareas. Se revisa al abrir,
+  // cada minuto y al volver a la app.
+  const rolloverDocRef = useRef(doc);
+  rolloverDocRef.current = doc;
+  useEffect(() => {
+    const check = () => {
+      const current = rolloverDocRef.current;
+      const result = applyRollovers(current.sections, current.tasks, new Date());
+      if (!result) return;
+      dispatch({ type: 'behavior/rollover', payload: { now: Date.now() } });
+      const [first] = result.summaries;
+      if (result.summaries.length === 1) {
+        const noun = periodNoun(first.mode);
+        const fresh = noun === 'semana' ? 'Nueva semana' : noun === 'día' ? 'Nuevo día' : 'Nuevo mes';
+        const pending = first.total === 1 ? 'tu tarea vuelve a estar pendiente' : `tus ${first.total} tareas vuelven a estar pendientes`;
+        setNotice(`${fresh} en «${first.title}»: ${pending}. Cerraste con ${first.done}/${first.total}.`);
+      } else if (result.summaries.length > 1) {
+        setNotice(`Se reiniciaron ${result.summaries.length} categorías recurrentes. ¡A por el nuevo periodo!`);
+      }
+    };
+    check();
+    const timer = window.setInterval(check, 60000);
+    const onVisible = () => { if (document.visibilityState === 'visible') check(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [dispatch]);
 
   const createNextMonth = () => {
     if (!doc.monthlyTemplate) {
@@ -1209,6 +1262,8 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
           onRenameSection={(id, title) => dispatch({ type: 'section/update', payload: { id, patch: { title } } })}
           onDeleteSection={(id) => dispatch({ type: 'section/delete', payload: { id } })}
           onDuplicateSection={(id) => dispatch({ type: 'section/duplicate', payload: { id } })}
+          onResetSection={(id) => dispatch({ type: 'behavior/resetNow', payload: { id } })}
+          onEditBehavior={editBehavior}
           onLoadSample={() => {
             const sample = createSampleDocument();
             // En el celular el ejemplo se abre directamente en el lienzo.

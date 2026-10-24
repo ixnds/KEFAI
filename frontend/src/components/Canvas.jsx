@@ -245,6 +245,8 @@ function Canvas(props) {
     onRename: (id, title) => latest.current.onRenameSection(id, title),
     onDeleteSection: (id) => latest.current.onDeleteSection(id),
     onDuplicate: (id) => latest.current.onDuplicateSection?.(id),
+    onResetSection: (id) => latest.current.onResetSection?.(id),
+    onEditBehavior: (id) => latest.current.onEditBehavior?.(id),
   // Los manejadores leen siempre las props más recientes: su identidad es estable.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), []);

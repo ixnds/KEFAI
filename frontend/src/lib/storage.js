@@ -28,6 +28,7 @@ import {
 import { computeTidyLayout } from './tree';
 import { currentMonthId, isMonthId } from './months';
 import { clamp, createId, nowIso } from './utils';
+import { normalizeBehavior, normalizeBehaviorState } from './behavior';
 
 const LEGACY_STORAGE_KEY = 'infinite-canvas-workspace-v1';
 const LAST_ACCOUNT_KEY = `${STORAGE_KEY}:last-account`;
@@ -64,6 +65,11 @@ const normalizeSection = (raw, index) => {
     y: asNumber(raw.y),
     width: clamp(asNumber(raw.width, 300), 240, 520),
     collapsed: asBool(raw.collapsed),
+    // Comportamiento (lista, hábito, compromiso semanal…) y su historial de periodos.
+    ...(isObject(raw.behavior) ? {
+      behavior: normalizeBehavior(raw.behavior),
+      behaviorState: normalizeBehaviorState(raw.behaviorState),
+    } : {}),
     order: asNumber(raw.order, index),
     createdAt: asString(raw.createdAt, nowIso()),
     updatedAt: asString(raw.updatedAt, nowIso()),

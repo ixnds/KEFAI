@@ -33,6 +33,12 @@ import {
   syncActiveMonth,
 } from '../lib/months';
 import { clamp, createId, nowIso } from '../lib/utils';
+import {
+  applyRollovers,
+  behaviorStateFor,
+  normalizeBehavior,
+  resetSectionNow,
+} from '../lib/behavior';
 
 const HISTORY_LIMIT = 80;
 
@@ -44,6 +50,8 @@ const UNDOABLE = new Set([
   'section/duplicate',
   'section/reorder',
   'section/reparent',
+  'section/behavior',
+  'behavior/resetNow',
   'sections/layout',
   'task/create',
   'task/update',
@@ -288,6 +296,41 @@ export function documentReducer(doc, action) {
           order: nextOrder(childSections(doc.sections, next)),
         })),
         view: next ? { ...doc.view, expanded: { ...doc.view.expanded, [next]: true } } : doc.view,
+      };
+    }
+
+    /* --- Comportamiento ------------------------------------------------ */
+
+    case 'section/behavior': {
+      const { id, behavior } = action.payload;
+      const section = getSection(doc.sections, id);
+      if (!section) return doc;
+      const previous = section.behavior ? normalizeBehavior(section.behavior) : null;
+      const next = normalizeBehavior({ ...previous, ...behavior });
+      return {
+        ...doc,
+        sections: replaceById(doc.sections, id, (item) => ({
+          ...item,
+          behavior: next,
+          behaviorState: behaviorStateFor(previous, next, item.behaviorState),
+        })),
+      };
+    }
+
+    // Reinicio automático de los periodos vencidos (fuera del historial de deshacer).
+    case 'behavior/rollover': {
+      const result = applyRollovers(doc.sections, doc.tasks, new Date(action.payload?.now ?? Date.now()));
+      return result ? { ...doc, sections: result.sections, tasks: result.tasks } : doc;
+    }
+
+    case 'behavior/resetNow': {
+      const section = getSection(doc.sections, action.payload.id);
+      if (!section) return doc;
+      const result = resetSectionNow(section, doc.tasks);
+      return {
+        ...doc,
+        sections: doc.sections.map((item) => (item.id === section.id ? touch(result.section) : item)),
+        tasks: result.tasks,
       };
     }
 

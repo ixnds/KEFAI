@@ -10,6 +10,29 @@
  */
 
 import { THEME_PRESETS } from '../../frontend/src/lib/constants.js';
+import {
+  currentPeriodKey,
+  isPeriodic,
+  normalizeBehavior,
+  periodKeyOf,
+  periodStart,
+} from '../../frontend/src/lib/behavior.js';
+
+/** Comportamiento de la categoría con un historial de periodos ya cerrados (racha). */
+const behaviorFields = (entry, now) => {
+  if (!entry.behavior) return {};
+  const behavior = normalizeBehavior(entry.behavior);
+  const history = [];
+  if (isPeriodic(behavior)) {
+    let start = periodStart(behavior, now);
+    const total = entry.tasks.length;
+    for (const ratio of [...(entry.behaviorHistory ?? [])].reverse()) {
+      start = periodStart(behavior, new Date(start.getTime() - 60000));
+      history.unshift({ key: periodKeyOf(start), done: Math.round(ratio * total), total });
+    }
+  }
+  return { behavior, behaviorState: { periodKey: currentPeriodKey(behavior, now), history } };
+};
 import { DEMO_PASSWORD, PERSONAS } from './personas.mjs';
 
 const BASE = (process.argv[2] ?? 'https://kefai-task.up.railway.app').replace(/\/$/, '');
@@ -56,6 +79,7 @@ function buildMonth(persona, now, { suffix = '', shiftDays = 0, finished = false
       y,
       width: CARD_WIDTH,
       collapsed: false,
+      ...behaviorFields(entry, now),
       order,
       createdAt,
       updatedAt: createdAt,

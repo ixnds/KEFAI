@@ -236,6 +236,7 @@ export const PERSONAS = [
       },
       {
         key: 'aprendizaje', title: 'Aprendizaje', color: '#24879f', col: 1,
+        behavior: { mode: 'sequence', note: 'Ruta de aprendizaje: una lección a la vez' },
         tasks: [
           { t: 'Curso de Rust: módulo de ownership', s: 'doing', p: 'medium', d: 7, tags: ['rust'] },
           { t: 'Leer "Designing Data-Intensive Applications"', s: 'doing', p: 'low' },
@@ -244,10 +245,12 @@ export const PERSONAS = [
       },
       {
         key: 'salud', title: 'Bienestar', color: '#4b8f63', col: 2,
+        behavior: { mode: 'weekly', weekday: 0, hour: 12, minute: 0, note: 'Que se reinicien todos los domingos después de las 12' },
+        behaviorHistory: [0.67, 1, 1, 1],
         tasks: [
           { t: 'Gimnasio 3 veces por semana', s: 'doing', p: 'medium' },
           { t: 'Meditación de 10 minutos', s: 'done', p: 'low' },
-          { t: 'Control médico anual', s: 'todo', p: 'medium', d: 9 },
+          { t: 'Preparar las comidas de la semana', s: 'todo', p: 'medium' },
         ],
       },
     ],

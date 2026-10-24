@@ -14,6 +14,7 @@ import { PRIORITIES, STATUSES } from '../lib/constants';
 import { COPY } from '../lib/copy';
 import { buildAccentMap } from '../lib/palette';
 import { buildTreeIndex, childSections, workspaceStats } from '../lib/tree';
+import { BEHAVIOR_MAP, normalizeBehavior } from '../lib/behavior';
 
 function SectionNode({
   section,
@@ -56,6 +57,11 @@ function SectionNode({
         <button type="button" className="tree-label" onClick={() => onSelect(section.id)}>
           <span className="tree-dot" style={{ background: accents.get(section.id) }} />
           <span className="tree-title">{section.title}</span>
+          {section.behavior && section.behavior.mode !== 'list' ? (
+            <span className="tree-behavior" title={BEHAVIOR_MAP[normalizeBehavior(section.behavior).mode].label}>
+              <Icon name={BEHAVIOR_MAP[normalizeBehavior(section.behavior).mode].icon} size={11} />
+            </span>
+          ) : null}
           {stats.total ? (
             <span className="tree-count" title={`${stats.done} de ${stats.total} completadas`}>
               {stats.done}/{stats.total}

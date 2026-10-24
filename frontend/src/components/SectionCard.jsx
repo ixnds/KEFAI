@@ -6,32 +6,48 @@
  * subtareas) se edita en el inspector para no duplicar controles.
  */
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import Icon from './Icon';
 import { IconButton, LiveInput, ProgressBar, Menu } from './ui';
 import { PRIORITY_MAP, STATUS_MAP } from '../lib/constants';
 import { daysUntil, formatDueDate } from '../lib/utils';
+import {
+  BEHAVIOR_MAP,
+  behaviorBadge,
+  behaviorSummary,
+  isPeriodic,
+  isResettable,
+  normalizeBehavior,
+  periodNoun,
+  sequenceState,
+  thisPeriodLabel,
+} from '../lib/behavior';
 
-function TaskLine({ task, subtaskCount, selected, onToggle, onOpen, onDelete }) {
+function TaskLine({ task, subtaskCount, selected, locked = false, current = false, onToggle, onOpen, onDelete }) {
   const priority = PRIORITY_MAP[task.priority];
   const overdue = task.status !== 'done' && daysUntil(task.due) !== null && daysUntil(task.due) < 0;
 
   return (
-    <li className={`card-task ${task.status === 'done' ? 'is-done' : ''} ${selected ? 'is-selected' : ''}`}>
+    <li className={`card-task ${task.status === 'done' ? 'is-done' : ''} ${selected ? 'is-selected' : ''} ${locked ? 'is-locked' : ''} ${current ? 'is-current' : ''}`}>
       <button
         type="button"
         className="task-check"
         onClick={onToggle}
+        disabled={locked}
         aria-pressed={task.status === 'done'}
-        aria-label={task.status === 'done' ? `Reabrir ${task.title}` : `Completar ${task.title}`}
+        aria-label={locked
+          ? `${task.title}: se desbloquea al completar la anterior`
+          : task.status === 'done' ? `Reabrir ${task.title}` : `Completar ${task.title}`}
+        title={locked ? 'Se desbloquea al completar la anterior' : undefined}
       >
-        <Icon name="check" size={12} strokeWidth={2.6} />
+        <Icon name={locked ? 'lock' : 'check'} size={locked ? 11 : 12} strokeWidth={locked ? 2 : 2.6} />
       </button>
 
       <button type="button" className="task-open" onClick={onOpen} title={task.title}>
         <span className="task-open-title">{task.title}</span>
         <span className="task-open-meta">
+          {current ? <span className="meta-next">Siguiente</span> : null}
           {task.urgent ? <Icon name="bolt" size={11} className="meta-urgent" /> : null}
           <span className="meta-priority" style={{ background: priority?.color }} title={`Prioridad ${priority?.label}`} />
           {task.status !== 'not_started' && task.status !== 'done' ? (
@@ -90,9 +106,21 @@ function SectionCard({
   onRename,
   onDeleteSection,
   onDuplicate,
+  onResetSection,
+  onEditBehavior,
 }) {
   const [draft, setDraft] = useState('');
   const accent = accentProp || section.color || 'var(--accent)';
+  const behavior = normalizeBehavior(section.behavior);
+  const resettable = isResettable(behavior);
+  const summary = useMemo(
+    () => (resettable ? behaviorSummary(section, tasks, new Date()) : null),
+    [resettable, section, tasks],
+  );
+  const sequence = useMemo(
+    () => (behavior.mode === 'sequence' ? sequenceState(tasks.filter((task) => !task.parentId)) : null),
+    [behavior.mode, tasks],
+  );
 
   const submit = (event) => {
     event.preventDefault();
@@ -175,6 +203,13 @@ function SectionCard({
               },
             },
             { id: 'child', label: 'Añadir subcategoría', icon: 'layers', onSelect: () => onAddChild(section.id) },
+            ...(onEditBehavior ? [{ id: 'behavior', label: 'Comportamiento…', icon: 'repeat', onSelect: () => onEditBehavior(section.id) }] : []),
+            ...(resettable && onResetSection ? [{
+              id: 'reset',
+              label: behavior.mode === 'checklist' ? 'Nueva ronda' : behavior.mode === 'sequence' ? 'Reiniciar la ruta' : 'Reiniciar ahora',
+              icon: 'restore',
+              onSelect: () => onResetSection(section.id),
+            }] : []),
             ...(onDuplicate ? [{ id: 'duplicate', label: 'Duplicar', icon: 'copy', onSelect: () => onDuplicate(section.id) }] : []),
             { type: 'separator', id: 'sep' },
             { id: 'delete', label: 'Eliminar', icon: 'trash', danger: true, onSelect: () => onDeleteSection(section.id) },
@@ -186,6 +221,45 @@ function SectionCard({
         <>
           <ProgressBar value={stats.progress} tone={accent} />
 
+          {resettable ? (
+            <div className="card-behavior" data-mode={behavior.mode}>
+              <button
+                type="button"
+                className="card-behavior-badge"
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={() => onEditBehavior?.(section.id)}
+                title={`${BEHAVIOR_MAP[behavior.mode].label}: cambiar el comportamiento`}
+              >
+                <Icon name={BEHAVIOR_MAP[behavior.mode].icon} size={12} />
+                {behaviorBadge(behavior)}
+              </button>
+              {behavior.mode === 'sequence' ? (
+                <span className="card-behavior-meta">
+                  {sequence.currentId ? `Paso ${sequence.step} de ${tasks.filter((task) => !task.parentId).length}` : '¡Ruta completada!'}
+                </span>
+              ) : (
+                <span className={`card-behavior-meta ${summary.met ? 'is-met' : ''}`}>
+                  {summary.done}/{summary.goal || summary.total} {thisPeriodLabel(behavior.mode)}
+                  {summary.streak ? <span className="card-behavior-streak"> · 🔥 {summary.streak}</span> : null}
+                </span>
+              )}
+              {isPeriodic(behavior) && summary.nextReset ? (
+                <span className="card-behavior-next" title={`Próximo reinicio: ${summary.nextResetLabel}`}>
+                  <Icon name="clock" size={11} /> {summary.nextResetRelative}
+                </span>
+              ) : behavior.mode === 'checklist' && summary.done ? (
+                <button
+                  type="button"
+                  className="card-behavior-reset"
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onClick={() => onResetSection?.(section.id)}
+                >
+                  <Icon name="restore" size={11} /> Nueva ronda
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
           {tasks.length ? (
             <ul className="card-tasks">
               {tasks.map((task) => (
@@ -194,6 +268,8 @@ function SectionCard({
                   task={task}
                   subtaskCount={subtaskCounts?.[task.id] ?? 0}
                   selected={selectedTaskId === task.id}
+                  locked={sequence?.locked.has(task.id) ?? false}
+                  current={sequence?.currentId === task.id}
                   onToggle={() => onToggleTask(task.id)}
                   onOpen={() => onSelectTask(task.id, section.id)}
                   onDelete={() => onDeleteTask(task.id)}
