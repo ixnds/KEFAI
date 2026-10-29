@@ -19,7 +19,7 @@ export const PERSONAS = [
     email: 'valentina@demo.kefai.app',
     profile: 'Valentina · Estudiante de Ingeniería',
     pitch: 'Ramos, parciales y proyecto de título en un solo lienzo, con sesiones Pomodoro para estudiar.',
-    theme: 'Índigo',
+    theme: 'KEFAI',
     workspace: 'Semestre de primavera',
     focus: { streak: 12, todaySessions: 3, taskKey: 'calculo:0', scene: 'rocket' },
     selected: 'calculo:0',

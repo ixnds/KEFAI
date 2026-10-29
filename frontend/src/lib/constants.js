@@ -37,6 +37,9 @@ export const PRIORITY_MAP = Object.fromEntries(PRIORITIES.map((priority) => [pri
  * - surface: neutro levemente teñido hacia el principal.
  */
 export const THEME_PRESETS = [
+  // Identidad de marca (predeterminado): terracota del logo, ámbar análogo y verde azulado complementario.
+  { name: 'KEFAI', primary: '#f5865f', secondary: '#d98a3d', tertiary: '#2f8f8a', surface: '#fbf7f4' },
+  { name: 'KEFAI Noche', primary: '#f5865f', secondary: '#e8a86f', tertiary: '#5cc2ba', surface: '#16110f' },
   { name: 'Índigo', primary: '#4f46e5', secondary: '#2f6db3', tertiary: '#c08a1e', surface: '#f6f7fb' },
   { name: 'Océano', primary: '#1d4ed8', secondary: '#0e7490', tertiary: '#c2410c', surface: '#f5f8fb' },
   { name: 'Bosque', primary: '#0f766e', secondary: '#4b8f63', tertiary: '#b9461f', surface: '#f5f8f6' },
@@ -54,6 +57,10 @@ export const LEGACY_THEME_MAP = {
   '#10b981|#f3fbf7': 'Bosque',
   '#a78bfa|#0f0e17': 'Noche',
 };
+
+/** Tema predeterminado antes de la identidad KEFAI: quien nunca lo cambió pasa a la marca. */
+export const PREVIOUS_DEFAULT_THEME = 'Índigo';
+export const THEME_REVISION = 2;
 
 /** Tema verde oscuro que fue el predeterminado antes del rediseño pastel. */
 export const LEGACY_DEFAULT_THEME = { primary: '#acc98f', secondary: '#82d1c4', surface: '#0a0a0a' };

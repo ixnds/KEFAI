@@ -1,0 +1,53 @@
+/*
+ * Identidad KEFAI: el logo se pinta a través de su SVG como máscara, con el
+ * terracota de marca fijo; el resto de la app sigue el tema del usuario.
+ */
+
+.brand-logo {
+  display: inline-block;
+  flex: 0 0 auto;
+  background: var(--logo-color, var(--brand-terracotta));
+  -webkit-mask: var(--logo-src) center / contain no-repeat;
+  mask: var(--logo-src) center / contain no-repeat;
+}
+
+/* ---------- Barra superior ---------- */
+
+.topbar-logo {
+  margin-right: -2px;
+}
+
+/* ---------- Acceso ---------- */
+
+.auth-brand {
+  margin-bottom: var(--space-6);
+}
+
+/* ---------- Carga: el isotipo «corre» mientras se prepara el espacio ---------- */
+
+@keyframes kefai-run {
+  0% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-4px) rotate(-4deg); }
+  100% { transform: translateY(0) rotate(0deg); }
+}
+
+.auth-loading-logo {
+  animation: kefai-run 560ms var(--ease-in-out) infinite;
+  transform-origin: 50% 90%;
+}
+
+:root[data-reduce-motion="true"] .auth-loading-logo {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-loading-logo {
+    animation: none;
+  }
+}
+
+/* ---------- Detalles de marca ---------- */
+
+::selection {
+  background: color-mix(in oklab, var(--accent) 28%, transparent);
+}

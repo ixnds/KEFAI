@@ -11,12 +11,15 @@
  */
 
 :root {
-  /* Valores por defecto (pantalla de acceso, antes de cargar el tema del usuario): Índigo */
-  --theme-primary: #4f46e5;
-  --theme-secondary: #2f6db3;
-  --theme-tertiary: #c08a1e;
-  --theme-surface: #f6f7fb;
-  --accent-fg: #ffffff;
+  /* Valores por defecto (pantalla de acceso, antes de cargar el tema del usuario): KEFAI */
+  --theme-primary: #f5865f;
+  --theme-secondary: #d98a3d;
+  --theme-tertiary: #2f8f8a;
+  --theme-surface: #fbf7f4;
+  --accent-fg: #0c0f0b;
+
+  /* Marca: el logo conserva siempre su terracota, sea cual sea el tema elegido */
+  --brand-terracotta: #f5865f;
 
   --ink: #1b2030;
   --shadow-color: #1b2030;
@@ -32,13 +35,14 @@
   --info-subtle: color-mix(in oklab, var(--info) 9%, transparent);
 
   /* Principal: un solo tono en distintas claridades */
-  --accent-text: color-mix(in oklab, var(--accent), var(--ink) 14%);
+  /* useAppearance lo calcula para cada tema (≥ 4.5:1); este es el de KEFAI */
+  --accent-text: #a75b41;
   --accent-hover: color-mix(in oklab, var(--accent), black 12%);
   --accent-subtle: color-mix(in oklab, var(--accent) 9%, transparent);
   --accent-border: color-mix(in oklab, var(--accent) 36%, transparent);
   --bg-hover: color-mix(in oklab, var(--ink) 5%, transparent);
   --bg-active: color-mix(in oklab, var(--accent) 10%, transparent);
-  --focus-ring: var(--accent);
+  --focus-ring: var(--accent-text);
   --grid-dot: color-mix(in oklab, var(--ink) 11%, transparent);
 
   /* Antiguos "pasteles": ahora tintes del principal (y del análogo, muy suave) */

@@ -119,8 +119,7 @@ body {
   animation: kefai-gradient-pan 8s ease-in-out infinite;
 }
 
-.workspace-app .workspace-name,
-.auth-brand span:last-child {
+.workspace-app .workspace-name {
   background: var(--gradient-text);
   -webkit-background-clip: text;
   background-clip: text;

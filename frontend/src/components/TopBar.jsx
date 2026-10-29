@@ -4,6 +4,7 @@
  * izquierdo (estructura) y en el lienzo (captura rápida).
  */
 
+import BrandLogo from './BrandLogo';
 import Icon from './Icon';
 import { PomodoroClock } from './pomodoro/PomodoroPill';
 import { IconButton, Kbd, LiveInput } from './ui';
@@ -94,7 +95,7 @@ function TopBar({
   return (
     <header className="topbar">
       <div className="topbar-group identity">
-        <span className="brand-dot" aria-hidden="true" />
+        <BrandLogo variant="mark" height={24} className="topbar-logo" />
         <div className="identity-text">
           <LiveInput
             className="workspace-name"

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import BrandLogo from './BrandLogo';
 import Icon from './Icon';
 import {
   apiRequest,
@@ -301,7 +302,7 @@ function AuthGate({ children }) {
     return (
       <main className="auth-shell">
         <div className="auth-card auth-card--status" role="status" aria-live="polite">
-          <span className="auth-loading" />
+          <BrandLogo variant="mark" height={30} className="auth-loading-logo" />
           <div>
             <strong>{waking ? 'El servidor está despertando…' : 'Preparando tu espacio seguro…'}</strong>
             {waking ? <p className="auth-hint">Puede tardar hasta un minuto la primera vez. Tus datos están a salvo.</p> : null}
@@ -315,7 +316,7 @@ function AuthGate({ children }) {
     return (
       <main className="auth-shell">
         <section className="auth-card">
-          <div className="auth-brand"><span className="brand-dot" /><span>KEFAI</span></div>
+          <div className="auth-brand"><BrandLogo variant="horizontal" height={44} label="KEFAI" /></div>
           <p className="panel-kicker">Tu espacio personal</p>
           <h1>Todo tu progreso,<br />en cualquiera de tus dispositivos.</h1>
           <p className="auth-intro">Entra con tu cuenta para sincronizar tus proyectos entre celular, computadora y tablet. Tus datos quedan privados en tu cuenta.</p>

@@ -11,9 +11,11 @@ import {
   LEGACY_DEFAULT_THEME,
   LEGACY_SECTION_COLORS,
   LEGACY_THEME_MAP,
+  PREVIOUS_DEFAULT_THEME,
   SCHEMA_VERSION,
   STORAGE_KEY,
   THEME_PRESETS,
+  THEME_REVISION,
   ZOOM_MAX,
   ZOOM_MIN,
 } from './constants';
@@ -221,6 +223,19 @@ export const normalizeDocument = (raw) => {
       surface: preset.surface,
     };
   }
+  // Identidad KEFAI: quien seguía con el antiguo tema predeterminado pasa una vez a la marca;
+  // cualquier otro tema elegido se respeta y después se puede volver a Índigo.
+  if (!(Number(raw.settings?.themeRevision) >= THEME_REVISION)) {
+    const previous = THEME_PRESETS.find((item) => item.name === PREVIOUS_DEFAULT_THEME);
+    if (
+      previous &&
+      settings.theme.primary.toLowerCase() === previous.primary &&
+      settings.theme.surface.toLowerCase() === previous.surface
+    ) {
+      settings.theme = { ...base.settings.theme };
+    }
+  }
+  settings.themeRevision = THEME_REVISION;
   settings.pomodoro = {
     ...base.settings.pomodoro,
     ...(isObject(settings.pomodoro) ? settings.pomodoro : {}),

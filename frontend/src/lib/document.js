@@ -12,6 +12,7 @@ import {
   POMODORO_DEFAULTS,
   SCHEMA_VERSION,
   THEME_PRESETS,
+  THEME_REVISION,
 } from './constants';
 import { createId, nowIso } from './utils';
 import { createMonthSnapshot, currentMonthId } from './months';
@@ -67,6 +68,7 @@ export const createDefaultSettings = () => ({
     tertiary: THEME_PRESETS[0].tertiary,
     surface: THEME_PRESETS[0].surface,
   },
+  themeRevision: THEME_REVISION,
   pomodoro: { ...POMODORO_DEFAULTS },
   showGrid: true,
   reduceMotion: false,
@@ -127,7 +129,7 @@ export const createSampleDocument = () => {
   const doc = createEmptyDocument();
   doc.workspace.name = 'Espacio de ejemplo';
 
-  const trabajo = createSection({ title: 'Trabajo', x: 0, y: 0, order: 0, color: '#3a78c2' });
+  const trabajo = createSection({ title: 'Trabajo', x: 0, y: 0, order: 0, color: '' });
   const personal = createSection({ title: 'Personal', x: 0, y: 320, order: 1, color: '#4b8f63' });
   const clientes = createSection({
     title: 'Clientes',

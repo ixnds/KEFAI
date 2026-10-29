@@ -60,3 +60,28 @@ export const readableOn = (hex) => {
   if (relativeLuminance(hex) > 0.4) return DARK_FG;
   return contrastRatio(hex, DARK_FG) >= contrastRatio(hex, LIGHT_FG) ? DARK_FG : LIGHT_FG;
 };
+
+const toHex = ({ r, g, b }) => `#${[r, g, b].map((value) => Math.round(value).toString(16).padStart(2, '0')).join('')}`;
+
+/** Mezcla sRGB de `a` hacia `b` (0 = a, 1 = b). */
+export const mixHex = (a, b, amount) => {
+  const from = parseHex(a);
+  const to = parseHex(b);
+  if (!from || !to) return normalizeHex(a) ?? normalizeHex(b);
+  const mix = (key) => from[key] + (to[key] - from[key]) * amount;
+  return toHex({ r: mix('r'), g: mix('g'), b: mix('b') });
+};
+
+/**
+ * El color principal usado como texto: se lleva hacia `toward` (tinta en claro,
+ * blanco en oscuro) solo lo justo para leerse ≥ 4.5:1 sobre `background`. Así un
+ * principal claro (el terracota de la marca) conserva su tono en botones y
+ * superficies, y los textos y enlaces siguen siendo legibles.
+ */
+export const readableAccent = (hex, background, toward) => {
+  for (let step = 0; step <= 50; step += 1) {
+    const candidate = mixHex(hex, toward, step / 50);
+    if (contrastRatio(candidate, background) >= 4.5) return candidate;
+  }
+  return normalizeHex(toward);
+};

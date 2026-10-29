@@ -7,10 +7,10 @@
 
 import { useLayoutEffect } from 'react';
 
-import { normalizeHex, readableOn, relativeLuminance } from '../lib/color';
+import { mixHex, normalizeHex, readableAccent, readableOn, relativeLuminance } from '../lib/color';
 
-const THEME_PROPS = ['--theme-primary', '--theme-secondary', '--theme-tertiary', '--theme-surface', '--accent-fg'];
-const DEFAULT_THEME_COLOR = '#f6f7fb';
+const THEME_PROPS = ['--theme-primary', '--theme-secondary', '--theme-tertiary', '--theme-surface', '--accent-fg', '--accent-text'];
+const DEFAULT_THEME_COLOR = '#fbf7f4';
 
 /** Fondos con luminancia baja usan el esquema oscuro de tokens.css. */
 export const schemeForSurface = (surface) => (relativeLuminance(surface) < 0.3 ? 'dark' : 'light');
@@ -38,6 +38,12 @@ export function applyTheme({ primary, secondary, tertiary, surface } = {}) {
     root.style.setProperty('--theme-surface', safeSurface);
     root.dataset.scheme = schemeForSurface(safeSurface);
     setMetaThemeColor(safeSurface);
+  }
+  // Texto en color principal legible (≥ 4.5:1) aunque el principal sea claro.
+  if (safePrimary && safeSurface) {
+    const dark = schemeForSurface(safeSurface) === 'dark';
+    const background = dark ? mixHex(safeSurface, '#ffffff', 0.09) : safeSurface;
+    root.style.setProperty('--accent-text', readableAccent(safePrimary, background, dark ? '#ffffff' : '#000000'));
   }
 }
 

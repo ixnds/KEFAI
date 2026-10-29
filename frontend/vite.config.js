@@ -3,8 +3,8 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // Color de la barra de estado y de la pantalla de arranque: el fondo del tema
-// "Índigo" predeterminado. La app lo actualiza en vivo si el usuario cambia de tema.
-const APP_BACKGROUND = '#f6f7fb';
+// "KEFAI" predeterminado. La app lo actualiza en vivo si el usuario cambia de tema.
+const APP_BACKGROUND = '#fbf7f4';
 
 export default defineConfig({
   plugins: [
@@ -12,7 +12,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false, // se registra en src/main.jsx solo en producción
-      includeAssets: ['kefai.svg', 'apple-touch-icon.png'],
+      includeAssets: ['kefai.svg', 'favicon-32x32.png', 'apple-touch-icon.png', 'brand/*.svg'],
       manifest: {
         id: '/',
         name: 'KEFAI Workspace',
@@ -34,6 +34,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        globIgnores: ['og-image.png'], // solo la leen las redes al compartir
         navigateFallback: '/index.html',
         // La API, el admin y sus estáticos nunca se sirven desde la caché.
         navigateFallbackDenylist: [/^\/api\//, /^\/admin\//, /^\/static\//],

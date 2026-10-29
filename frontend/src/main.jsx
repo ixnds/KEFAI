@@ -18,6 +18,7 @@ import './styles/layout.css';
 import './styles/icons.css';
 import './styles/performance.css';
 import './styles/palette.css';
+import './styles/brand.css';
 import App from './App';
 
 const Styleguide = lazy(() => import('./components/dev/Styleguide'));
