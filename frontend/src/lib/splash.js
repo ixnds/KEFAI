@@ -14,7 +14,7 @@ export function hideBootSplash() {
   const wait = Math.max(0, MIN_VISIBLE_MS - performance.now());
   window.setTimeout(() => {
     splash.classList.add('is-leaving');
-    window.setTimeout(() => splash.remove(), 420);
+    window.setTimeout(() => splash.remove(), 560);
   }, wait);
 }
 

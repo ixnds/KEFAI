@@ -121,6 +121,130 @@
   }
 }
 
+/* ---------- Logo reactivo de la barra superior ---------- */
+
+.brand-logo.is-reactive {
+  transform-origin: 50% 100%;
+}
+
+/* ---------- Acceso: el logo entra corriendo y se revela ---------- */
+
+@keyframes kefai-logo-reveal {
+  0% { clip-path: inset(0 100% 0 0); transform: translateX(-10px); }
+  60% { clip-path: inset(0 0 0 0); }
+  100% { clip-path: inset(0 0 0 0); transform: none; }
+}
+
+.auth-brand .brand-logo {
+  animation: kefai-logo-reveal .9s cubic-bezier(.3, .7, .3, 1) .15s both;
+}
+
+/* ---------- Microcelebraciones (lib/celebrate.js) ---------- */
+
+.kefai-fx-layer {
+  position: fixed;
+  z-index: var(--z-tooltip);
+  inset: 0;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none;
+}
+
+.kefai-fx-spark,
+.kefai-fx-mark {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  will-change: transform, opacity;
+}
+
+.kefai-fx-spark.is-pill {
+  width: 11px;
+  height: 4px;
+  border-radius: 3px;
+}
+
+.kefai-fx-mark {
+  width: 17px;
+  height: 13px;
+  border-radius: 0;
+  -webkit-mask: var(--fx-mark) center / contain no-repeat;
+  mask: var(--fx-mark) center / contain no-repeat;
+}
+
+/* ---------- Cambio de paleta: revelado circular ---------- */
+
+@keyframes kefai-theme-reveal {
+  from { clip-path: circle(0 at var(--reveal-x, 50%) var(--reveal-y, 50%)); }
+  to { clip-path: circle(150vmax at var(--reveal-x, 50%) var(--reveal-y, 50%)); }
+}
+
+:root.is-theme-reveal::view-transition-old(root) {
+  animation: none;
+}
+
+:root.is-theme-reveal::view-transition-new(root) {
+  animation: kefai-theme-reveal .62s cubic-bezier(.4, 0, .2, 1);
+}
+
+/* ---------- Tarjetas: entrada escalonada al abrir el espacio ---------- */
+
+.workspace-app .root-sections > :nth-child(2) { animation-delay: 45ms; }
+.workspace-app .root-sections > :nth-child(3) { animation-delay: 90ms; }
+.workspace-app .root-sections > :nth-child(4) { animation-delay: 135ms; }
+.workspace-app .root-sections > :nth-child(5) { animation-delay: 180ms; }
+.workspace-app .root-sections > :nth-child(n + 6) { animation-delay: 220ms; }
+
+/* ---------- Respuesta táctil ---------- */
+
+/* El botón principal ya anima transform en theme.css. */
+.btn:not(.btn--primary),
+.icon-button {
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.btn:active:not(:disabled),
+.icon-button:active:not(:disabled) {
+  transform: scale(.96);
+}
+
+/* Celular: la pestaña elegida da un saltito con el color de la marca. */
+.mobile-workspace-nav button[aria-pressed="true"] svg {
+  animation: kefai-hop .5s var(--ease-out);
+}
+
+/* ---------- Movimiento reducido ---------- */
+
+:root[data-reduce-motion="true"] .auth-brand .brand-logo,
+:root[data-reduce-motion="true"] .mobile-workspace-nav svg,
+:root[data-reduce-motion="true"] .btn:active,
+:root[data-reduce-motion="true"] .icon-button:active {
+  animation: none;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-brand .brand-logo,
+  .mobile-workspace-nav svg {
+    animation: none;
+  }
+
+  .btn:active:not(:disabled),
+  .icon-button:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Durante un gesto en el lienzo no corre ninguna animación decorativa. */
+:root.is-interacting .welcome-brand .brand-logo {
+  animation-play-state: paused;
+}
+
 /* ---------- Detalles de marca ---------- */
 
 ::selection {

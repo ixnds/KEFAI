@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 import Canvas from './components/Canvas';
 import BrandLogo from './components/BrandLogo';
@@ -18,6 +19,7 @@ import IconPicker from './components/IconPicker';
 import CategoryIcon from './components/CategoryIcon';
 import { applyRollovers, periodNoun } from './lib/behavior';
 import { buildAccentMap } from './lib/palette';
+import { celebrateTask, motionAllowed } from './lib/celebrate';
 import { formatMinutes, recordFocusSession } from './lib/pomodoro';
 import { usePomodoro } from './state/usePomodoro';
 import AuthGate from './components/AuthGate';
@@ -60,6 +62,22 @@ function WorkspaceSettings({ doc, dispatch, onClose, account, onLogout, onRestor
   const patchSettings = (patch) => dispatch({ type: 'settings/patch', payload: patch });
   const patchTheme = (patch) =>
     patchSettings({ theme: { ...doc.settings.theme, ...patch } });
+  // Elegir una paleta la revela en círculo desde la muestra pulsada (View Transitions).
+  const pickPreset = (preset, event) => {
+    const { primary, secondary, tertiary, surface } = preset;
+    const apply = () => patchTheme({ primary, secondary, tertiary, surface });
+    if (!document.startViewTransition || !motionAllowed()) {
+      apply();
+      return;
+    }
+    const root = document.documentElement;
+    const rect = event.currentTarget.getBoundingClientRect();
+    root.style.setProperty('--reveal-x', `${rect.left + rect.width / 2}px`);
+    root.style.setProperty('--reveal-y', `${rect.top + rect.height / 2}px`);
+    root.classList.add('is-theme-reveal');
+    document.startViewTransition(() => flushSync(apply)).finished
+      .finally(() => root.classList.remove('is-theme-reveal'));
+  };
 
   return (
     <div className="settings-backdrop" role="presentation" onMouseDown={onClose}>
@@ -91,7 +109,7 @@ function WorkspaceSettings({ doc, dispatch, onClose, account, onLogout, onRestor
                   type="button"
                   className={`theme-preset ${selected ? 'is-selected' : ''}`}
                   aria-pressed={selected}
-                  onClick={() => patchTheme(preset)}
+                  onClick={(event) => pickPreset(preset, event)}
                 >
                   <span
                     className="theme-preset-colors"
@@ -712,6 +730,17 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
       action: { label: 'Deshacer', onClick: () => restoreDeleted(id) },
     });
   }, [dispatch, restoreDeleted, toasts]);
+  // Completar celebra con la marca; si con esta tarea la categoría queda al 100 %, a lo grande.
+  const toggleTask = useCallback((id) => {
+    const tasks = deleteDocRef.current.tasks;
+    const target = getTask(tasks, id);
+    dispatch({ type: 'task/toggle', payload: { id } });
+    if (!target || target.status === 'done') return;
+    const siblings = tasks.filter((task) => task.sectionId === target.sectionId && !task.parentId);
+    const completesSection = !target.parentId && siblings.length > 1
+      && siblings.every((task) => task.id === id || task.status === 'done');
+    celebrateTask(id, target.sectionId, completesSection);
+  }, [dispatch]);
   const [notice, setNotice] = useState('');
   const [compactViewport, setCompactViewport] = useState(() =>
     window.matchMedia('(max-width: 900px)').matches,
@@ -1329,7 +1358,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
           onCamera={(camera) => dispatch({ type: 'view/camera', payload: camera })}
           onSelectSection={selectSection}
           onSelectTask={selectTask}
-          onToggleTask={(id) => dispatch({ type: 'task/toggle', payload: { id } })}
+          onToggleTask={toggleTask}
           onDeleteTask={deleteTask}
           onCreateTask={createTask}
           onCreateSection={createSection}

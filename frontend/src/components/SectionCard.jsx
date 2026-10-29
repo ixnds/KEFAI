@@ -75,7 +75,10 @@ function TaskLine({ task, subtaskCount, selected, locked = false, current = fals
   const overdue = task.status !== 'done' && daysUntil(task.due) !== null && daysUntil(task.due) < 0;
 
   return (
-    <li className={`card-task ${task.status === 'done' ? 'is-done' : ''} ${selected ? 'is-selected' : ''} ${locked ? 'is-locked' : ''} ${current ? 'is-current' : ''}`}>
+    <li
+      data-task-id={task.id}
+      className={`card-task ${task.status === 'done' ? 'is-done' : ''} ${selected ? 'is-selected' : ''} ${locked ? 'is-locked' : ''} ${current ? 'is-current' : ''}`}
+    >
       <button
         type="button"
         className="task-check"

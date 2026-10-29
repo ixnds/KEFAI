@@ -95,7 +95,13 @@ function TopBar({
   return (
     <header className="topbar">
       <div className="topbar-group identity">
-        <BrandLogo variant="mark" height={24} className="topbar-logo" />
+        <BrandLogo
+          variant="mark"
+          height={24}
+          className="topbar-logo"
+          reactive
+          busy={save.status === 'saving' || save.cloudStatus === 'saving'}
+        />
         <div className="identity-text">
           <LiveInput
             className="workspace-name"
