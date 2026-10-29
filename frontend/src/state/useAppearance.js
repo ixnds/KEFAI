@@ -7,6 +7,7 @@
 
 import { useLayoutEffect } from 'react';
 
+import { rememberBootTheme } from '../lib/splash';
 import { mixHex, normalizeHex, readableAccent, readableOn, relativeLuminance } from '../lib/color';
 
 const THEME_PROPS = ['--theme-primary', '--theme-secondary', '--theme-tertiary', '--theme-surface', '--accent-fg', '--accent-text'];
@@ -38,6 +39,7 @@ export function applyTheme({ primary, secondary, tertiary, surface } = {}) {
     root.style.setProperty('--theme-surface', safeSurface);
     root.dataset.scheme = schemeForSurface(safeSurface);
     setMetaThemeColor(safeSurface);
+    rememberBootTheme(safeSurface, schemeForSurface(safeSurface) === 'dark');
   }
   // Texto en color principal legible (≥ 4.5:1) aunque el principal sea claro.
   if (safePrimary && safeSurface) {

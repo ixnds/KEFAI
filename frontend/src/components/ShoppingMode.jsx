@@ -11,6 +11,7 @@ import Icon from './Icon';
 import { Dialog, ProgressBar, Switch } from './ui';
 import { LIST_ICON, aisleIcon, itemEmoji, itemState, parseQuantity, shoppingStats, sortForShopping } from '../lib/shopping';
 import { buildAccentMap } from '../lib/palette';
+import BrandLogo from './BrandLogo';
 import CategoryIcon from './CategoryIcon';
 import { childSections } from '../lib/tree';
 
@@ -88,7 +89,7 @@ function ShoppingMode({ open, list, sections, tasks, onClose, onToggle, onSkip, 
     <Dialog
       open={open}
       onClose={onClose}
-      title={`🛒 ${list.title}`}
+      title={list.title}
       size="md"
       className="shopping-dialog"
       bodyClassName="shopping-body"
@@ -102,7 +103,9 @@ function ShoppingMode({ open, list, sections, tasks, onClose, onToggle, onSkip, 
     >
       <div className={`shopping-progress ${done ? 'is-done' : ''}`}>
         <div>
-          <strong>{done ? '¡Todo en el carro! 🎉' : `${stats.cart} de ${stats.toBuy} en el carro`}</strong>
+          <strong className={done ? 'shopping-done-title' : undefined}>
+            {done ? <><BrandLogo variant="mark" height={22} className="shopping-done-logo" /> ¡Todo en el carro!</> : `${stats.cart} de ${stats.toBuy} en el carro`}
+          </strong>
           <span>{done ? 'Pulsa «Terminar compra» para dejar la lista lista para la próxima vez.' : `Faltan ${stats.needed}`}</span>
         </div>
         <ProgressBar value={stats.progress} tone="var(--success)" />

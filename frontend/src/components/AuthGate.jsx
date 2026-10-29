@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import BrandLogo from './BrandLogo';
+import SplashScreen from './SplashScreen';
 import Icon from './Icon';
 import {
   apiRequest,
@@ -9,6 +10,7 @@ import {
   saveWorkspaceDocument,
 } from '../lib/api';
 import { createEmptyDocument } from '../lib/document';
+import { hideBootSplash } from '../lib/splash';
 import {
   forgetRememberedAccount,
   loadDocument,
@@ -210,6 +212,12 @@ function AuthGate({ children }) {
     return () => { active = false; };
   }, [attempt]);
 
+  // La carga inicial se retira al terminar la comprobación; si el servidor está
+  // despertando, deja paso a la de React, idéntica pero con el aviso de espera.
+  useEffect(() => {
+    if (!checking || waking) hideBootSplash();
+  }, [checking, waking]);
+
   // Vuelve a intentar en cuanto el dispositivo recupera la conexión.
   useEffect(() => {
     if (online || session) return undefined;
@@ -300,15 +308,10 @@ function AuthGate({ children }) {
 
   if (checking) {
     return (
-      <main className="auth-shell">
-        <div className="auth-card auth-card--status" role="status" aria-live="polite">
-          <BrandLogo variant="mark" height={30} className="auth-loading-logo" />
-          <div>
-            <strong>{waking ? 'El servidor está despertando…' : 'Preparando tu espacio seguro…'}</strong>
-            {waking ? <p className="auth-hint">Puede tardar hasta un minuto la primera vez. Tus datos están a salvo.</p> : null}
-          </div>
-        </div>
-      </main>
+      <SplashScreen
+        message={waking ? 'El servidor está despertando…' : 'Preparando tu espacio…'}
+        hint={waking ? 'Puede tardar hasta un minuto la primera vez. Tus datos están a salvo.' : null}
+      />
     );
   }
 

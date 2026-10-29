@@ -20,10 +20,12 @@ import './styles/performance.css';
 import './styles/palette.css';
 import './styles/brand.css';
 import App from './App';
+import { hideBootSplash } from './lib/splash';
 
 const Styleguide = lazy(() => import('./components/dev/Styleguide'));
 
 const showStyleguide = new URLSearchParams(window.location.search).has('styleguide');
+if (showStyleguide) hideBootSplash();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

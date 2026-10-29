@@ -26,6 +26,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 
+import BrandLogo from './BrandLogo';
 import Icon from './Icon';
 import SectionCard from './SectionCard';
 import { Button } from './ui';
@@ -697,9 +698,10 @@ function Canvas(props) {
 
           {sections.length === 0 ? (
             <div className="canvas-welcome">
-              <span className="welcome-glyph">
-                <Icon name="layers" size={26} />
+              <span className="welcome-brand">
+                <BrandLogo variant="mark" height={52} />
               </span>
+              <p className="welcome-kicker">Te damos la bienvenida a KEFAI</p>
               <h2>Tu espacio de trabajo está vacío</h2>
               <p>
                 Crea una categoría para empezar. Dentro podrás anidar subcategorías y capturar tareas sin salir

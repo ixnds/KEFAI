@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import Canvas from './components/Canvas';
+import BrandLogo from './components/BrandLogo';
 import Icon from './components/Icon';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
@@ -103,7 +104,10 @@ function WorkspaceSettings({ doc, dispatch, onClose, account, onLogout, onRestor
                   >
                     <i />
                   </span>
-                  <span>{preset.name}</span>
+                  <span className="theme-preset-name">
+                    {preset.name.startsWith('KEFAI') ? <BrandLogo variant="mark" height={13} /> : null}
+                    {preset.name}
+                  </span>
                 </button>
               );
             })}
@@ -137,7 +141,7 @@ function WorkspaceSettings({ doc, dispatch, onClose, account, onLogout, onRestor
               />
             </label>
           </div>
-          <p className="settings-color-hint">Cada tema sigue el círculo cromático: el principal guía botones y selección; el análogo, a su lado en el círculo, apoya sin competir; el complementario, en el lado opuesto, solo destaca lo importante. Elige «Noche» para un fondo oscuro.</p>
+          <p className="settings-color-hint">Cada tema sigue el círculo cromático: el principal guía botones y selección; el análogo, a su lado en el círculo, apoya sin competir; el complementario, en el lado opuesto, solo destaca lo importante. Elige «KEFAI Noche» o «Noche» para un fondo oscuro.</p>
         </div>
 
         <div className="settings-section">
@@ -511,7 +515,7 @@ function Inspector({
         </>
       ) : (
         <div className="inspector-blank">
-          <span className="welcome-glyph"><Icon name="layers" size={22} /></span>
+          <span className="welcome-brand welcome-brand--sm"><BrandLogo variant="mark" height={34} /></span>
           <h2>{doc.sections.length ? 'Resumen de tu espacio' : 'Tu espacio, a tu manera'}</h2>
           <p>
             {doc.sections.length
