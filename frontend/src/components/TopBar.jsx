@@ -137,7 +137,7 @@ function TopBar({
             title={`KEFAI Command (${modKey}+J)`}
           >
             <Icon name="sparkle" size={14} />
-            <span className="topbar-jarvis-label">KEFAI Command</span>
+            <span className="topbar-jarvis-label">Jarvis</span>
             <span className="topbar-jarvis-kbd">{modKey}J</span>
           </button>
         ) : null}

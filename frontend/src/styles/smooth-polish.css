@@ -26,19 +26,47 @@
 .workspace-app > .topbar {
   min-height: 58px;
   padding: 0 18px;
-  gap: 14px;
-  grid-template-columns: minmax(190px, 1fr) minmax(240px, auto) auto;
+  gap: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.workspace-app .topbar-group.identity {
+  flex: 1 1 180px;
+  min-width: 140px;
 }
 
 .workspace-app .topbar-group.center {
+  flex: 0 1 auto;
+  min-width: 0;
   gap: 8px;
 }
 
+.workspace-app .topbar-group.actions {
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
 .workspace-app .palette-trigger {
-  width: clamp(200px, 24vw, 300px);
+  width: clamp(160px, 16vw, 240px);
   height: 34px;
   border-radius: 999px;
   padding: 0 12px;
+  flex-shrink: 1;
+}
+
+.workspace-app .palette-trigger > span:first-of-type {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1360px) {
+  .workspace-app .save-badge span {
+    display: none;
+  }
 }
 
 .workspace-app .workspace-toolbar {
