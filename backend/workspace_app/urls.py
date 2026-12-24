@@ -1,5 +1,16 @@
-from django.urls import path
+from django.urls import path, re_path
 
+from .jarvis_views import (
+    AssistantCommandView,
+    AssistantMemoryView,
+    AutomationListView,
+    AutomationRunView,
+    DynamicSectionDetailView,
+    DynamicSectionListCreateView,
+    DynamicWidgetUpsertView,
+    SystemAuditView,
+    SystemHealthView,
+)
 from .views import (
     AccountDeleteView,
     AccountExportView,
@@ -20,6 +31,15 @@ from .views import (
 
 urlpatterns = [
     path('health/', HealthView.as_view(), name='health'),
+    re_path(r'^system/health/?$', SystemHealthView.as_view(), name='system-health'),
+    re_path(r'^system/audit/?$', SystemAuditView.as_view(), name='system-audit'),
+    re_path(r'^assistant/command/?$', AssistantCommandView.as_view(), name='assistant-command'),
+    re_path(r'^assistant/memory/?$', AssistantMemoryView.as_view(), name='assistant-memory'),
+    re_path(r'^sections/?$', DynamicSectionListCreateView.as_view(), name='dynamic-sections'),
+    re_path(r'^sections/(?P<section_ref>[^/]+)/widgets/?$', DynamicWidgetUpsertView.as_view(), name='dynamic-widgets'),
+    re_path(r'^sections/(?P<section_ref>[^/]+)/?$', DynamicSectionDetailView.as_view(), name='dynamic-section-detail'),
+    re_path(r'^automations/?$', AutomationListView.as_view(), name='automations-list'),
+    re_path(r'^automations/run/?$', AutomationRunView.as_view(), name='automations-run'),
     path('auth/csrf/', CsrfView.as_view(), name='auth-csrf'),
     path('auth/me/', AccountView.as_view(), name='auth-me'),
     path('auth/register/', RegisterView.as_view(), name='auth-register'),

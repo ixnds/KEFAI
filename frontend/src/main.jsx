@@ -19,6 +19,7 @@ import './styles/icons.css';
 import './styles/performance.css';
 import './styles/palette.css';
 import './styles/brand.css';
+import './styles/jarvis.css';
 import App from './App';
 import { hideBootSplash } from './lib/splash';
 

@@ -23,6 +23,7 @@ import { celebrateTask, motionAllowed } from './lib/celebrate';
 import { formatMinutes, recordFocusSession } from './lib/pomodoro';
 import { usePomodoro } from './state/usePomodoro';
 import AuthGate from './components/AuthGate';
+import CommandPalette from './components/jarvis/CommandPalette';
 import { isFiltersActive, matchedSectionIds } from './lib/filtering';
 import { PRIORITIES, SECTION_COLORS, STATUSES, THEME_PRESETS } from './lib/constants';
 import { COPY, SECTION_COLOR_NAMES } from './lib/copy';
@@ -1432,6 +1433,11 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
         }}
       />
       <PomodoroPill pomodoro={pomodoro} onOpen={() => setPomodoroOpen(true)} hidden={pomodoroOpen} />
+      <CommandPalette
+        account={account}
+        onWorkspaceRefreshed={applyServerDocument}
+        notify={setNotice}
+      />
       <PomodoroPanel
         open={pomodoroOpen}
         onClose={() => setPomodoroOpen(false)}

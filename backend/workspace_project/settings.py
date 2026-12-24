@@ -116,6 +116,11 @@ if database_url:
         raise RuntimeError('DATABASE_URL debe usar PostgreSQL.')
 
 # Cada dominio permitido (p. ej. kefaitask.com) es también un origen de confianza para CSRF.
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in environ.get('ALLOWED_ORIGINS', '').split(',')
+    if origin.strip()
+]
 CSRF_TRUSTED_ORIGINS = [
     f'https://{hostname.lstrip(".")}'
     for hostname in ALLOWED_HOSTS
@@ -124,7 +129,7 @@ CSRF_TRUSTED_ORIGINS = [
     origin.strip()
     for origin in environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',')
     if origin.strip()
-]
+] + ALLOWED_ORIGINS
 # "Mantener sesión iniciada": 180 días, renovados cada día de uso (SlidingSessionMiddleware).
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 180
 SESSION_COOKIE_HTTPONLY = True
@@ -138,7 +143,7 @@ X_FRAME_OPTIONS = 'DENY'
 DATA_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
 SECURE_SSL_REDIRECT = not DEBUG
 # El chequeo de salud del hosting llega por HTTP interno.
-SECURE_REDIRECT_EXEMPT = [r'^api/health/$']
+SECURE_REDIRECT_EXEMPT = [r'^api/health/?$', r'^api/system/health/?$']
 SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
 SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG
 SECURE_HSTS_PRELOAD = not DEBUG
@@ -199,6 +204,11 @@ LOGGING = {
     'root': {'handlers': ['console'], 'level': environ.get('DJANGO_LOG_LEVEL', 'WARNING')},
 }
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Configuración del ecosistema KEFAI Jarvis (Gemini API + tokens sin secretos hardcodeados).
+KEFAI_VERSION = environ.get('KEFAI_VERSION', '2.0.0-jarvis')
+GEMINI_MODEL = environ.get('GEMINI_MODEL', 'gemini-4-hydrogen')
+KEFAI_LAST_HUB_SYNC = environ.get('KEFAI_LAST_HUB_SYNC', '')
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [

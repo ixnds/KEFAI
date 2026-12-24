@@ -12,10 +12,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false, // se registra en src/main.jsx solo en producción
-      includeAssets: ['kefai.svg', 'favicon-32x32.png', 'apple-touch-icon.png', 'brand/*.svg'],
+      includeAssets: ['favicon.ico', 'kefai.svg', 'favicon-32x32.png', 'apple-touch-icon.png', 'brand/*.svg'],
       manifest: {
         id: '/',
-        name: 'KEFAI Workspace',
+        name: 'KEFAI',
         short_name: 'KEFAI',
         description: 'Organiza categorías, subcategorías y tareas en un lienzo visual desde todos tus dispositivos.',
         lang: 'es',
@@ -27,13 +27,13 @@ export default defineConfig({
         background_color: APP_BACKGROUND,
         categories: ['productivity'],
         icons: [
-          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: 'pwa-maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest}'],
         globIgnores: ['og-image.png'], // solo la leen las redes al compartir
         navigateFallback: '/index.html',
         // La API, el admin y sus estáticos nunca se sirven desde la caché.

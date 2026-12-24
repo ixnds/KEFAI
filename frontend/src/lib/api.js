@@ -150,3 +150,30 @@ export const createQuickToken = () => apiRequest('/auth/quick-token/', {
   body: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone },
 });
 export const revokeQuickToken = () => apiRequest('/auth/quick-token/', { method: 'DELETE', csrf: true, body: {} });
+
+// KEFAI Jarvis — comandos IA, secciones dinámicas, automatizaciones y auditoría.
+export const sendAssistantCommand = ({ input, dryRun = false, confirm = false, context = {} }) =>
+  apiRequest('/assistant/command', {
+    method: 'POST',
+    csrf: true,
+    timeout: 25000,
+    body: { input, dry_run: dryRun, confirm, context },
+  });
+export const listAssistantLogs = () =>
+  apiRequest('/assistant/command').then((payload) => payload?.logs ?? []);
+export const listDynamicSections = () =>
+  apiRequest('/sections').then((payload) => payload?.sections ?? []);
+export const createDynamicSection = (payload) =>
+  apiRequest('/sections', { method: 'POST', csrf: true, body: payload });
+export const deleteDynamicSection = (ref, { confirm = false } = {}) =>
+  apiRequest(`/sections/${encodeURIComponent(ref)}?confirm=${confirm ? 'true' : 'false'}`, {
+    method: 'DELETE',
+    csrf: true,
+    body: { confirm },
+  });
+export const listAutomations = () =>
+  apiRequest('/automations').then((payload) => payload?.automations ?? []);
+export const runAutomation = (slug, { dryRun = false, params = {} } = {}) =>
+  apiRequest('/automations/run', { method: 'POST', csrf: true, body: { slug, dry_run: dryRun, params } });
+export const getSystemHealth = () => apiRequest('/system/health');
+export const runSystemAudit = () => apiRequest('/system/audit', { method: 'POST', csrf: true, body: {} });
