@@ -4,7 +4,7 @@
  * animación no parpadee en conexiones rápidas.
  */
 
-const MIN_VISIBLE_MS = 650;
+const MIN_VISIBLE_MS = 220;
 const BOOT_THEME_KEY = 'kefai:boot-theme';
 
 export function hideBootSplash() {
@@ -14,7 +14,7 @@ export function hideBootSplash() {
   const wait = Math.max(0, MIN_VISIBLE_MS - performance.now());
   window.setTimeout(() => {
     splash.classList.add('is-leaving');
-    window.setTimeout(() => splash.remove(), 560);
+    window.setTimeout(() => splash.remove(), 360);
   }, wait);
 }
 

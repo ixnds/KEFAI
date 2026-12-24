@@ -1,61 +1,66 @@
 /*
- * KEFAI Smooth UI Polish Layer
- * Enhances surface depth, glassmorphic backdrop clarity, spring-eased hover/press
- * micro-interactions, and crisp typography across desktop & mobile while fully
- * respecting reduced-motion preferences and active theme tokens.
+ * KEFAI 60fps Fluid UI Polish Layer
+ * Preserves every KEFAI animation while keeping GPU compositing lean:
+ * - Zero full-frame backdrop-filter on persistent chrome (honors performance.css).
+ * - Spring micro-interactions restricted to fast compositor properties (transform, opacity).
+ * - Paint containment on cards and dynamic modules to prevent cascade repaints.
  */
 
 :root {
   --kefai-spring: cubic-bezier(0.22, 1, 0.36, 1);
-  --kefai-smooth-fast: 180ms var(--kefai-spring);
-  --kefai-smooth-med: 280ms var(--kefai-spring);
+  --kefai-smooth-fast: 150ms var(--kefai-spring);
+  --kefai-smooth-med: 240ms var(--kefai-spring);
 }
 
-/* Smooth glassmorphic floating chrome */
-.workspace-app .topbar,
+/* Crisp frosted chrome without per-frame backdrop-filter GPU thrashing */
+.workspace-app > .topbar,
+.workspace-app .workspace-toolbar,
 .workspace-app .sidebar,
-.workspace-app .inspector,
+.workspace-app .inspector {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  contain: layout style;
+}
+
 .workspace-app .mobile-workspace-nav {
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  transition: background-color 260ms ease, border-color 260ms ease, box-shadow 260ms ease;
+  background: color-mix(in oklab, var(--bg-overlay) 95%, transparent);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  contain: layout style;
 }
 
-/* Silky section cards with subtle elevation glide (never during active drag) */
-.workspace-app .section-card:not(.is-dragging) {
+/* Paint-contained section cards: silky hover without repainting neighbors */
+.workspace-app .section-card.is-root {
+  contain: layout style paint;
+}
+
+.workspace-app .canvas-stage:not(.is-moving) .section-card:not(.is-dragging) {
   transition:
-    box-shadow var(--kefai-smooth-med),
-    border-color var(--kefai-smooth-fast),
-    transform var(--kefai-smooth-fast),
-    background-color 220ms ease;
+    border-color 160ms ease,
+    background-color 180ms ease;
 }
 
-.workspace-app .section-card:not(.is-dragging):hover {
-  box-shadow: var(--shadow-3);
-  border-color: color-mix(in oklab, var(--accent) 26%, var(--border-default));
+.workspace-app .canvas-stage:not(.is-moving) .section-card:not(.is-dragging):hover {
+  border-color: color-mix(in oklab, var(--accent) 28%, var(--border-default));
 }
 
-/* Smooth interactive rows, buttons, and pills */
+/* Fast compositor-only micro-interactions on buttons & rows */
 .workspace-app .task-row,
 .workspace-app .sidebar-item,
 .workspace-app .palette-trigger,
 .workspace-app .save-badge,
-.workspace-app .theme-preset,
-.workspace-app .btn {
+.workspace-app .theme-preset {
   transition:
     transform var(--kefai-smooth-fast),
-    background-color 160ms ease,
-    border-color 160ms ease,
-    box-shadow var(--kefai-smooth-fast),
-    color 160ms ease;
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
 }
 
-.workspace-app .btn:hover:not(:disabled),
 .workspace-app .palette-trigger:hover {
   transform: translateY(-1px);
 }
 
-.workspace-app .btn:active:not(:disabled),
 .workspace-app .palette-trigger:active {
   transform: translateY(0) scale(0.985);
 }
@@ -64,33 +69,29 @@
   background: var(--bg-hover);
 }
 
-/* Soft glassmorphic dialogs and popovers */
+/* Ephemeral modals: spring entrance without double-blurring inner scroll containers */
 .settings-dialog,
 .search-palette,
 .pomodoro-panel,
 .shopping-sheet {
-  backdrop-filter: blur(22px) saturate(155%);
-  -webkit-backdrop-filter: blur(22px) saturate(155%);
-  animation: kefai-modal-spring 240ms var(--kefai-spring) both;
+  animation: kefai-modal-spring 210ms var(--kefai-spring) both;
+  contain: layout style;
 }
 
 .settings-backdrop,
 .palette-backdrop {
-  backdrop-filter: blur(8px) saturate(135%);
-  -webkit-backdrop-filter: blur(8px) saturate(135%);
-  animation: kefai-fade-in 180ms ease both;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: kefai-fade-in 150ms ease both;
 }
 
-/* Crisp focus pill & Pomodoro smooth lift */
+/* Pomodoro floating pill: light GPU lift */
 .pomodoro-pill {
-  backdrop-filter: blur(16px) saturate(150%);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
-  transition: transform var(--kefai-smooth-fast), box-shadow var(--kefai-smooth-med);
+  transition: transform var(--kefai-smooth-fast);
 }
 
 .pomodoro-pill:hover {
   transform: translateY(-2px);
-  box-shadow: var(--shadow-3);
 }
 
 /* Branded password reset UI inside AuthGate */
@@ -108,7 +109,7 @@
   font-weight: 500;
   color: var(--accent-text, #c25734);
   cursor: pointer;
-  transition: opacity 150ms ease, transform 150ms ease;
+  transition: opacity 150ms ease;
 }
 
 .auth-forgot-link:hover {

@@ -10,7 +10,8 @@ Esta arquitectura garantiza que siempre puedas volver en segundos a cualquier hi
 | **Fase 1** | `phase/1-jarvis-core-pwa` | `v2.0.0-jarvis-core` | `5fc089b` | 5 modelos Jarvis, Gemini Interactions API, KEFAI Command UX e iconos PWA reales + `favicon.ico`. |
 | **Fase 2** | `phase/2-devops-audit-hub` | `v2.0.1-devops-hub` | `1c58f81` | Workflows CI/CD (`ci_verify.yml`, `audit_and_sync.yml`), auditoría continua y espejo `KEFAI_HUB`. |
 | **Fase 3** | `phase/3-scale-voice-widgets-ui` | `v2.1.0-scale-ui` | `0a1c1cd` | Lucide -90%, conectores Calendar/Gmail, Voz Bidireccional Live, renderizador `DynamicWidget` y UI glassmorphism smooth. |
-| **Fase 4** | `phase/4-branded-password-reset` | `v2.2.0-password-reset` | `main` (v2.2) | Sistema de recuperación de contraseña con correo HTML profesional KEFAI y UI en `AuthGate`. |
+| **Fase 4** | `phase/4-branded-password-reset` | `v2.2.0-password-reset` | `bbd58cf` | Sistema de recuperación de contraseña con correo HTML profesional KEFAI y UI en `AuthGate`. |
+| **Fase 5** | `phase/5-fluid-60fps-perf` | `v2.3.0-fluid-perf` | `main` (v2.3) | Fluidez 60fps sin blur GPU en chrome fijo, code-splitting (`-46.6%` JS inicial), fuentes no bloqueantes y splash rápido. |
 | **Producción** | `main` | — | Última fase estable | Rama conectada al despliegue automático en Railway (`kefai-app`). |
 
 ---

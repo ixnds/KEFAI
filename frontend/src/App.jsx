@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import Canvas from './components/Canvas';
@@ -9,12 +9,8 @@ import TopBar from './components/TopBar';
 import { Button, IconButton, LiveInput, Menu, ProgressBar, Switch, ToastViewport } from './components/ui';
 import { useToasts } from './state/useToasts';
 import { AccountSection, CloudHistory } from './components/settings/AccountSettings';
-import QuickAddShortcut from './components/settings/QuickAddShortcut';
-import PomodoroPanel from './components/pomodoro/PomodoroPanel';
 import PomodoroPill, { PomodoroClock } from './components/pomodoro/PomodoroPill';
 import FocusCard from './components/pomodoro/FocusCard';
-import BehaviorEditor from './components/BehaviorEditor';
-import ShoppingMode from './components/ShoppingMode';
 import IconPicker from './components/IconPicker';
 import CategoryIcon from './components/CategoryIcon';
 import { applyRollovers, periodNoun } from './lib/behavior';
@@ -23,7 +19,13 @@ import { celebrateTask, motionAllowed } from './lib/celebrate';
 import { formatMinutes, recordFocusSession } from './lib/pomodoro';
 import { usePomodoro } from './state/usePomodoro';
 import AuthGate from './components/AuthGate';
-import CommandPalette from './components/jarvis/CommandPalette';
+
+// Lazy-loaded secondary panels & modals: faster initial load while keeping all animations intact.
+const QuickAddShortcut = lazy(() => import('./components/settings/QuickAddShortcut'));
+const PomodoroPanel = lazy(() => import('./components/pomodoro/PomodoroPanel'));
+const BehaviorEditor = lazy(() => import('./components/BehaviorEditor'));
+const ShoppingMode = lazy(() => import('./components/ShoppingMode'));
+const CommandPalette = lazy(() => import('./components/jarvis/CommandPalette'));
 import { isFiltersActive, matchedSectionIds } from './lib/filtering';
 import { PRIORITIES, SECTION_COLORS, STATUSES, THEME_PRESETS } from './lib/constants';
 import { COPY, SECTION_COLOR_NAMES } from './lib/copy';
@@ -190,7 +192,9 @@ function WorkspaceSettings({ doc, dispatch, onClose, account, onLogout, onRestor
 
         {account ? (
           <>
-            <QuickAddShortcut notify={notify} />
+            <Suspense fallback={null}>
+              <QuickAddShortcut notify={notify} />
+            </Suspense>
             <CloudHistory onRestored={onRestored} notify={notify} />
             <AccountSection account={account} onLogout={onLogout} notify={notify} />
           </>
@@ -447,15 +451,17 @@ function Inspector({
               />
             </label>
           </div>
-          <BehaviorEditor
-            section={section}
-            tasks={ownTasks}
-            aisles={children.map((child) => child.title)}
-            onAddAisle={(title) => dispatch({ type: 'section/create', payload: { parentId: section.id, title, select: false } })}
-            onOpenShopping={() => onOpenShopping?.(section.id)}
-            onChange={(behavior) => dispatch({ type: 'section/behavior', payload: { id: section.id, behavior } })}
-            onResetNow={() => dispatch({ type: 'behavior/resetNow', payload: { id: section.id } })}
-          />
+          <Suspense fallback={null}>
+            <BehaviorEditor
+              section={section}
+              tasks={ownTasks}
+              aisles={children.map((child) => child.title)}
+              onAddAisle={(title) => dispatch({ type: 'section/create', payload: { parentId: section.id, title, select: false } })}
+              onOpenShopping={() => onOpenShopping?.(section.id)}
+              onChange={(behavior) => dispatch({ type: 'section/behavior', payload: { id: section.id, behavior } })}
+              onResetNow={() => dispatch({ type: 'behavior/resetNow', payload: { id: section.id } })}
+            />
+          </Suspense>
           <NoteInput
             label="Descripción"
             value={section.notes}
@@ -1416,38 +1422,48 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
           onSelectTask={selectTask}
         />
       ) : null}
-      <ShoppingMode
-        open={Boolean(shoppingId && getSection(doc.sections, shoppingId))}
-        list={shoppingId ? getSection(doc.sections, shoppingId) : null}
-        sections={doc.sections}
-        tasks={doc.tasks}
-        onClose={() => setShoppingId(null)}
-        onToggle={(id) => dispatch({ type: 'task/toggle', payload: { id } })}
-        onSkip={(id) => dispatch({ type: 'task/skip', payload: { id } })}
-        onCreateTask={createTask}
-        onFinish={() => {
-          const list = getSection(doc.sections, shoppingId);
-          dispatch({ type: 'behavior/resetNow', payload: { id: shoppingId } });
-          setShoppingId(null);
-          setNotice(`Compra terminada en «${list?.title ?? 'tu lista'}». Todo quedó listo para la próxima vez.`);
-        }}
-      />
+      {shoppingId && getSection(doc.sections, shoppingId) ? (
+        <Suspense fallback={null}>
+          <ShoppingMode
+            open
+            list={getSection(doc.sections, shoppingId)}
+            sections={doc.sections}
+            tasks={doc.tasks}
+            onClose={() => setShoppingId(null)}
+            onToggle={(id) => dispatch({ type: 'task/toggle', payload: { id } })}
+            onSkip={(id) => dispatch({ type: 'task/skip', payload: { id } })}
+            onCreateTask={createTask}
+            onFinish={() => {
+              const list = getSection(doc.sections, shoppingId);
+              dispatch({ type: 'behavior/resetNow', payload: { id: shoppingId } });
+              setShoppingId(null);
+              setNotice(`Compra terminada en «${list?.title ?? 'tu lista'}». Todo quedó listo para la próxima vez.`);
+            }}
+          />
+        </Suspense>
+      ) : null}
       <PomodoroPill pomodoro={pomodoro} onOpen={() => setPomodoroOpen(true)} hidden={pomodoroOpen} />
-      <CommandPalette
-        account={account}
-        onWorkspaceRefreshed={applyServerDocument}
-        notify={setNotice}
-      />
-      <PomodoroPanel
-        open={pomodoroOpen}
-        onClose={() => setPomodoroOpen(false)}
-        pomodoro={pomodoro}
-        sections={doc.sections}
-        tasks={doc.tasks}
-        history={doc.settings.pomodoro?.history}
-        settings={doc.settings.pomodoro ?? {}}
-        onPatchSettings={(next) => dispatch({ type: 'settings/patch', payload: { pomodoro: next } })}
-      />
+      <Suspense fallback={null}>
+        <CommandPalette
+          account={account}
+          onWorkspaceRefreshed={applyServerDocument}
+          notify={setNotice}
+        />
+      </Suspense>
+      {pomodoroOpen ? (
+        <Suspense fallback={null}>
+          <PomodoroPanel
+            open={pomodoroOpen}
+            onClose={() => setPomodoroOpen(false)}
+            pomodoro={pomodoro}
+            sections={doc.sections}
+            tasks={doc.tasks}
+            history={doc.settings.pomodoro?.history}
+            settings={doc.settings.pomodoro ?? {}}
+            onPatchSettings={(next) => dispatch({ type: 'settings/patch', payload: { pomodoro: next } })}
+          />
+        </Suspense>
+      ) : null}
       {settingsOpen ? (
         <WorkspaceSettings
           doc={doc}

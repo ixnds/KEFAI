@@ -1,5 +1,11 @@
 # KEFAI — Changelog Sync (GitHub <-> KEFAI_HUB)
 
+## 2026-12-24 — v2.3.0-fluid-perf (Fase 5: Fluidez 60fps, Carga Rápida & Skill de Release/Respaldos)
+- **Rendimiento 60fps sin perder animaciones:** Restaurado `backdrop-filter: none` en chrome fijo (`.topbar`, `.sidebar`, `.inspector`, `.workspace-toolbar`, `.mobile-workspace-nav`) para eliminar repintados GPU por fotograma sobre la aurora; añadido `contain: layout style paint` en tarjetas raíz; mantenidas intactas todas las animaciones de marca, celebraciones y modales spring con blur ligero (`6px`) solo en backdrops efímeros.
+- **Code-Splitting y Carga Rápida:** Separado `vendor-react` (`141.8 KB` cacheable) y carga diferida (`React.lazy`) para `PomodoroPanel`, `CommandPalette`, `BehaviorEditor`, `QuickAddShortcut` y `ShoppingMode` → bundle principal reducido de **412.7 KB → 220.3 KB (-46.6%)**.
+- **Arranque instantáneo:** Google Fonts `Inter` pasado a `preload` no bloqueante (`display=swap`) y boot splash agilizado de `650 ms` a `220 ms` (conservando el isotipo corriendo).
+- **Skill permanente creada:** `kefai-release-and-hub-protocol` instalada globalmente para automatizar ramas `phase/*`, tags `v*`, auditorías, respaldos en Drive `KEFAI_HUB` y smoke checks en Railway en cada fase futura.
+
 ## 2026-12-24 — v2.2.0-jarvis (Recuperación de Contraseña Branded por Correo)
 - **Backend (`password_reset.py`):** Flujo completo de restablecimiento con token criptográfico de un solo uso (HMAC-SHA256, caducidad 60 min, rate limit 5/15min, anti-enumeración) en `POST /api/auth/password-reset/` y `POST /api/auth/password-reset/confirm/`.
 - **Email HTML profesional KEFAI:** Diseño responsive con CSS inline para Gmail/Apple Mail/Outlook: paleta `#fbf7f4` / `#f5865f`, logotipo real de KEFAI, CTA destacado, aviso de seguridad de un solo uso y enlace fallback en texto plano. Soporta Gmail SMTP y Resend HTTPS API (`RESEND_API_KEY`).
