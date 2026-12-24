@@ -1,0 +1,70 @@
+{
+  "project": "KEFAI",
+  "updated_at": "2026-12-24",
+  "prioritization_model": "impact_vs_effort",
+  "items": [
+    {
+      "id": "IMP-001",
+      "priority": "P0",
+      "category": "performance",
+      "title": "Code-split / tree-shake lucide icon bundle (767 KB -> <60 KB)",
+      "impact": "high",
+      "effort": "low",
+      "status": "open",
+      "evidence": "vite build emits dist/assets/lucide-*.js at 767.46 KB (111.27 KB gzip), triggering chunk size warnings and inflating PWA precache.",
+      "recommended_action": "Replace wildcard lucide import in frontend/src/components/Icon.jsx with explicit per-icon imports from lucide/dist/esm/icons or lucide-react."
+    },
+    {
+      "id": "IMP-002",
+      "priority": "P1",
+      "category": "jarvis_integrations",
+      "title": "Conectores externos de Google Calendar y Gmail para Jarvis",
+      "impact": "high",
+      "effort": "medium",
+      "status": "open",
+      "recommended_action": "Agregar herramientas allowlisted read_calendar_today y summarize_inbox conectadas mediante OAuth2 seguro por usuario."
+    },
+    {
+      "id": "IMP-003",
+      "priority": "P1",
+      "category": "voice_ux",
+      "title": "Voz bidireccional en vivo con Gemini Live API",
+      "impact": "high",
+      "effort": "medium",
+      "status": "open",
+      "recommended_action": "Emitir tokens efímeros en backend y conectar KEFAI Command con Gemini 4 Live para conversación manos libres y respuestas de audio."
+    },
+    {
+      "id": "IMP-004",
+      "priority": "P1",
+      "category": "ui_dynamic",
+      "title": "Renderizador visual completo de DynamicWidgets en el lienzo principal",
+      "impact": "high",
+      "effort": "medium",
+      "status": "open",
+      "recommended_action": "Añadir vista dedicada 'Módulos Jarvis' que renderice dinámicamente widgets KPI, checklist, status y quick_actions a partir de /api/sections."
+    },
+    {
+      "id": "IMP-005",
+      "priority": "P2",
+      "category": "tech_debt",
+      "title": "Deprecar modelos relacionales legacy no usados (Workspace, Section, Tag, Task)",
+      "impact": "medium",
+      "effort": "low",
+      "status": "open",
+      "evidence": "models.py conserva modelos legacy sin endpoints activos tras la migración a WorkspaceDocument + DynamicSection.",
+      "recommended_action": "Confirmar que las tablas estén vacías en producción y retirar en una migración limpia o documentar como archivo."
+    },
+    {
+      "id": "IMP-006",
+      "priority": "P2",
+      "category": "security",
+      "title": "Migrar rate-limiting de LocMemCache a Redis o caché compartida",
+      "impact": "medium",
+      "effort": "low",
+      "status": "open",
+      "evidence": "gunicorn corre con --workers 2 sobre LocMemCache (memoria por proceso), dividiendo contadores de throttling entre workers.",
+      "recommended_action": "Añadir Redis en Railway o usar django.core.cache.backends.db.DatabaseCache para rate-limiting consistente entre workers."
+    }
+  ]
+}

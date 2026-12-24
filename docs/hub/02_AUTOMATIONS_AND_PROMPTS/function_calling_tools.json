@@ -1,0 +1,131 @@
+{
+  "schema_version": "2.0.0-jarvis",
+  "sdk": "google-genai>=3.8.0 (Interactions API)",
+  "default_model": "gemini-4-hydrogen",
+  "destructive_tools": ["delete_section"],
+  "allowlisted_tools": [
+    {
+      "type": "function",
+      "name": "create_section",
+      "description": "Crea o actualiza una sección modular en KEFAI (y opcionalmente en el lienzo visual).",
+      "parameters": {
+        "type": "object",
+        "required": ["title"],
+        "properties": {
+          "title": { "type": "string", "maxLength": 200 },
+          "slug": { "type": "string", "maxLength": 120 },
+          "icon": { "type": "string", "default": "sparkles" },
+          "layout_json": { "type": "object" },
+          "sort_order": { "type": "integer", "default": 0 },
+          "metadata_json": { "type": "object" },
+          "sync_to_canvas": { "type": "boolean", "default": true }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "name": "update_section",
+      "description": "Actualiza título, ícono, orden, estado o layout JSON de una sección existente.",
+      "parameters": {
+        "type": "object",
+        "required": ["slug_or_id"],
+        "properties": {
+          "slug_or_id": { "type": "string" },
+          "title": { "type": "string" },
+          "icon": { "type": "string" },
+          "layout_json": { "type": "object" },
+          "sort_order": { "type": "integer" },
+          "is_enabled": { "type": "boolean" },
+          "metadata_json": { "type": "object" }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "name": "delete_section",
+      "description": "Elimina una sección dinámica. Requiere confirmación explícita (confirm=true).",
+      "parameters": {
+        "type": "object",
+        "required": ["slug_or_id"],
+        "properties": {
+          "slug_or_id": { "type": "string" },
+          "confirm": { "type": "boolean", "default": false }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "name": "upsert_widget",
+      "description": "Crea o actualiza un widget JSON dentro de una sección dinámica.",
+      "parameters": {
+        "type": "object",
+        "required": ["section_slug"],
+        "properties": {
+          "section_slug": { "type": "string" },
+          "widget_id": { "type": "string" },
+          "type": { "type": "string", "enum": ["kpi", "checklist", "notes", "quick_actions", "feed", "status", "custom"] },
+          "title": { "type": "string" },
+          "config_json": { "type": "object" },
+          "data_source_config": { "type": "object" },
+          "refresh_policy": { "type": "string", "enum": ["manual", "on_open", "interval_5m", "interval_15m", "realtime"] },
+          "sort_order": { "type": "integer", "default": 0 }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "name": "save_memory",
+      "description": "Guarda o actualiza un dato en la memoria estructurada a largo plazo del asistente.",
+      "parameters": {
+        "type": "object",
+        "required": ["key", "value_json"],
+        "properties": {
+          "category": { "type": "string", "default": "general" },
+          "key": { "type": "string" },
+          "value_json": { "type": "object" },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1, "default": 1.0 },
+          "source": { "type": "string", "default": "assistant" }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "name": "trigger_automation",
+      "description": "Ejecuta un flujo de automatización preconfigurado por slug o nombre.",
+      "parameters": {
+        "type": "object",
+        "required": ["flow_slug_or_name"],
+        "properties": {
+          "flow_slug_or_name": { "type": "string" },
+          "dry_run": { "type": "boolean", "default": false },
+          "params": { "type": "object" }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "name": "get_project_status",
+      "description": "Devuelve métricas en vivo del workspace, secciones dinámicas, memoria, DB y estado de Gemini.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "include_memory_summary": { "type": "boolean", "default": true }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "name": "add_workspace_task",
+      "description": "Añade una nueva tarea al lienzo visual de KEFAI (con categoría y fecha opcionales).",
+      "parameters": {
+        "type": "object",
+        "required": ["title"],
+        "properties": {
+          "title": { "type": "string", "maxLength": 300 },
+          "category": { "type": "string" },
+          "due": { "type": "string", "description": "YYYY-MM-DD, hoy o mañana" }
+        }
+      }
+    }
+  ]
+}

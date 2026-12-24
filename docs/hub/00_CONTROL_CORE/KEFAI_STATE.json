@@ -1,0 +1,70 @@
+{
+  "project": "KEFAI",
+  "version": "2.0.0-jarvis",
+  "synced_at": "2026-12-24T22:05:53.498493+00:00",
+  "github": {
+    "repo": "ixnds/KEFAI",
+    "url": "https://github.com/ixnds/KEFAI",
+    "branch": "main",
+    "commit_sha": "a6c417d",
+    "migrated_from": "Sai1ss/KEFAI"
+  },
+  "railway": {
+    "project_name": "kefai",
+    "project_id": "b7aed589-8e6a-4251-98eb-e75a95cc4298",
+    "environment": "production",
+    "environment_id": "218c8a60-3094-49ac-a9c3-16d76c66a865",
+    "app_service_id": "11e0cb63-86e8-4520-9d77-6b52da21985e",
+    "public_url": "https://kefai-app-production.up.railway.app",
+    "healthcheck_path": "/api/system/health/",
+    "database_service": "Postgres (PostgreSQL 18)"
+  },
+  "google_drive_hub": {
+    "KEFAI_HUB": "1k1nIZjsf5ZVP2Chco8P9op2Ll7xB4dTS",
+    "00_CONTROL_CORE": "1HK2Y0FWeGNadmSUrViPtZlA3SdhFpldz",
+    "01_ARCHITECTURE_AND_SCHEMAS": "1F2WqLYCDQold1rrxiRW18wURmf_-jBZk",
+    "02_AUTOMATIONS_AND_PROMPTS": "1cjmEgkOc9bMa2RnRkrfJqHcPwpfuZYo1",
+    "03_BACKUPS": "1H2E9-tgrKqQGuegYUdaTzuRRupARu8IF",
+    "config_snapshots": "1TDYyS7mV5s6LeDkgzYisoZ_mr8w1aFDC",
+    "db_schema_exports": "1RU2dE7j5SZMVuHXkKF9P-0TUJuWpieAY",
+    "04_ASSETS_AND_BRAND": "1yQEy-5Ig_4iKottjXv1-33KfwEP5JYW6",
+    "ios_pwa_icons": "1cMBvOiiFjit7BSGc6mBmWNUfeqrqIY7q",
+    "05_AUDITS": "1HTCehZg9pCjwIDIHDXLQahY6fuyNl4bd",
+    "audit_reports": "1-4N2Rw6M8-M_XnW3zmgUeHXNdqHbqr4x"
+  },
+  "database_tables": [
+    "workspace_app_workspacedocument",
+    "workspace_app_workspacesnapshot",
+    "workspace_app_quickaddtoken",
+    "kefai_dynamic_sections",
+    "kefai_dynamic_widgets",
+    "kefai_assistant_memory",
+    "kefai_automation_flows",
+    "kefai_command_logs"
+  ],
+  "active_modules": [
+    "visual-canvas-workspace",
+    "cloud-snapshots-history",
+    "pomodoro-focus-mode",
+    "shopping-mode",
+    "ios-quick-add-token",
+    "jarvis-gemini-command-orchestrator",
+    "dynamic-sections-widgets-crud",
+    "one-button-automations",
+    "continuous-audit-pipeline"
+  ],
+  "last_audit": {
+    "project": "KEFAI",
+    "audited_at": "2026-12-24T22:05:53.498493+00:00",
+    "commit_sha": "a6c417d",
+    "score": 100,
+    "ok": true,
+    "checks": {
+      "pwa_icons_present": true,
+      "no_tracked_env": true,
+      "django_check_ok": true,
+      "migrations_clean": true
+    },
+    "findings": []
+  }
+}

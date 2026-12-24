@@ -1,0 +1,114 @@
+{
+  "openapi_like_version": "2.0.0-jarvis",
+  "base_url_production": "https://kefai-app-production.up.railway.app",
+  "authentication": {
+    "web_session": "Django HttpOnly session cookie + X-CSRFToken header on mutating methods",
+    "bearer_token": "Authorization: Bearer <QuickAddToken (kefai_...) or KEFAI_ACTION_TOKEN> or X-KEFAI-Token header"
+  },
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/system/health",
+      "auth": "public",
+      "response_200": {
+        "status": "ok",
+        "app": "KEFAI",
+        "version": "2.0.0-jarvis",
+        "database": { "ok": true, "engine": "postgresql" },
+        "gemini": { "configured": true, "model": "gemini-4-hydrogen" },
+        "lastSync": "ISO-8601 | null",
+        "timestamp": "ISO-8601"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/api/assistant/command",
+      "auth": "session | bearer",
+      "request_body": {
+        "input": "string (required, max 2000 chars)",
+        "dry_run": "boolean (optional, default false)",
+        "confirm": "boolean (optional, required true for destructive actions)",
+        "context": "object (optional UI/device metadata)"
+      },
+      "response_200": {
+        "ok": "boolean",
+        "status": "completed | dry_run | confirmation_required | error",
+        "logId": "uuid",
+        "engine": "gemini | local_fallback",
+        "model": "string",
+        "reply": "string",
+        "parsedIntent": "object",
+        "executedTools": "array",
+        "confirmationRequired": "boolean",
+        "preview": "object | null",
+        "workspaceUpdated": "boolean",
+        "latencyMs": "integer"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/sections",
+      "auth": "session | bearer",
+      "query": { "all": "1 to include disabled sections" },
+      "response_200": { "sections": "DynamicSection[]" }
+    },
+    {
+      "method": "POST",
+      "path": "/api/sections",
+      "auth": "session | bearer",
+      "request_body": {
+        "title": "string",
+        "slug": "string (optional)",
+        "icon": "string (default sparkles)",
+        "layout_json": "object",
+        "sort_order": "integer",
+        "metadata_json": "object",
+        "sync_to_canvas": "boolean (default true)"
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/sections/{id_or_slug}",
+      "auth": "session | bearer",
+      "request_body": { "title": "string", "icon": "string", "layout_json": "object", "sort_order": "integer", "is_enabled": "boolean", "metadata_json": "object" }
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/sections/{id_or_slug}",
+      "auth": "session | bearer",
+      "query": { "confirm": "true (required; returns 409 preview otherwise)" }
+    },
+    {
+      "method": "POST",
+      "path": "/api/sections/{id_or_slug}/widgets",
+      "auth": "session | bearer",
+      "request_body": {
+        "widget_id": "uuid (optional for update)",
+        "type": "kpi | checklist | notes | quick_actions | feed | status | custom",
+        "title": "string",
+        "config_json": "object",
+        "data_source_config": "object",
+        "refresh_policy": "manual | on_open | interval_5m | interval_15m | realtime",
+        "sort_order": "integer"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/automations",
+      "auth": "session | bearer",
+      "response_200": { "automations": "AutomationFlow[]" }
+    },
+    {
+      "method": "POST",
+      "path": "/api/automations/run",
+      "auth": "session | bearer",
+      "request_body": { "slug": "string", "dry_run": "boolean", "params": "object" }
+    },
+    {
+      "method": "POST",
+      "path": "/api/system/audit",
+      "auth": "session | bearer",
+      "response_200": { "ok": "boolean", "score": "0..100", "database": "object", "gemini": "object", "metrics": "object", "findings": "array" }
+    }
+  ]
+}

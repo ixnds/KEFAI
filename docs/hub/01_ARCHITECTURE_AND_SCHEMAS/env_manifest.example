@@ -1,0 +1,28 @@
+# KEFAI Environment Manifest (NO SECRETS - configure real values in Railway Variables or local .env)
+
+# --- Core Django & Security ---
+DJANGO_SECRET_KEY=replace-with-a-64-char-random-secret-key
+DEBUG=0
+DJANGO_ALLOWED_HOSTS=kefai-app-production.up.railway.app
+ALLOWED_ORIGINS=https://kefai-app-production.up.railway.app
+DJANGO_CSRF_TRUSTED_ORIGINS=https://kefai-app-production.up.railway.app
+DJANGO_LOG_LEVEL=WARNING
+
+# --- Database (Railway injects via ${{Postgres.DATABASE_URL}}) ---
+DATABASE_URL=postgresql://postgres:replace-password@postgres.railway.internal:5432/railway
+
+# --- Gemini API (Jarvis AI Engine) ---
+GEMINI_API_KEY=replace-with-google-ai-studio-api-key
+GEMINI_MODEL=gemini-4-hydrogen
+
+# --- iOS Shortcuts & External Automation Token ---
+KEFAI_ACTION_TOKEN=replace-with-long-random-bearer-token
+KEFAI_ACTION_USER=replace-with-your-kefai-username
+
+# --- Telemetry / Hub Metadata ---
+KEFAI_VERSION=2.0.0-jarvis
+KEFAI_LAST_HUB_SYNC=
+
+# --- Optional Self-Hosted Docker Compose ---
+PUBLIC_DOMAIN=kefai.example.com
+POSTGRES_PASSWORD=replace-with-a-strong-random-alphanumeric-password
