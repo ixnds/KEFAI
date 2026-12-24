@@ -41,9 +41,9 @@ export const normalizeIcon = (raw) => {
 
 let libraryPromise = null;
 
-/** Carga diferida de la biblioteca completa (solo al abrir el selector). */
+/** Carga diferida del catálogo curado tree-shaken (reemplaza el bundle completo de 767 KB). */
 export const loadIconLibrary = () => {
-  libraryPromise = libraryPromise ?? import('lucide').then((module) => module.icons);
+  libraryPromise = libraryPromise ?? import('./iconCatalog').then((module) => module.CURATED_ICONS);
   return libraryPromise;
 };
 

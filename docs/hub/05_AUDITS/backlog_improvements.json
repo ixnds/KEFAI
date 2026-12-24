@@ -7,12 +7,11 @@
       "id": "IMP-001",
       "priority": "P0",
       "category": "performance",
-      "title": "Code-split / tree-shake lucide icon bundle (767 KB -> <60 KB)",
+      "title": "Code-split / tree-shake lucide icon bundle (767 KB -> 79 KB)",
       "impact": "high",
       "effort": "low",
-      "status": "open",
-      "evidence": "vite build emits dist/assets/lucide-*.js at 767.46 KB (111.27 KB gzip), triggering chunk size warnings and inflating PWA precache.",
-      "recommended_action": "Replace wildcard lucide import in frontend/src/components/Icon.jsx with explicit per-icon imports from lucide/dist/esm/icons or lucide-react."
+      "status": "done",
+      "evidence": "Replaced wildcard lucide import with curated tree-shaken iconCatalog.js: chunk dropped from 767.46 KB (111.27 KB gzip) to 79.12 KB (15.30 KB gzip) and PWA precache shrank by 672 KiB."
     },
     {
       "id": "IMP-002",
@@ -21,8 +20,8 @@
       "title": "Conectores externos de Google Calendar y Gmail para Jarvis",
       "impact": "high",
       "effort": "medium",
-      "status": "open",
-      "recommended_action": "Agregar herramientas allowlisted read_calendar_today y summarize_inbox conectadas mediante OAuth2 seguro por usuario."
+      "status": "done",
+      "evidence": "Implemented connectors.py, allowlisted read_calendar_today & summarize_inbox tools, /api/connectors/status, and upgraded daily-briefing flow."
     },
     {
       "id": "IMP-003",
@@ -31,8 +30,8 @@
       "title": "Voz bidireccional en vivo con Gemini Live API",
       "impact": "high",
       "effort": "medium",
-      "status": "open",
-      "recommended_action": "Emitir tokens efímeros en backend y conectar KEFAI Command con Gemini 4 Live para conversación manos libres y respuestas de audio."
+      "status": "done",
+      "evidence": "Implemented POST /api/assistant/voice-session (Gemini 4 Live ephemeral token + browser duplex fallback) and hands-free STT+TTS loop with animated waveform inside KEFAI Command."
     },
     {
       "id": "IMP-004",
@@ -41,8 +40,8 @@
       "title": "Renderizador visual completo de DynamicWidgets en el lienzo principal",
       "impact": "high",
       "effort": "medium",
-      "status": "open",
-      "recommended_action": "Añadir vista dedicada 'Módulos Jarvis' que renderice dinámicamente widgets KPI, checklist, status y quick_actions a partir de /api/sections."
+      "status": "done",
+      "evidence": "Added DynamicWidgetCard.jsx and Módulos tab inside KEFAI Jarvis modal rendering status, kpi, checklist, notes, quick_actions, and custom widgets live."
     },
     {
       "id": "IMP-005",

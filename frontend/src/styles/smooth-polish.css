@@ -1,0 +1,115 @@
+/*
+ * KEFAI Smooth UI Polish Layer
+ * Enhances surface depth, glassmorphic backdrop clarity, spring-eased hover/press
+ * micro-interactions, and crisp typography across desktop & mobile while fully
+ * respecting reduced-motion preferences and active theme tokens.
+ */
+
+:root {
+  --kefai-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --kefai-smooth-fast: 180ms var(--kefai-spring);
+  --kefai-smooth-med: 280ms var(--kefai-spring);
+}
+
+/* Smooth glassmorphic floating chrome */
+.workspace-app .topbar,
+.workspace-app .sidebar,
+.workspace-app .inspector,
+.workspace-app .mobile-workspace-nav {
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  transition: background-color 260ms ease, border-color 260ms ease, box-shadow 260ms ease;
+}
+
+/* Silky section cards with subtle elevation glide (never during active drag) */
+.workspace-app .section-card:not(.is-dragging) {
+  transition:
+    box-shadow var(--kefai-smooth-med),
+    border-color var(--kefai-smooth-fast),
+    transform var(--kefai-smooth-fast),
+    background-color 220ms ease;
+}
+
+.workspace-app .section-card:not(.is-dragging):hover {
+  box-shadow: var(--shadow-3);
+  border-color: color-mix(in oklab, var(--accent) 26%, var(--border-default));
+}
+
+/* Smooth interactive rows, buttons, and pills */
+.workspace-app .task-row,
+.workspace-app .sidebar-item,
+.workspace-app .palette-trigger,
+.workspace-app .save-badge,
+.workspace-app .theme-preset,
+.workspace-app .btn {
+  transition:
+    transform var(--kefai-smooth-fast),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow var(--kefai-smooth-fast),
+    color 160ms ease;
+}
+
+.workspace-app .btn:hover:not(:disabled),
+.workspace-app .palette-trigger:hover {
+  transform: translateY(-1px);
+}
+
+.workspace-app .btn:active:not(:disabled),
+.workspace-app .palette-trigger:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.workspace-app .task-row:hover {
+  background: var(--bg-hover);
+}
+
+/* Soft glassmorphic dialogs and popovers */
+.settings-dialog,
+.search-palette,
+.pomodoro-panel,
+.shopping-sheet {
+  backdrop-filter: blur(22px) saturate(155%);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  animation: kefai-modal-spring 240ms var(--kefai-spring) both;
+}
+
+.settings-backdrop,
+.palette-backdrop {
+  backdrop-filter: blur(8px) saturate(135%);
+  -webkit-backdrop-filter: blur(8px) saturate(135%);
+  animation: kefai-fade-in 180ms ease both;
+}
+
+/* Crisp focus pill & Pomodoro smooth lift */
+.pomodoro-pill {
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  transition: transform var(--kefai-smooth-fast), box-shadow var(--kefai-smooth-med);
+}
+
+.pomodoro-pill:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-3);
+}
+
+/* Respect user motion settings */
+@media (prefers-reduced-motion: reduce) {
+  .workspace-app *,
+  .settings-dialog,
+  .search-palette,
+  .pomodoro-panel,
+  .shopping-sheet,
+  .settings-backdrop,
+  .palette-backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+:root[data-reduce-motion="true"] .workspace-app *,
+:root[data-reduce-motion="true"] .settings-dialog,
+:root[data-reduce-motion="true"] .kefai-cmd-modal {
+  animation: none !important;
+  transition: none !important;
+}

@@ -11,9 +11,21 @@ DJANGO_LOG_LEVEL=WARNING
 # --- Database (Railway injects via ${{Postgres.DATABASE_URL}}) ---
 DATABASE_URL=postgresql://postgres:replace-password@postgres.railway.internal:5432/railway
 
-# --- Gemini API (Jarvis AI Engine) ---
+# --- Gemini API (Jarvis AI Engine & Live Voice) ---
 GEMINI_API_KEY=replace-with-google-ai-studio-api-key
 GEMINI_MODEL=gemini-4-hydrogen
+GEMINI_LIVE_MODEL=gemini-4-live
+GEMINI_LIVE_VOICE=Aoede
+
+# --- Optional External Connectors (Google Calendar & Gmail) ---
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_OAUTH_REFRESH_TOKEN=
+GOOGLE_CALENDAR_ID=primary
+GMAIL_IMAP_USER=
+GMAIL_APP_PASSWORD=
+GMAIL_IMAP_HOST=imap.gmail.com
+GMAIL_IMAP_MAILBOX=INBOX
 
 # --- iOS Shortcuts & External Automation Token ---
 KEFAI_ACTION_TOKEN=replace-with-long-random-bearer-token

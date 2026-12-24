@@ -1,5 +1,12 @@
 # KEFAI — Changelog Sync (GitHub <-> KEFAI_HUB)
 
+## 2026-12-24 — v2.1.0-jarvis (Escalado: Lucide -90%, Calendar/Gmail, Voz Bidireccional, Widgets & UI Smooth)
+- **Rendimiento PWA (`IMP-001`):** Reemplazado import wildcard `lucide` (767.46 KB) por `iconCatalog.js` curado y tree-shaken (79.12 KB, **-90%**), eliminando warnings de chunk y reduciendo el precaché PWA en 672 KiB.
+- **Conectores externos (`IMP-002`):** Añadido `backend/workspace_app/connectors.py` con herramientas allowlisted `read_calendar_today` (Google Calendar OAuth2 REST) y `summarize_inbox` (Gmail IMAP App Password / OAuth2 REST), endpoint `GET /api/connectors/status` y rutina `daily-briefing` enriquecida.
+- **Voz bidireccional (`IMP-003`):** Añadido `POST /api/assistant/voice-session` (tokens efímeros `gemini-4-live` + fallback dúplex del navegador) y modo manos libres STT + TTS con onda animada en `CommandPalette.jsx`.
+- **Renderizador de Widgets (`IMP-004`):** Añadido `DynamicWidgetCard.jsx` y pestaña **Módulos** en KEFAI Jarvis para renderizar y crear en vivo widgets `status`, `kpi`, `checklist`, `notes` y `quick_actions`.
+- **UI Smooth:** Añadido `smooth-polish.css` y actualizado `jarvis.css` con tokens dark/light nativos, glassmorphism con `backdrop-filter`, elevación suave y transiciones spring `cubic-bezier(0.22, 1, 0.36, 1)`.
+
 ## 2026-12-24 — v2.0.0-jarvis (Transformación Jarvis + Migración GitHub/Railway + KEFAI_HUB)
 - **GitHub:** Clonado completo de `Sai1ss/KEFAI` (`9de1142`, 36 commits) y creación de repositorio privado independiente `https://github.com/ixnds/KEFAI` configurado como `origin`.
 - **Railway:** Creado proyecto `kefai` (`b7aed589-8e6a-4251-98eb-e75a95cc4298`), desplegado PostgreSQL 18 (`Online`), creado servicio `kefai-app` (`11e0cb63-86e8-4520-9d77-6b52da21985e`) con dominio `https://kefai-app-production.up.railway.app` y variables base (`DATABASE_URL`, `DEBUG=0`, `GEMINI_MODEL=gemini-4-hydrogen`, `DJANGO_ALLOWED_HOSTS`, `ALLOWED_ORIGINS`).

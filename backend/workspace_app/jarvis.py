@@ -26,7 +26,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from . import quick_add
+from . import connectors, quick_add
 from .history import maybe_snapshot_before_save, validate_document
 from .models import (
     AssistantMemory,
@@ -132,6 +132,16 @@ class AddWorkspaceTaskArgs(StrictSchema):
     due: str | None = Field(default=None, max_length=32)
 
 
+class ReadCalendarTodayArgs(StrictSchema):
+    days_ahead: int = Field(default=1, ge=1, le=14)
+    timezone: str = Field(default='America/Santiago', max_length=64)
+
+
+class SummarizeInboxArgs(StrictSchema):
+    limit: int = Field(default=8, ge=1, le=20)
+    unread_only: bool = Field(default=True)
+
+
 # ---------------------------------------------------------------------------
 # Serialization helpers
 # ---------------------------------------------------------------------------
@@ -210,6 +220,8 @@ DEFAULT_FLOWS = [
         'trigger_config_json': {'icon': 'sun', 'quick_action': True},
         'action_pipeline_json': [
             {'tool': 'get_project_status', 'args': {'include_memory_summary': True}},
+            {'tool': 'read_calendar_today', 'args': {'days_ahead': 1}},
+            {'tool': 'summarize_inbox', 'args': {'limit': 5, 'unread_only': True}},
             {
                 'tool': 'save_memory',
                 'args': {
@@ -598,6 +610,18 @@ def _tool_add_workspace_task(user, args: AddWorkspaceTaskArgs, *, dry_run: bool,
     }
 
 
+def _tool_read_calendar_today(user, args: ReadCalendarTodayArgs, *, dry_run: bool, confirm: bool) -> dict[str, Any]:
+    if dry_run:
+        return {'ok': True, 'dry_run': True, 'action': 'read_calendar_today', 'days_ahead': args.days_ahead}
+    return connectors.read_calendar_today(days_ahead=args.days_ahead, tz_name=args.timezone)
+
+
+def _tool_summarize_inbox(user, args: SummarizeInboxArgs, *, dry_run: bool, confirm: bool) -> dict[str, Any]:
+    if dry_run:
+        return {'ok': True, 'dry_run': True, 'action': 'summarize_inbox', 'limit': args.limit}
+    return connectors.summarize_inbox(limit=args.limit, unread_only=args.unread_only)
+
+
 def _tool_trigger_automation(user, args: TriggerAutomationArgs, *, dry_run: bool, confirm: bool) -> dict[str, Any]:
     ensure_default_flows(user)
     target = args.flow_slug_or_name.strip()
@@ -683,6 +707,16 @@ TOOL_REGISTRY: dict[str, tuple[type[BaseModel], Any, str]] = {
         AddWorkspaceTaskArgs,
         _tool_add_workspace_task,
         'Añade una nueva tarea al lienzo visual de KEFAI (con categoría y fecha opcionales).',
+    ),
+    'read_calendar_today': (
+        ReadCalendarTodayArgs,
+        _tool_read_calendar_today,
+        'Lee los eventos próximos de Google Calendar (hoy o próximos días).',
+    ),
+    'summarize_inbox': (
+        SummarizeInboxArgs,
+        _tool_summarize_inbox,
+        'Resume correos no leídos o recientes de Gmail priorizando los urgentes.',
     ),
 }
 
@@ -899,7 +933,21 @@ def _run_deterministic_fallback(user, command_text: str, *, dry_run: bool, confi
         workspace_updated = bool(res.get('workspace_updated'))
         reply = f'Automatización «{res["flow"]["name"]}» ejecutada.' if res.get('ok') else res.get('error', 'Error al ejecutar flujo.')
 
-    # 5. Project / system status
+    # 5. External Connectors: Calendar & Gmail
+    elif re.search(r'(?:agenda|calendario|reuniones|eventos|calendar)', lower):
+        intent = 'read_calendar_today'
+        days = 7 if ('semana' in lower or 'week' in lower) else 1
+        res = execute_allowlisted_tool(user, 'read_calendar_today', {'days_ahead': days}, dry_run=dry_run, confirm=confirm)
+        executed_tools.append({'tool': 'read_calendar_today', 'arguments': {'days_ahead': days}, 'result': res})
+        reply = res.get('summary') or res.get('error') or 'Consulta de calendario completada.'
+
+    elif re.search(r'(?:correo|correos|gmail|inbox|bandeja|mails|emails)', lower):
+        intent = 'summarize_inbox'
+        res = execute_allowlisted_tool(user, 'summarize_inbox', {'limit': 8, 'unread_only': True}, dry_run=dry_run, confirm=confirm)
+        executed_tools.append({'tool': 'summarize_inbox', 'arguments': {'limit': 8, 'unread_only': True}, 'result': res})
+        reply = res.get('summary') or res.get('error') or 'Resumen de bandeja completado.'
+
+    # 6. Project / system status
     elif re.search(r'(?:estado|status|salud|health|resumen|summary)', lower):
         intent = 'get_project_status'
         res = execute_allowlisted_tool(user, 'get_project_status', {'include_memory_summary': True}, dry_run=dry_run, confirm=confirm)

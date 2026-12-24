@@ -5,11 +5,13 @@ from .jarvis_views import (
     AssistantMemoryView,
     AutomationListView,
     AutomationRunView,
+    ConnectorsStatusView,
     DynamicSectionDetailView,
     DynamicSectionListCreateView,
     DynamicWidgetUpsertView,
     SystemAuditView,
     SystemHealthView,
+    VoiceSessionView,
 )
 from .views import (
     AccountDeleteView,
@@ -34,7 +36,9 @@ urlpatterns = [
     re_path(r'^system/health/?$', SystemHealthView.as_view(), name='system-health'),
     re_path(r'^system/audit/?$', SystemAuditView.as_view(), name='system-audit'),
     re_path(r'^assistant/command/?$', AssistantCommandView.as_view(), name='assistant-command'),
+    re_path(r'^assistant/voice-session/?$', VoiceSessionView.as_view(), name='assistant-voice-session'),
     re_path(r'^assistant/memory/?$', AssistantMemoryView.as_view(), name='assistant-memory'),
+    re_path(r'^connectors/status/?$', ConnectorsStatusView.as_view(), name='connectors-status'),
     re_path(r'^sections/?$', DynamicSectionListCreateView.as_view(), name='dynamic-sections'),
     re_path(r'^sections/(?P<section_ref>[^/]+)/widgets/?$', DynamicWidgetUpsertView.as_view(), name='dynamic-widgets'),
     re_path(r'^sections/(?P<section_ref>[^/]+)/?$', DynamicSectionDetailView.as_view(), name='dynamic-section-detail'),

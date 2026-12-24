@@ -20,6 +20,7 @@ import './styles/performance.css';
 import './styles/palette.css';
 import './styles/brand.css';
 import './styles/jarvis.css';
+import './styles/smooth-polish.css';
 import App from './App';
 import { hideBootSplash } from './lib/splash';
 

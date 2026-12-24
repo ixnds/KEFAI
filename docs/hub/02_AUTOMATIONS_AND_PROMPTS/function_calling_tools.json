@@ -126,6 +126,30 @@
           "due": { "type": "string", "description": "YYYY-MM-DD, hoy o mañana" }
         }
       }
+    },
+    {
+      "type": "function",
+      "name": "read_calendar_today",
+      "description": "Lee los eventos próximos de Google Calendar (hoy o próximos días).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "days_ahead": { "type": "integer", "minimum": 1, "maximum": 14, "default": 1 },
+          "timezone": { "type": "string", "default": "America/Santiago" }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "name": "summarize_inbox",
+      "description": "Resume correos no leídos o recientes de Gmail priorizando los urgentes.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "limit": { "type": "integer", "minimum": 1, "maximum": 20, "default": 8 },
+          "unread_only": { "type": "boolean", "default": true }
+        }
+      }
     }
   ]
 }

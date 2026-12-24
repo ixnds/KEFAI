@@ -109,6 +109,18 @@
       "path": "/api/system/audit",
       "auth": "session | bearer",
       "response_200": { "ok": "boolean", "score": "0..100", "database": "object", "gemini": "object", "metrics": "object", "findings": "array" }
+    },
+    {
+      "method": "GET",
+      "path": "/api/connectors/status",
+      "auth": "session | bearer",
+      "response_200": { "connectors": { "google_calendar": "object", "gmail": "object", "gemini_live_voice": "object" } }
+    },
+    {
+      "method": "POST",
+      "path": "/api/assistant/voice-session",
+      "auth": "session | bearer",
+      "response_200": { "ok": "boolean", "mode": "gemini_live_ephemeral | browser_duplex", "model": "string", "voice": "string" }
     }
   ]
 }

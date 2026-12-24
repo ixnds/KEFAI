@@ -177,3 +177,13 @@ export const runAutomation = (slug, { dryRun = false, params = {} } = {}) =>
   apiRequest('/automations/run', { method: 'POST', csrf: true, body: { slug, dry_run: dryRun, params } });
 export const getSystemHealth = () => apiRequest('/system/health');
 export const runSystemAudit = () => apiRequest('/system/audit', { method: 'POST', csrf: true, body: {} });
+export const getConnectorsStatus = () =>
+  apiRequest('/connectors/status').then((payload) => payload?.connectors ?? null);
+export const createVoiceSession = () =>
+  apiRequest('/assistant/voice-session', { method: 'POST', csrf: true, body: {} });
+export const upsertDynamicWidget = (sectionRef, payload) =>
+  apiRequest(`/sections/${encodeURIComponent(sectionRef)}/widgets`, {
+    method: 'POST',
+    csrf: true,
+    body: payload,
+  });

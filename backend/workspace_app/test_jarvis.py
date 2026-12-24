@@ -196,3 +196,36 @@ class JarvisDynamicApiTests(TestCase):
         )
         self.assertEqual(res.status_code, 200)
         self.assertTrue(json.loads(res.content)['ok'])
+
+    @mock.patch.dict(os.environ, {'GEMINI_API_KEY': '', 'GOOGLE_OAUTH_ACCESS_TOKEN': '', 'GMAIL_IMAP_USER': ''}, clear=False)
+    def test_connectors_status_calendar_gmail_and_voice_session(self):
+        status_res = self.client.get('/api/connectors/status', **self.auth_headers)
+        self.assertEqual(status_res.status_code, 200)
+        connectors_data = json.loads(status_res.content)['connectors']
+        self.assertIn('google_calendar', connectors_data)
+        self.assertIn('gmail', connectors_data)
+        self.assertIn('gemini_live_voice', connectors_data)
+
+        cal_res = self.client.post(
+            '/api/assistant/command',
+            {'input': 'revisa mi agenda de hoy'},
+            format='json',
+            **self.auth_headers,
+        )
+        self.assertEqual(cal_res.status_code, 200)
+        self.assertEqual(json.loads(cal_res.content)['executedTools'][0]['tool'], 'read_calendar_today')
+
+        mail_res = self.client.post(
+            '/api/assistant/command',
+            {'input': 'resume mis correos en gmail'},
+            format='json',
+            **self.auth_headers,
+        )
+        self.assertEqual(mail_res.status_code, 200)
+        self.assertEqual(json.loads(mail_res.content)['executedTools'][0]['tool'], 'summarize_inbox')
+
+        voice_res = self.client.post('/api/assistant/voice-session', {}, format='json', **self.auth_headers)
+        self.assertEqual(voice_res.status_code, 200)
+        voice_data = json.loads(voice_res.content)
+        self.assertTrue(voice_data['ok'])
+        self.assertEqual(voice_data['mode'], 'browser_duplex')

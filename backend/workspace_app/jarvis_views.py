@@ -23,7 +23,7 @@ from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 
-from . import jarvis
+from . import connectors, jarvis
 from .auth_helpers import authenticate_jarvis_request, is_rate_limited
 from .models import AssistantMemory, AutomationFlow, CommandLog, DynamicSection, DynamicWidget
 
@@ -330,3 +330,31 @@ class SystemAuditView(View):
             return error
         report = jarvis.run_system_audit(user)
         return JsonResponse(report, json_dumps_params={'ensure_ascii': False})
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class ConnectorsStatusView(View):
+    """GET /api/connectors/status — Non-sensitive status of Calendar, Gmail, and Live Voice."""
+
+    def get(self, request):
+        user, _mode, error = authenticate_jarvis_request(request, require_csrf_for_session=False)
+        if error:
+            return error
+        return JsonResponse(
+            {'connectors': connectors.get_connectors_status()},
+            json_dumps_params={'ensure_ascii': False},
+        )
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class VoiceSessionView(View):
+    """POST /api/assistant/voice-session — Create a Gemini 4 Live or browser duplex voice session."""
+
+    def post(self, request):
+        user, _mode, error = authenticate_jarvis_request(request, require_csrf_for_session=True)
+        if error:
+            return error
+        if is_rate_limited('voice-session', user.pk, limit=20, window_seconds=60):
+            return JsonResponse({'error': 'Demasiadas sesiones de voz seguidas.'}, status=429)
+        descriptor = connectors.create_live_voice_session_descriptor()
+        return JsonResponse(descriptor, json_dumps_params={'ensure_ascii': False})
