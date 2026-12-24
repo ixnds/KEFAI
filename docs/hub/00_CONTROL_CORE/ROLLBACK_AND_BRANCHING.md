@@ -1,0 +1,35 @@
+# KEFAI — Estrategia de Ramas por Fases y Rollback Seguro
+
+Esta arquitectura garantiza que siempre puedas volver en segundos a cualquier hito estable si un cambio futuro introduce un problema.
+
+## Mapa Oficial de Ramas de Fases y Tags
+
+| Fase | Rama estable | Tag inmutable | Commit base | Contenido verificado |
+| :--- | :--- | :--- | :--- | :--- |
+| **Fase 0** | `phase/0-legacy-baseline` | `v1.0.0-legacy` | `9de1142` | Copia exacta original de `Sai1ss/KEFAI` (36 commits previos, sin Jarvis). |
+| **Fase 1** | `phase/1-jarvis-core-pwa` | `v2.0.0-jarvis-core` | `5fc089b` | 5 modelos Jarvis, Gemini Interactions API, KEFAI Command UX e iconos PWA reales + `favicon.ico`. |
+| **Fase 2** | `phase/2-devops-audit-hub` | `v2.0.1-devops-hub` | `1c58f81` | Workflows CI/CD (`ci_verify.yml`, `audit_and_sync.yml`), auditoría continua y espejo `KEFAI_HUB`. |
+| **Fase 3** | `phase/3-scale-voice-widgets-ui` | `v2.1.0-scale-ui` | `0a1c1cd` | Lucide -90%, conectores Calendar/Gmail, Voz Bidireccional Live, renderizador `DynamicWidget` y UI glassmorphism smooth. |
+| **Fase 4** | `phase/4-branded-password-reset` | `v2.2.0-password-reset` | `main` (v2.2) | Sistema de recuperación de contraseña con correo HTML profesional KEFAI y UI en `AuthGate`. |
+| **Producción** | `main` | — | Última fase estable | Rama conectada al despliegue automático en Railway (`kefai-app`). |
+
+---
+
+## Cómo hacer Rollback en menos de 30 segundos
+
+### Opción A — Rollback instantáneo en Railway (recomendado en emergencias)
+1. Abre <https://railway.com/project/b7aed589-8e6a-4251-98eb-e75a95cc4298> → **`kefai-app`** → pestaña **Deployments**.
+2. En el despliegue anterior marcado como **SUCCESS**, toca `⋯` → **Rollback**. En ~10 segundos Railway vuelve a esa imagen exacta sin reconstruir.
+
+### Opción B — Volver a una fase específica en GitHub (`main`)
+```powershell
+cd "C:\Users\tomas\OneDrive\Desktop\IA PROJECTS\KEFAI"
+git checkout main
+git reset --hard phase/3-scale-voice-widgets-ui   # o cualquier rama phase/*
+git push --force-with-lease origin main
+```
+
+### Regla para futuros cambios (Fase 5 en adelante)
+1. Desarrollar siempre cada fase nueva sobre una rama `phase/N-nombre` (o `feature/nombre`).
+2. Verificar con `python manage.py test`, `npm run build` y `python scripts/audit_kefai.py`.
+3. Mergear a `main` y crear su tag `v2.X.0-...` para congelar el punto de retorno.

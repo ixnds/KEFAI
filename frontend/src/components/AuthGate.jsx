@@ -5,8 +5,10 @@ import SplashScreen from './SplashScreen';
 import Icon from './Icon';
 import {
   apiRequest,
+  confirmPasswordReset,
   getCurrentAccount,
   getWorkspaceDocument,
+  requestPasswordReset,
   saveWorkspaceDocument,
 } from '../lib/api';
 import { createEmptyDocument } from '../lib/document';
@@ -57,7 +59,160 @@ const writeLastUsername = (value) => {
   }
 };
 
-function AuthForm({ online, error, onSubmit, onLocalMode, onRetry, offlineAccount, busy }) {
+const readResetParams = () => {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const uid = params.get('reset_uid')?.trim() || '';
+    const token = params.get('reset_token')?.trim() || '';
+    return uid && token ? { uid, token } : null;
+  } catch {
+    return null;
+  }
+};
+
+const clearResetParamsFromUrl = () => {
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('reset_uid');
+    url.searchParams.delete('reset_token');
+    window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+  } catch {
+    // ignore
+  }
+};
+
+function ForgotPasswordForm({ online, onBack }) {
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [sentMessage, setSentMessage] = useState('');
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const res = await requestPasswordReset(email.trim());
+      setSentMessage(res.message || 'Te enviamos un enlace seguro a tu correo.');
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="auth-form auth-reset-panel" onSubmit={handleSubmit}>
+      <div className="auth-reset-header">
+        <h2>Recuperar contraseña</h2>
+        <p>Escribe el correo de tu cuenta y te enviaremos un enlace seguro de un solo uso válido por 60 minutos.</p>
+      </div>
+      {sentMessage ? (
+        <div className="auth-success-banner" role="status">
+          <Icon name="checkCircle" size={16} />
+          <span>{sentMessage}</span>
+        </div>
+      ) : (
+        <>
+          <label>
+            <span>Correo electrónico</span>
+            <input
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              autoFocus
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="tu-correo@gmail.com"
+            />
+          </label>
+          {error ? <p className="auth-error" role="alert">{error}</p> : null}
+          <button className="auth-submit" type="submit" disabled={busy || !online || !email.trim()}>
+            {busy ? 'Enviando enlace…' : 'Enviar enlace de recuperación'}
+            <Icon name="arrowRight" size={16} />
+          </button>
+        </>
+      )}
+      <button type="button" className="auth-local-button" onClick={onBack}>
+        Volver a iniciar sesión
+      </button>
+    </form>
+  );
+}
+
+function ResetPasswordConfirmForm({ resetParams, online, onCompleted, onCancel }) {
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (newPassword.length < 10) {
+      setError('La contraseña debe tener al menos 10 caracteres.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError('Las contraseñas no coinciden.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const res = await confirmPasswordReset(resetParams.uid, resetParams.token, newPassword);
+      clearResetParamsFromUrl();
+      if (res.username) writeLastUsername(res.username);
+      onCompleted(res.message || 'Tu contraseña se actualizó correctamente. Ya puedes iniciar sesión.');
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="auth-form auth-reset-panel" onSubmit={handleSubmit}>
+      <div className="auth-reset-header">
+        <h2>Crea tu nueva contraseña</h2>
+        <p>Elige una nueva clave de al menos 10 caracteres para recuperar el acceso a tu espacio KEFAI.</p>
+      </div>
+      <label>
+        <span>Nueva contraseña</span>
+        <input
+          type="password"
+          required
+          minLength={10}
+          autoComplete="new-password"
+          autoFocus
+          value={newPassword}
+          onChange={(event) => setNewPassword(event.target.value)}
+        />
+      </label>
+      <label>
+        <span>Confirmar nueva contraseña</span>
+        <input
+          type="password"
+          required
+          minLength={10}
+          autoComplete="new-password"
+          value={confirmPassword}
+          onChange={(event) => setConfirmPassword(event.target.value)}
+        />
+      </label>
+      {error ? <p className="auth-error" role="alert">{error}</p> : null}
+      <button className="auth-submit" type="submit" disabled={busy || !online}>
+        {busy ? 'Guardando clave…' : 'Guardar nueva contraseña'}
+        <Icon name="arrowRight" size={16} />
+      </button>
+      <button type="button" className="auth-local-button" onClick={onCancel}>
+        Volver a iniciar sesión
+      </button>
+    </form>
+  );
+}
+
+function AuthForm({ online, error, notice, onSubmit, onForgotPassword, onLocalMode, onRetry, offlineAccount, busy }) {
   const [registering, setRegistering] = useState(false);
   const [lastUsername, setLastUsername] = useState(readLastUsername);
   const returning = !registering && Boolean(lastUsername);
@@ -139,7 +294,19 @@ function AuthForm({ online, error, onSubmit, onLocalMode, onRetry, offlineAccoun
           <small>Entrarás directo a tu espacio durante 6 meses. Desactívalo en equipos compartidos.</small>
         </span>
       </label>
-      {registering ? <p className="auth-hint">Usa al menos 10 caracteres. El servidor guarda un hash seguro, no la contraseña original.</p> : null}
+      {registering ? <p className="auth-hint">Usa al menos 10 caracteres. El servidor guarda un hash seguro, no la contraseña original.</p> : (
+        <div className="auth-forgot-row">
+          <button type="button" className="auth-forgot-link" onClick={onForgotPassword}>
+            ¿Olvidaste tu contraseña?
+          </button>
+        </div>
+      )}
+      {notice ? (
+        <div className="auth-success-banner" role="status">
+          <Icon name="checkCircle" size={16} />
+          <span>{notice}</span>
+        </div>
+      ) : null}
       {error ? <p className="auth-error" role="alert">{error}</p> : null}
       <button className="auth-submit" type="submit" disabled={busy || !online}>
         {busy ? 'Conectando…' : registering ? 'Crear cuenta segura' : 'Entrar a mi espacio'}
@@ -175,6 +342,9 @@ function AuthGate({ children }) {
   const [migration, setMigration] = useState(null);
   const [waking, setWaking] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [forgotMode, setForgotMode] = useState(false);
+  const [resetParams, setResetParams] = useState(readResetParams);
+  const [authNotice, setAuthNotice] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -336,13 +506,42 @@ function AuthGate({ children }) {
                 Empezar con un espacio vacío
               </button>
             </div>
+          ) : resetParams ? (
+            <ResetPasswordConfirmForm
+              resetParams={resetParams}
+              online={online}
+              onCompleted={(message) => {
+                setResetParams(null);
+                setForgotMode(false);
+                setAuthNotice(message);
+                setError('');
+              }}
+              onCancel={() => {
+                clearResetParamsFromUrl();
+                setResetParams(null);
+              }}
+            />
+          ) : forgotMode ? (
+            <ForgotPasswordForm
+              online={online}
+              onBack={() => {
+                setForgotMode(false);
+                setError('');
+              }}
+            />
           ) : (
             <AuthForm
               online={online}
               error={error}
+              notice={authNotice}
               offlineAccount={offlineAccount}
               busy={busy}
               onSubmit={finishLogin}
+              onForgotPassword={() => {
+                setAuthNotice('');
+                setError('');
+                setForgotMode(true);
+              }}
               onLocalMode={useLocalMode}
               onRetry={retryConnection}
             />

@@ -27,6 +27,18 @@ GMAIL_APP_PASSWORD=
 GMAIL_IMAP_HOST=imap.gmail.com
 GMAIL_IMAP_MAILBOX=INBOX
 
+# --- Branded Password Reset Email (Gmail SMTP or Resend HTTPS API) ---
+# Option A: Gmail SMTP (reuses GMAIL_IMAP_USER / GMAIL_APP_PASSWORD if set, or configure explicitly)
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USE_TLS=1
+EMAIL_HOST_USER=
+EMAIL_HOST_PASSWORD=
+DEFAULT_FROM_EMAIL=KEFAI <no-reply@kefai.app>
+# Option B: Resend HTTPS API (recommended over HTTPS 443)
+RESEND_API_KEY=
+FRONTEND_BASE_URL=https://kefai-app-production.up.railway.app
+
 # --- iOS Shortcuts & External Automation Token ---
 KEFAI_ACTION_TOKEN=replace-with-long-random-bearer-token
 KEFAI_ACTION_USER=replace-with-your-kefai-username

@@ -1,5 +1,10 @@
 # KEFAI — Changelog Sync (GitHub <-> KEFAI_HUB)
 
+## 2026-12-24 — v2.2.0-jarvis (Recuperación de Contraseña Branded por Correo)
+- **Backend (`password_reset.py`):** Flujo completo de restablecimiento con token criptográfico de un solo uso (HMAC-SHA256, caducidad 60 min, rate limit 5/15min, anti-enumeración) en `POST /api/auth/password-reset/` y `POST /api/auth/password-reset/confirm/`.
+- **Email HTML profesional KEFAI:** Diseño responsive con CSS inline para Gmail/Apple Mail/Outlook: paleta `#fbf7f4` / `#f5865f`, logotipo real de KEFAI, CTA destacado, aviso de seguridad de un solo uso y enlace fallback en texto plano. Soporta Gmail SMTP y Resend HTTPS API (`RESEND_API_KEY`).
+- **Frontend (`AuthGate.jsx`):** Enlace «¿Olvidaste tu contraseña?», formulario de recuperación y detección automática de `?reset_uid=...&reset_token=...` para definir nueva clave.
+
 ## 2026-12-24 — v2.1.0-jarvis (Escalado: Lucide -90%, Calendar/Gmail, Voz Bidireccional, Widgets & UI Smooth)
 - **Rendimiento PWA (`IMP-001`):** Reemplazado import wildcard `lucide` (767.46 KB) por `iconCatalog.js` curado y tree-shaken (79.12 KB, **-90%**), eliminando warnings de chunk y reduciendo el precaché PWA en 672 KiB.
 - **Conectores externos (`IMP-002`):** Añadido `backend/workspace_app/connectors.py` con herramientas allowlisted `read_calendar_today` (Google Calendar OAuth2 REST) y `summarize_inbox` (Gmail IMAP App Password / OAuth2 REST), endpoint `GET /api/connectors/status` y rutina `daily-briefing` enriquecida.

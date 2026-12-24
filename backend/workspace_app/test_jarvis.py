@@ -229,3 +229,78 @@ class JarvisDynamicApiTests(TestCase):
         voice_data = json.loads(voice_res.content)
         self.assertTrue(voice_data['ok'])
         self.assertEqual(voice_data['mode'], 'browser_duplex')
+
+
+class PasswordResetFlowTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='tomas_kefai',
+            email='makowbrao@gmail.com',
+            password='Old-Safe-Password-2026!',
+        )
+        self.client = APIClient(enforce_csrf_checks=True)
+        csrf_res = self.client.get('/api/auth/csrf/')
+        self.csrf = json.loads(csrf_res.content)['csrfToken']
+
+    def test_password_reset_sends_branded_html_email_and_resets_password_once(self):
+        from urllib.parse import parse_qs, urlparse
+        from django.core import mail
+
+        with self.settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend'):
+            req_res = self.client.post(
+                '/api/auth/password-reset/',
+                {'email': 'makowbrao@gmail.com'},
+                format='json',
+                HTTP_X_CSRFTOKEN=self.csrf,
+            )
+            self.assertEqual(req_res.status_code, 200)
+            self.assertEqual(len(mail.outbox), 1)
+            sent = mail.outbox[0]
+            self.assertEqual(sent.to, ['makowbrao@gmail.com'])
+            self.assertIn('KEFAI', sent.subject)
+            self.assertEqual(len(sent.alternatives), 1)
+            html_body, mimetype = sent.alternatives[0]
+            self.assertEqual(mimetype, 'text/html')
+            self.assertIn('#f5865f', html_body)
+            self.assertIn('icon-192.png', html_body)
+            self.assertIn('Crear nueva contraseña', html_body)
+
+            # Extract uid + token from the emailed link
+            link_line = next(line.strip() for line in sent.body.splitlines() if 'reset_uid=' in line)
+            qs = parse_qs(urlparse(link_line).query)
+            uid = qs['reset_uid'][0]
+            token = qs['reset_token'][0]
+
+        # Confirm reset with new password
+        confirm_res = self.client.post(
+            '/api/auth/password-reset/confirm/',
+            {'uid': uid, 'token': token, 'newPassword': 'Brand-New-Strong-2026!'},
+            format='json',
+            HTTP_X_CSRFTOKEN=self.csrf,
+        )
+        self.assertEqual(confirm_res.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('Brand-New-Strong-2026!'))
+
+        # Token is single-use: replaying it must fail
+        replay_res = self.client.post(
+            '/api/auth/password-reset/confirm/',
+            {'uid': uid, 'token': token, 'newPassword': 'Another-Password-2026!'},
+            format='json',
+            HTTP_X_CSRFTOKEN=self.csrf,
+        )
+        self.assertEqual(replay_res.status_code, 400)
+
+    def test_unknown_email_does_not_enumerate_and_sends_no_mail(self):
+        from django.core import mail
+
+        with self.settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend'):
+            res = self.client.post(
+                '/api/auth/password-reset/',
+                {'email': 'nobody@example.test'},
+                format='json',
+                HTTP_X_CSRFTOKEN=self.csrf,
+            )
+            self.assertEqual(res.status_code, 200)
+            self.assertEqual(len(mail.outbox), 0)

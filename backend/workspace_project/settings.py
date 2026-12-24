@@ -210,6 +210,25 @@ KEFAI_VERSION = environ.get('KEFAI_VERSION', '2.0.0-jarvis')
 GEMINI_MODEL = environ.get('GEMINI_MODEL', 'gemini-4-hydrogen')
 KEFAI_LAST_HUB_SYNC = environ.get('KEFAI_LAST_HUB_SYNC', '')
 
+# Recuperación de contraseña con enlace seguro de un solo uso (caduca en 60 minutos).
+PASSWORD_RESET_TIMEOUT = 60 * 60
+EMAIL_HOST_USER = environ.get('EMAIL_HOST_USER', environ.get('GMAIL_IMAP_USER', '')).strip()
+EMAIL_HOST_PASSWORD = environ.get('EMAIL_HOST_PASSWORD', environ.get('GMAIL_APP_PASSWORD', '')).strip()
+EMAIL_HOST = environ.get('EMAIL_HOST', 'smtp.gmail.com' if EMAIL_HOST_USER else '').strip()
+EMAIL_PORT = int(environ.get('EMAIL_PORT', '587'))
+EMAIL_USE_TLS = environ.get('EMAIL_USE_TLS', '1') != '0'
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = environ.get(
+    'DEFAULT_FROM_EMAIL',
+    f'KEFAI <{EMAIL_HOST_USER}>' if EMAIL_HOST_USER else 'KEFAI <no-reply@kefai.app>',
+)
+EMAIL_BACKEND = environ.get(
+    'EMAIL_BACKEND',
+    'django.core.mail.backends.smtp.EmailBackend'
+    if (EMAIL_HOST and EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)
+    else 'django.core.mail.backends.console.EmailBackend',
+)
+
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.SessionAuthentication',

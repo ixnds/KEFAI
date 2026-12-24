@@ -22,7 +22,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import quick_add, throttle
+from . import password_reset, quick_add, throttle
 from .history import (
     create_snapshot,
     maybe_snapshot_before_save,
@@ -267,6 +267,92 @@ class PasswordChangeView(View):
         request.user.save(update_fields=['password'])
         update_session_auth_hash(request, request.user)
         return JsonResponse({'ok': True})
+
+
+@method_decorator(csrf_protect, name='dispatch')
+class PasswordResetRequestView(View):
+    """POST /api/auth/password-reset/ — Envía un enlace branded de recuperación al correo."""
+
+    GENERIC_MESSAGE = (
+        'Si existe una cuenta registrada con ese correo, te enviamos un enlace seguro '
+        'para crear una nueva contraseña (revisa también Spam o Promociones).'
+    )
+
+    def post(self, request):
+        data = _body(request)
+        if data is None:
+            return JsonResponse({'error': 'El contenido debe ser JSON.'}, status=400)
+        email_addr = str(data.get('email', '')).strip().lower()
+        if not email_addr or '@' not in email_addr or len(email_addr) > 254:
+            return JsonResponse({'error': 'Escribe un correo electrónico válido.'}, status=400)
+
+        if password_reset.is_reset_rate_limited(request, email_addr):
+            return JsonResponse(
+                {'error': 'Has solicitado demasiados enlaces seguidos. Espera 15 minutos e inténtalo de nuevo.'},
+                status=429,
+            )
+
+        user = User.objects.filter(email__iexact=email_addr, is_active=True).first()
+        if user is not None:
+            try:
+                password_reset.send_password_reset_email(request, user)
+            except Exception:  # noqa: BLE001
+                password_reset.logger.exception('Failed to send password reset email.')
+                return JsonResponse(
+                    {
+                        'error': (
+                            'El servidor aún no tiene configurado el envío de correo (SMTP/Resend). '
+                            'Configura EMAIL_HOST_USER y EMAIL_HOST_PASSWORD (o RESEND_API_KEY) en Railway.'
+                        )
+                    },
+                    status=503,
+                )
+
+        return JsonResponse({'ok': True, 'message': self.GENERIC_MESSAGE}, json_dumps_params={'ensure_ascii': False})
+
+
+@method_decorator(csrf_protect, name='dispatch')
+class PasswordResetConfirmView(View):
+    """POST /api/auth/password-reset/confirm/ — Verifica el token de un solo uso y guarda la nueva clave."""
+
+    def post(self, request):
+        data = _body(request)
+        if data is None:
+            return JsonResponse({'error': 'El contenido debe ser JSON.'}, status=400)
+        uid = str(data.get('uid', '')).strip()
+        token = str(data.get('token', '')).strip()
+        new_password = data.get('newPassword')
+        if not uid or not token or not isinstance(new_password, str):
+            return JsonResponse({'error': 'Faltan datos del enlace o la nueva contraseña.'}, status=400)
+        if len(new_password) < 10:
+            return JsonResponse({'error': 'La nueva contraseña debe tener al menos 10 caracteres.'}, status=400)
+
+        user = password_reset.verify_reset_token(uid, token)
+        if user is None:
+            return JsonResponse(
+                {'error': 'Este enlace ya caducó o fue utilizado. Solicita uno nuevo desde «¿Olvidaste tu contraseña?».'},
+                status=400,
+            )
+
+        try:
+            password_validation.validate_password(new_password, user)
+        except ValidationError:
+            return JsonResponse(
+                {'error': 'La contraseña es demasiado común o se parece a tus datos. Elige una más segura.'},
+                status=400,
+            )
+
+        user.set_password(new_password)
+        user.save(update_fields=['password'])
+        throttle.reset(request, user.get_username())
+        return JsonResponse(
+            {
+                'ok': True,
+                'username': user.get_username(),
+                'message': 'Tu contraseña se actualizó correctamente. Ya puedes iniciar sesión.',
+            },
+            json_dumps_params={'ensure_ascii': False},
+        )
 
 
 @method_decorator(csrf_protect, name='dispatch')

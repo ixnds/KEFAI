@@ -124,6 +124,14 @@ export const restoreHistory = (id) =>
 // Gestión de la cuenta.
 export const changePassword = (currentPassword, newPassword) =>
   apiRequest('/auth/password/', { method: 'POST', csrf: true, body: { currentPassword, newPassword } });
+export const requestPasswordReset = (email) =>
+  apiRequest('/auth/password-reset/', { method: 'POST', csrf: true, body: { email } });
+export const confirmPasswordReset = (uid, token, newPassword) =>
+  apiRequest('/auth/password-reset/confirm/', {
+    method: 'POST',
+    csrf: true,
+    body: { uid, token, newPassword },
+  });
 export const deleteAccount = (password) =>
   apiRequest('/auth/account/', { method: 'DELETE', csrf: true, body: { password } });
 
