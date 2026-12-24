@@ -11,7 +11,8 @@ Esta arquitectura garantiza que siempre puedas volver en segundos a cualquier hi
 | **Fase 2** | `phase/2-devops-audit-hub` | `v2.0.1-devops-hub` | `1c58f81` | Workflows CI/CD (`ci_verify.yml`, `audit_and_sync.yml`), auditoría continua y espejo `KEFAI_HUB`. |
 | **Fase 3** | `phase/3-scale-voice-widgets-ui` | `v2.1.0-scale-ui` | `0a1c1cd` | Lucide -90%, conectores Calendar/Gmail, Voz Bidireccional Live, renderizador `DynamicWidget` y UI glassmorphism smooth. |
 | **Fase 4** | `phase/4-branded-password-reset` | `v2.2.0-password-reset` | `bbd58cf` | Sistema de recuperación de contraseña con correo HTML profesional KEFAI y UI en `AuthGate`. |
-| **Fase 5** | `phase/5-fluid-60fps-perf` | `v2.3.0-fluid-perf` | `main` (v2.3) | Fluidez 60fps sin blur GPU en chrome fijo, code-splitting (`-46.6%` JS inicial), fuentes no bloqueantes y splash rápido. |
+| **Fase 5** | `phase/5-fluid-60fps-perf` | `v2.3.0-fluid-perf` | `3d3dc9a` | Fluidez 60fps sin blur GPU en chrome fijo, code-splitting (`-46.6%` JS inicial), fuentes no bloqueantes y splash rápido. |
+| **Fase 6** | `phase/6-ux-polish-qa-tester` | `v2.4.0-ux-qa` | `main` (v2.4) | TopBar+Portal KEFAI Command (sin franja inferior), pulido UX completo, widgets persistentes, CRUD módulos, skill `kefai-qa-tester` y skills en Drive. |
 | **Producción** | `main` | — | Última fase estable | Rama conectada al despliegue automático en Railway (`kefai-app`). |
 
 ---

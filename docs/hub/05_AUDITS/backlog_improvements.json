@@ -64,6 +64,16 @@
       "status": "open",
       "evidence": "gunicorn corre con --workers 2 sobre LocMemCache (memoria por proceso), dividiendo contadores de throttling entre workers.",
       "recommended_action": "Añadir Redis en Railway o usar django.core.cache.backends.db.DatabaseCache para rate-limiting consistente entre workers."
+    },
+    {
+      "id": "IMP-007",
+      "priority": "P0",
+      "category": "ux_and_qa",
+      "title": "Integración nativa de KEFAI Command en TopBar + persistencia 100% de widgets + skill QA Tester",
+      "impact": "high",
+      "effort": "medium",
+      "status": "done",
+      "evidence": "Eliminado FAB inferior (sin franja ni solapamiento con Papelera), checklists persistentes en PostgreSQL, CRUD completo de widgets/módulos, 38 tests (incl. Session+CSRF E2E), scripts/qa_e2e_verify.py y skills espejadas en KEFAI_HUB/06_SKILLS_AND_AGENTS/."
     }
   ]
 }

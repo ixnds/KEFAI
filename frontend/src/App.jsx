@@ -700,6 +700,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
   const fileInputRef = useRef(null);
   const [spacePressed, setSpacePressed] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pomodoroOpen, setPomodoroOpen] = useState(false);
   const [shoppingId, setShoppingId] = useState(null);
@@ -980,7 +981,12 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
 
       if (mod && event.key.toLowerCase() === 'k') {
         event.preventDefault();
+        setCommandOpen(false);
         setPaletteOpen(true);
+      } else if (mod && event.key.toLowerCase() === 'j') {
+        event.preventDefault();
+        setPaletteOpen(false);
+        setCommandOpen((open) => !open);
       } else if (mod && event.key.toLowerCase() === 'z') {
         event.preventDefault();
         if (event.shiftKey) redo();
@@ -1004,6 +1010,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
         fitCanvas();
       } else if (event.key === 'Escape') {
         setPaletteOpen(false);
+        setCommandOpen(false);
         selectSection(null);
       }
     };
@@ -1097,6 +1104,8 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
         onUndo={undo}
         onRedo={redo}
         onOpenPalette={() => setPaletteOpen(true)}
+        onOpenCommand={() => setCommandOpen(true)}
+        commandOpen={commandOpen}
         sidebarOpen={visibleSidebar}
         inspectorOpen={visibleInspector}
         onToggleSidebar={() => {
@@ -1124,6 +1133,16 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
           <Button icon="plus" variant="primary" size="sm" onClick={() => createSection()}>
             Categoría
           </Button>
+          <button
+            type="button"
+            className={`topbar-jarvis topbar-jarvis--compact ${commandOpen ? 'is-open' : ''}`}
+            onClick={() => setCommandOpen(true)}
+            aria-label="Abrir KEFAI Command (Jarvis)"
+            title="KEFAI Command (Jarvis)"
+          >
+            <Icon name="sparkle" size={14} />
+            <span>Jarvis</span>
+          </button>
           <label className="month-select">
             <span className="visually-hidden">Mes</span>
             <select
@@ -1217,12 +1236,31 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
           <button type="button" className="toolbar-fit" onClick={fitCanvas}>
             <Icon name="fit" size={14} /> Encajar
           </button>
-          <button type="button" className="toolbar-link" onClick={handleExport}>
-            <Icon name="download" size={14} /> Exportar
-          </button>
-          <button type="button" className="toolbar-link" onClick={() => fileInputRef.current?.click()}>
-            <Icon name="upload" size={14} /> Importar
-          </button>
+          <Menu
+            label="Respaldo de datos"
+            width={230}
+            trigger={(props) => (
+              <button {...props} type="button" className="toolbar-link toolbar-backup-trigger">
+                <Icon name="download" size={14} /> Respaldo
+              </button>
+            )}
+            items={[
+              {
+                id: 'export-json',
+                label: 'Exportar respaldo JSON',
+                description: 'Descarga una copia completa de tu espacio.',
+                icon: 'download',
+                onSelect: handleExport,
+              },
+              {
+                id: 'import-json',
+                label: 'Importar respaldo JSON…',
+                description: 'Restaura categorías y tareas desde un archivo.',
+                icon: 'upload',
+                onSelect: () => fileInputRef.current?.click(),
+              },
+            ]}
+          />
           <input
             ref={fileInputRef}
             className="visually-hidden"
@@ -1443,13 +1481,17 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
         </Suspense>
       ) : null}
       <PomodoroPill pomodoro={pomodoro} onOpen={() => setPomodoroOpen(true)} hidden={pomodoroOpen} />
-      <Suspense fallback={null}>
-        <CommandPalette
-          account={account}
-          onWorkspaceRefreshed={applyServerDocument}
-          notify={setNotice}
-        />
-      </Suspense>
+      {commandOpen ? (
+        <Suspense fallback={null}>
+          <CommandPalette
+            open={commandOpen}
+            onClose={() => setCommandOpen(false)}
+            account={account}
+            onWorkspaceRefreshed={applyServerDocument}
+            notify={setNotice}
+          />
+        </Suspense>
+      ) : null}
       {pomodoroOpen ? (
         <Suspense fallback={null}>
           <PomodoroPanel

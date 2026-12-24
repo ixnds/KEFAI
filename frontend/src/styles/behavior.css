@@ -128,21 +128,25 @@
 .behavior-examples {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
+  margin-top: 2px;
 }
 
 .behavior-examples button {
-  padding: 4px 10px;
-  border: 1px dashed var(--border-default);
-  border-radius: var(--radius-pill);
-  background: transparent;
+  padding: 5px 9px;
+  border: 1px solid var(--border-default);
+  border-radius: 9px;
+  background: var(--bg-inset);
   color: var(--text-secondary);
   font-size: 11px;
+  line-height: 1.3;
   text-align: left;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
 .behavior-examples button:hover {
   border-color: var(--accent-border);
+  background: var(--accent-subtle);
   color: var(--accent-text);
 }
 
@@ -152,6 +156,10 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+}
+
+.behavior-modes button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .behavior-modes button {

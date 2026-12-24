@@ -15,57 +15,73 @@
   50% { transform: scaleY(1); }
 }
 
-.kefai-command-fab {
-  position: fixed;
-  right: max(18px, env(safe-area-inset-right));
-  bottom: max(18px, env(safe-area-inset-bottom));
-  z-index: 460;
+/* TopBar & Mobile integrated trigger for KEFAI Command (replaces bottom floating FAB) */
+.topbar-jarvis {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid color-mix(in oklab, var(--accent, #f5865f) 55%, var(--white, #fff));
-  background: linear-gradient(135deg, var(--accent, #f5865f), color-mix(in oklab, var(--accent, #f5865f) 76%, var(--accent-2, #d98a3d)));
-  color: var(--text-on-accent, #ffffff);
-  font-size: 13px;
+  border: 1px solid color-mix(in oklab, var(--accent, #f5865f) 42%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--accent, #f5865f) 92%, var(--white, #fff)),
+    var(--accent, #f5865f)
+  );
+  color: var(--accent-fg, #0c0f0b);
+  font-size: 12.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  box-shadow: 0 12px 30px -10px color-mix(in oklab, var(--accent, #f5865f) 70%, #000000), 0 2px 6px rgba(0, 0, 0, 0.12);
+  white-space: nowrap;
+  flex: 0 0 auto;
+  box-shadow: 0 2px 10px -4px color-mix(in oklab, var(--accent, #f5865f) 55%, transparent);
   cursor: pointer;
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), filter 160ms ease;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease, box-shadow 150ms ease;
 }
 
-.kefai-command-fab:hover {
-  transform: translateY(-2.5px) scale(1.015);
-  box-shadow: 0 16px 36px -10px color-mix(in oklab, var(--accent, #f5865f) 80%, #000000);
+.topbar-jarvis:hover {
+  transform: translateY(-1px);
   filter: brightness(1.04);
+  box-shadow: 0 6px 16px -6px color-mix(in oklab, var(--accent, #f5865f) 68%, transparent);
 }
 
-.kefai-command-fab:active {
-  transform: translateY(0) scale(0.985);
+.topbar-jarvis:active {
+  transform: translateY(0) scale(0.97);
 }
 
-.kefai-command-fab.is-voice-active {
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--danger, #e5484d) 28%, transparent), 0 12px 30px -10px var(--danger, #e5484d);
+.topbar-jarvis.is-open {
+  box-shadow: 0 0 0 3px var(--accent-subtle, rgba(245, 134, 95, 0.24));
 }
 
-.kefai-command-fab-kbd {
-  font-size: 11px;
-  font-weight: 500;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.22);
+.topbar-jarvis-kbd {
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--accent-fg, #0c0f0b) 14%, transparent);
+  line-height: 1.1;
 }
 
-@media (max-width: 820px) {
-  .kefai-command-fab {
-    bottom: calc(74px + env(safe-area-inset-bottom));
-    right: 14px;
-    padding: 10px 14px;
-  }
-  .kefai-command-fab-kbd {
+.topbar-jarvis--compact {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+@media (max-width: 1180px) {
+  .topbar-jarvis-kbd {
     display: none;
+  }
+}
+
+@media (max-width: 1040px) {
+  .topbar-jarvis-label {
+    display: none;
+  }
+  .topbar-jarvis {
+    padding: 0 10px;
   }
 }
 
@@ -504,13 +520,137 @@
   flex: 1;
 }
 
+.kefai-module-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.kefai-module-mini-btn {
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border-default, rgba(29, 32, 52, 0.14));
+  background: var(--bg-raised, #ffffff);
+  color: var(--text-secondary, inherit);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.kefai-module-mini-btn:hover {
+  border-color: var(--accent-border, rgba(245, 134, 95, 0.45));
+  color: var(--text-primary, inherit);
+}
+
+.kefai-module-mini-btn.is-danger {
+  color: var(--danger, #e5484d);
+  border-color: color-mix(in oklab, var(--danger, #e5484d) 32%, transparent);
+}
+
+.kefai-module-mini-btn.is-danger:hover {
+  background: var(--danger-subtle, rgba(229, 72, 77, 0.1));
+}
+
+.kefai-widget-add-form {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) auto;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--bg-raised, #ffffff);
+  border: 1px solid var(--border-subtle, rgba(29, 32, 52, 0.08));
+}
+
+.kefai-widget-add-form select,
+.kefai-widget-add-form input {
+  min-width: 0;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 9px;
+  border: 1px solid var(--border-default, rgba(29, 32, 52, 0.14));
+  background: var(--bg-inset, transparent);
+  color: var(--text-primary, inherit);
+  font-size: 12.5px;
+}
+
+.kefai-cmd-history {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kefai-cmd-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kefai-cmd-history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle, rgba(29, 32, 52, 0.08));
+  background: var(--bg-inset, rgba(29, 32, 52, 0.03));
+  color: var(--text-secondary, inherit);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.kefai-cmd-history-item:hover {
+  border-color: var(--accent-border, rgba(245, 134, 95, 0.42));
+  background: var(--accent-subtle, rgba(245, 134, 95, 0.1));
+  color: var(--text-primary, inherit);
+}
+
+.kefai-cmd-history-item span:first-child {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kefai-cmd-history-item small {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  color: var(--text-tertiary, inherit);
+  font-variant-numeric: tabular-nums;
+}
+
+.kefai-cmd-local-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in oklab, var(--warning, #c27803) 34%, transparent);
+  background: var(--warning-subtle, rgba(194, 120, 3, 0.1));
+  color: var(--text-secondary, inherit);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+@media (max-width: 600px) {
+  .kefai-widget-add-form {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kefai-cmd-backdrop,
   .kefai-cmd-modal,
   .kefai-voice-wave i {
     animation: none !important;
   }
-  .kefai-command-fab,
+  .topbar-jarvis,
   .kefai-widget-card,
   .kefai-connector-card,
   .kefai-cmd-chip {

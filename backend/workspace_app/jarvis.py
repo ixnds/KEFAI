@@ -880,7 +880,11 @@ def _run_deterministic_fallback(user, command_text: str, *, dry_run: bool, confi
     reply = ''
 
     # 1. Delete section (destructive -> requires confirm=True)
-    del_match = re.search(r'(?:elimina|borra|delete)\s+(?:la\s+)?(?:secci[oó]n|section)\s+[«"\']?([^"\'»]+)[«"\']?', text, re.I)
+    del_match = re.search(
+        r'(?:elimina|borra|delete)\s+(?:la\s+|el\s+)?(?:secci[oó]n|section|m[oó]dulo|modulo)\s+[«"\']?([^"\'»]+)[«"\']?',
+        text,
+        re.I,
+    )
     if del_match:
         target = del_match.group(1).strip()
         intent = 'delete_section'
@@ -895,9 +899,17 @@ def _run_deterministic_fallback(user, command_text: str, *, dry_run: bool, confi
         else:
             reply = res.get('error', 'No se pudo eliminar la sección.')
 
-    # 2. Create section
-    elif re.search(r'(?:crea|crear|nueva|new|add)\s+(?:una\s+)?(?:secci[oó]n|section)\s+', text, re.I):
-        m = re.search(r'(?:crea|crear|nueva|new|add)\s+(?:una\s+)?(?:secci[oó]n|section)\s+(?:llamada\s+)?[«"\']?([^"\'»]+)[«"\']?', text, re.I)
+    # 2. Create section / module / category
+    elif re.search(
+        r'(?:crea|crear|nueva|nuevo|new|add)\s+(?:una?\s+)?(?:secci[oó]n|section|m[oó]dulo|modulo|categor[ií]a|category)\s+',
+        text,
+        re.I,
+    ):
+        m = re.search(
+            r'(?:crea|crear|nueva|nuevo|new|add)\s+(?:una?\s+)?(?:secci[oó]n|section|m[oó]dulo|modulo|categor[ií]a|category)\s+(?:llamad[ao]\s+)?[«"\']?([^"\'»]+)[«"\']?',
+            text,
+            re.I,
+        )
         title = (m.group(1).strip() if m else 'Nueva Sección')[:200]
         intent = 'create_section'
         res = execute_allowlisted_tool(user, 'create_section', {'title': title, 'icon': 'sparkles'}, dry_run=dry_run, confirm=confirm)
@@ -960,13 +972,21 @@ def _run_deterministic_fallback(user, command_text: str, *, dry_run: bool, confi
             f'Memoria: {res["memory_entries_count"]} entradas.'
         )
 
-    # 6. Default: add workspace task!
+    # 7. Default: add workspace task (supports optional "en <Categoría>" + hoy/mañana)!
     else:
         intent = 'add_workspace_task'
         cleaned = re.sub(r'^(?:a[ñn]ade|agrega|crea|nueva)\s+(?:una\s+)?tarea[:\s]*', '', text, flags=re.I).strip() or text
+        category = None
+        cat_match = re.search(r'\s+en\s+(?:la\s+categor[ií]a\s+)?[«"\']?([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 _-]{2,60})[«"\']?$', cleaned, re.I)
+        if cat_match:
+            candidate = cat_match.group(1).strip()
+            if candidate.lower() not in {'hoy', 'mañana', 'manana', 'kefai', 'la nube', 'el lienzo'}:
+                category = candidate
+                cleaned = cleaned[: cat_match.start()].strip() or cleaned
         due = 'hoy' if ' hoy' in f' {lower}' else ('mañana' if (' mañana' in f' {lower}' or ' manana' in f' {lower}') else None)
-        res = execute_allowlisted_tool(user, 'add_workspace_task', {'title': cleaned[:300], 'due': due}, dry_run=dry_run, confirm=confirm)
-        executed_tools.append({'tool': 'add_workspace_task', 'arguments': {'title': cleaned[:300], 'due': due}, 'result': res})
+        args_payload = {'title': cleaned[:300], 'category': category, 'due': due}
+        res = execute_allowlisted_tool(user, 'add_workspace_task', args_payload, dry_run=dry_run, confirm=confirm)
+        executed_tools.append({'tool': 'add_workspace_task', 'arguments': args_payload, 'result': res})
         workspace_updated = bool(res.get('workspace_updated'))
         reply = (
             f'Vista previa: se añadiría la tarea «{cleaned[:80]}».'

@@ -22,6 +22,116 @@
   contain: layout style;
 }
 
+/* Phase 6 UX Architecture: tighter top chrome, guaranteed full-height workspace, balanced panels */
+.workspace-app > .topbar {
+  min-height: 58px;
+  padding: 0 18px;
+  gap: 14px;
+  grid-template-columns: minmax(190px, 1fr) minmax(240px, auto) auto;
+}
+
+.workspace-app .topbar-group.center {
+  gap: 8px;
+}
+
+.workspace-app .palette-trigger {
+  width: clamp(200px, 24vw, 300px);
+  height: 34px;
+  border-radius: 999px;
+  padding: 0 12px;
+}
+
+.workspace-app .workspace-toolbar {
+  min-height: 46px;
+  padding: 6px 18px;
+  gap: 8px 12px;
+}
+
+@media (min-width: 901px) {
+  .workspace-main {
+    grid-template-rows: minmax(0, 1fr);
+    padding: 12px 16px 14px;
+    gap: 12px;
+  }
+}
+
+/* Sidebar progress stat tiles: zero ellipsis truncation on "Completadas" */
+.workspace-app .stat-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr) minmax(0, 0.92fr);
+  gap: 6px;
+}
+
+.workspace-app .stat-grid > div {
+  padding: 7px 5px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  background: var(--bg-inset);
+  text-align: center;
+}
+
+.workspace-app .stat-grid dt {
+  font-size: 10.5px;
+  letter-spacing: -0.02em;
+  text-overflow: clip;
+  overflow: visible;
+}
+
+.workspace-app .stat-grid dd {
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace-app .stat-grid > div.is-alert {
+  border-color: color-mix(in oklab, var(--danger) 30%, transparent);
+  background: var(--danger-subtle);
+}
+
+.workspace-app .stat-grid > div.is-alert dd {
+  color: var(--danger);
+}
+
+/* Inspector color swatches: balanced 7-column grid (no awkward 2-dot orphan row) */
+.inspector-color-picker {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+  gap: 8px 6px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+}
+
+.inspector-color-picker button {
+  width: 20px;
+  height: 20px;
+  transition: transform 140ms var(--kefai-spring);
+}
+
+.inspector-color-picker button:hover {
+  transform: scale(1.16);
+}
+
+/* Toolbar cohesive grouping */
+.monthly-controls {
+  padding: 2px;
+  border-radius: 10px;
+  gap: 6px;
+}
+
+.toolbar-backup-trigger {
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.toolbar-backup-trigger:hover {
+  background: var(--bg-hover);
+}
+
 .workspace-app .mobile-workspace-nav {
   background: color-mix(in oklab, var(--bg-overlay) 95%, transparent);
   backdrop-filter: none;

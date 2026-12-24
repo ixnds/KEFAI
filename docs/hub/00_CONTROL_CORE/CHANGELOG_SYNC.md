@@ -1,5 +1,18 @@
 # KEFAI — Changelog Sync (GitHub <-> KEFAI_HUB)
 
+## 2026-12-24 — v2.4.0-ux-qa (Fase 6: UX Pulida, KEFAI Command Integrado 100% Funcional & Skill QA Tester)
+- **Eliminada la franja/botón flotante inferior:** Retirado `.kefai-command-fab` (que generaba ruido visual inferior y tapaba «Papelera» en el Inspector). `KEFAI Command` (`Ctrl+J` / `⌘J`) ahora vive integrado nativamente en `TopBar` (escritorio) y en la barra compacta móvil (`Jarvis`), abriendo el modal vía `React.createPortal` directo en `document.body` con cero impacto en `.workspace-app`.
+- **Pulido visual UX y jerarquía de botones:**
+  - Barra superior compactada (`72px → 58px`) y toolbar (`54px → 46px`) con menú limpio **Respaldo** (Exportar/Importar) para liberar espacio real al lienzo.
+  - Panel izquierdo (`Progreso`): tarjetas KPI proporcionadas que eliminan el truncamiento `Completad...` (ahora `Pendientes`, `Completadas` y `Vencidas` se leen completos).
+  - Inspector derecho: paleta de 13 colores reorganizada en grilla simétrica de 7 columnas (`7 + 6`, sin 2 puntos huérfanos), ejemplos de `Comportamiento` en píldoras nítidas y tarjeta impar final (`Lista de compras`) ocupando el ancho completo.
+- **KEFAI Command 100% funcional (cero botones a medias):**
+  - Checklists en `DynamicWidgetCard` ahora persisten en PostgreSQL vía `upsertDynamicWidget` (antes solo vivían en estado local).
+  - Pestaña **Módulos**: CRUD completo con botón **+ Widget** (`checklist`, `kpi`, `notes`, `status`, `quick_actions`) y **Eliminar** con confirmación en 2 pasos.
+  - Pestaña **Comandos & Voz**: historial de comandos recientes clicables (`GET /api/assistant/command`), resumen real de pasos en `Rutina diaria KEFAI`, soporte de comandos en español `crea módulo/categoría` y `añade tarea ... en <Categoría>`, y chequeo de salud disponible incluso en modo local.
+  - Añadida suite `JarvisBrowserSessionCsrfE2ETests` (`38/38` tests Django OK con sesión real + CSRF).
+- **Nueva Skill QA Tester + Espejo Multi-IA en Google Drive:** Creada `kefai-qa-tester` + script `scripts/qa_e2e_verify.py` (tests, Vite build, presupuesto `<260 KB` JS / `<210 KB` CSS, auditoría `100/100`, guardrails 60fps y smoke test en vivo en Railway). Subidas todas las skills (`kefai-qa-tester.md`, `kefai-release-and-hub-protocol.md`, `google-drive-structure.md`) a `KEFAI_HUB/06_SKILLS_AND_AGENTS/`.
+
 ## 2026-12-24 — v2.3.0-fluid-perf (Fase 5: Fluidez 60fps, Carga Rápida & Skill de Release/Respaldos)
 - **Rendimiento 60fps sin perder animaciones:** Restaurado `backdrop-filter: none` en chrome fijo (`.topbar`, `.sidebar`, `.inspector`, `.workspace-toolbar`, `.mobile-workspace-nav`) para eliminar repintados GPU por fotograma sobre la aurora; añadido `contain: layout style paint` en tarjetas raíz; mantenidas intactas todas las animaciones de marca, celebraciones y modales spring con blur ligero (`6px`) solo en backdrops efímeros.
 - **Code-Splitting y Carga Rápida:** Separado `vendor-react` (`141.8 KB` cacheable) y carga diferida (`React.lazy`) para `PomodoroPanel`, `CommandPalette`, `BehaviorEditor`, `QuickAddShortcut` y `ShoppingMode` → bundle principal reducido de **412.7 KB → 220.3 KB (-46.6%)**.

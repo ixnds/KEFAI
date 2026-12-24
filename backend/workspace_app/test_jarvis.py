@@ -304,3 +304,116 @@ class PasswordResetFlowTests(TestCase):
             )
             self.assertEqual(res.status_code, 200)
             self.assertEqual(len(mail.outbox), 0)
+
+
+class JarvisBrowserSessionCsrfE2ETests(TestCase):
+    """QA Tester E2E verification of EVERY KEFAI Command button via real browser Session + CSRF."""
+
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='browser_owner',
+            email='browser@example.test',
+            password='Browser-Strong-Password-2026!',
+        )
+        WorkspaceDocument.objects.create(
+            user=self.user,
+            document={
+                'sections': [
+                    {'id': 'sec-whitedog', 'parentId': None, 'title': 'Whitedog', 'x': 0, 'y': 0, 'width': 300}
+                ],
+                'tasks': [],
+                'months': [],
+            },
+            revision=1,
+        )
+        self.client = APIClient(enforce_csrf_checks=True)
+        csrf_res = self.client.get('/api/auth/csrf/')
+        self.csrf = json.loads(csrf_res.content)['csrfToken']
+        login_res = self.client.post(
+            '/api/auth/login/',
+            {'username': 'browser_owner', 'password': 'Browser-Strong-Password-2026!', 'remember': True},
+            format='json',
+            HTTP_X_CSRFTOKEN=self.csrf,
+        )
+        self.assertEqual(login_res.status_code, 200)
+        # Re-read CSRF token rotated after Django login()
+        self.csrf = self.client.cookies['csrftoken'].value
+
+    def test_browser_session_rejects_missing_csrf_on_mutating_jarvis_endpoint(self):
+        res = self.client.post('/api/assistant/command', {'input': 'estado del proyecto'}, format='json')
+        self.assertEqual(res.status_code, 403)
+
+    @mock.patch.dict(os.environ, {'GEMINI_API_KEY': ''}, clear=False)
+    def test_full_kefai_command_ui_flow_with_session_and_csrf(self):
+        hdr = {'HTTP_X_CSRFTOKEN': self.csrf}
+
+        # 1. Command: create module via natural Spanish ("crea módulo ...")
+        cmd_sec = self.client.post('/api/assistant/command', {'input': 'crea módulo Finanzas QA'}, format='json', **hdr)
+        self.assertEqual(cmd_sec.status_code, 200)
+        self.assertTrue(json.loads(cmd_sec.content)['ok'])
+
+        # 2. Command: add task targeted to existing category ("en Whitedog")
+        cmd_task = self.client.post(
+            '/api/assistant/command',
+            {'input': 'añade tarea Revisar leads en Whitedog'},
+            format='json',
+            **hdr,
+        )
+        self.assertEqual(cmd_task.status_code, 200)
+        task_payload = json.loads(cmd_task.content)
+        self.assertTrue(task_payload['workspaceUpdated'])
+        self.assertIn('Whitedog', task_payload['reply'])
+
+        # 3. Widget creation & persistent checklist checkbox toggle
+        w_res = self.client.post(
+            '/api/sections/finanzas-qa/widgets',
+            {
+                'type': 'checklist',
+                'title': 'Checklist QA',
+                'config_json': {'items': ['Paso 1', 'Paso 2'], 'completed': []},
+            },
+            format='json',
+            **hdr,
+        )
+        self.assertEqual(w_res.status_code, 201)
+        widget_id = json.loads(w_res.content)['widget']['id']
+
+        toggle_res = self.client.post(
+            '/api/sections/finanzas-qa/widgets',
+            {
+                'widget_id': widget_id,
+                'type': 'checklist',
+                'title': 'Checklist QA',
+                'config_json': {'items': ['Paso 1', 'Paso 2'], 'completed': ['Paso 1']},
+            },
+            format='json',
+            **hdr,
+        )
+        self.assertEqual(toggle_res.status_code, 200)
+        self.assertEqual(json.loads(toggle_res.content)['widget']['config_json']['completed'], ['Paso 1'])
+
+        # 4. Recent command logs endpoint
+        logs_res = self.client.get('/api/assistant/command')
+        self.assertEqual(logs_res.status_code, 200)
+        self.assertGreaterEqual(len(json.loads(logs_res.content)['logs']), 2)
+
+        # 5. One-tap automations (daily-briefing) + connectors + voice session + system audit
+        auto_res = self.client.post('/api/automations/run', {'slug': 'daily-briefing'}, format='json', **hdr)
+        self.assertEqual(auto_res.status_code, 200)
+        self.assertGreaterEqual(len(json.loads(auto_res.content)['steps']), 3)
+
+        conn_res = self.client.get('/api/connectors/status')
+        self.assertEqual(conn_res.status_code, 200)
+
+        voice_res = self.client.post('/api/assistant/voice-session', {}, format='json', **hdr)
+        self.assertEqual(voice_res.status_code, 200)
+
+        audit_res = self.client.post('/api/system/audit', {}, format='json', **hdr)
+        self.assertEqual(audit_res.status_code, 200)
+        self.assertTrue(json.loads(audit_res.content)['ok'])
+
+        # 6. Safe delete module with confirm=true via session+CSRF
+        del_res = self.client.delete('/api/sections/finanzas-qa?confirm=true', {'confirm': True}, format='json', **hdr)
+        self.assertEqual(del_res.status_code, 200)
+        self.assertFalse(DynamicSection.objects.filter(user=self.user, slug='finanzas-qa').exists())

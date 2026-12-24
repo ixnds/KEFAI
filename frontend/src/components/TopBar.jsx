@@ -8,6 +8,7 @@ import BrandLogo from './BrandLogo';
 import Icon from './Icon';
 import { PomodoroClock } from './pomodoro/PomodoroPill';
 import { IconButton, Kbd, LiveInput } from './ui';
+import { modKeyLabel } from '../lib/copy';
 import { formatRelativeTime } from '../lib/utils';
 
 function SaveBadge({ save }) {
@@ -85,6 +86,8 @@ function TopBar({
   onUndo,
   onRedo,
   onOpenPalette,
+  onOpenCommand,
+  commandOpen = false,
   sidebarOpen,
   inspectorOpen,
   onToggleSidebar,
@@ -92,6 +95,7 @@ function TopBar({
   pomodoro,
   onOpenPomodoro,
 }) {
+  const modKey = modKeyLabel();
   return (
     <header className="topbar">
       <div className="topbar-group identity">
@@ -117,12 +121,26 @@ function TopBar({
       <div className="topbar-group center">
         <button type="button" className="palette-trigger" onClick={onOpenPalette}>
           <Icon name="search" size={15} />
-          <span>Buscar o ejecutar…</span>
+          <span>Buscar categorías o tareas…</span>
           <span className="palette-trigger-keys">
-            <Kbd>Ctrl</Kbd>
+            <Kbd>{modKey}</Kbd>
             <Kbd>K</Kbd>
           </span>
         </button>
+        {onOpenCommand ? (
+          <button
+            type="button"
+            className={`topbar-jarvis ${commandOpen ? 'is-open' : ''}`}
+            onClick={onOpenCommand}
+            aria-label="Abrir KEFAI Command (Jarvis)"
+            aria-expanded={commandOpen}
+            title={`KEFAI Command (${modKey}+J)`}
+          >
+            <Icon name="sparkle" size={14} />
+            <span className="topbar-jarvis-label">KEFAI Command</span>
+            <span className="topbar-jarvis-kbd">{modKey}J</span>
+          </button>
+        ) : null}
       </div>
 
       <div className="topbar-group actions">
