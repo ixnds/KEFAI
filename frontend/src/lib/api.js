@@ -187,6 +187,55 @@ export const getSystemHealth = () => apiRequest('/system/health');
 export const runSystemAudit = () => apiRequest('/system/audit', { method: 'POST', csrf: true, body: {} });
 export const getConnectorsStatus = () =>
   apiRequest('/connectors/status').then((payload) => payload?.connectors ?? null);
+export const startGoogleOAuth = () => apiRequest('/connectors/google/start');
+export const connectEmailAccount = (payload) =>
+  apiRequest('/connectors/email/connect', { method: 'POST', csrf: true, timeout: 20000, body: payload });
+export const testConnectedAccount = (accountId) =>
+  apiRequest(`/connectors/accounts/${encodeURIComponent(accountId)}/test`, {
+    method: 'POST',
+    csrf: true,
+    timeout: 20000,
+    body: {},
+  });
+export const disconnectConnectedAccount = (accountId) =>
+  apiRequest(`/connectors/accounts/${encodeURIComponent(accountId)}`, {
+    method: 'DELETE',
+    csrf: true,
+    body: {},
+  });
+export const getConnectedInbox = ({ unread = true, limit = 10, accountId = '' } = {}) => {
+  const qs = new URLSearchParams({ unread: unread ? '1' : '0', limit: String(limit) });
+  if (accountId) qs.set('account_id', accountId);
+  return apiRequest(`/connectors/inbox?${qs.toString()}`, { timeout: 20000 });
+};
+export const sendConnectedEmail = ({ to, subject, body, accountId = '' }) =>
+  apiRequest('/connectors/email/send', {
+    method: 'POST',
+    csrf: true,
+    timeout: 20000,
+    body: { to, subject, body, account_id: accountId || undefined },
+  });
+export const getConnectedCalendar = ({ days = 7, accountId = '' } = {}) => {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Santiago';
+  const qs = new URLSearchParams({ days: String(days), timezone: tz });
+  if (accountId) qs.set('account_id', accountId);
+  return apiRequest(`/connectors/calendar?${qs.toString()}`, { timeout: 20000 });
+};
+export const createConnectedCalendarEvent = ({ summary, startIso, durationMinutes = 60, description = '', location = '', accountId = '' }) =>
+  apiRequest('/connectors/calendar/events', {
+    method: 'POST',
+    csrf: true,
+    timeout: 20000,
+    body: {
+      summary,
+      start_iso: startIso,
+      duration_minutes: Number(durationMinutes) || 60,
+      description,
+      location,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Santiago',
+      account_id: accountId || undefined,
+    },
+  });
 export const createVoiceSession = () =>
   apiRequest('/assistant/voice-session', { method: 'POST', csrf: true, body: {} });
 export const upsertDynamicWidget = (sectionRef, payload) =>

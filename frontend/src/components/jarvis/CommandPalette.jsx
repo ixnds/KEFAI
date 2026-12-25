@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 
 import BrandLogo from '../BrandLogo';
 import { Button, IconButton } from '../ui';
+import ConnectorsHub from './ConnectorsHub';
 import DynamicWidgetCard from './DynamicWidgetCard';
 import {
   createDynamicSection,
@@ -60,8 +61,8 @@ function summarizeAutomationSteps(flowName, steps = []) {
  * Mounted via Portal in document.body when opened from TopBar, compact toolbar, or Ctrl+J / Cmd+J.
  * Zero layout impact on .workspace-app (eliminates bottom floating strip & inspector overlap).
  */
-function CommandPalette({ open, onClose, account, onWorkspaceRefreshed, notify }) {
-  const [activeTab, setActiveTab] = useState('command'); // 'command' | 'modules' | 'connectors'
+function CommandPalette({ open, initialTab = 'command', onClose, account, onWorkspaceRefreshed, notify }) {
+  const [activeTab, setActiveTab] = useState(initialTab); // 'command' | 'modules' | 'connectors'
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [voiceMode, setVoiceMode] = useState(false);
@@ -119,6 +120,12 @@ function CommandPalette({ open, onClose, account, onWorkspaceRefreshed, notify }
       // Keep last known state when offline
     }
   }, [account]);
+
+  useEffect(() => {
+    if (open && initialTab) {
+      setActiveTab(initialTab);
+    }
+  }, [open, initialTab]);
 
   useEffect(() => {
     if (open) {
@@ -752,62 +759,14 @@ function CommandPalette({ open, onClose, account, onWorkspaceRefreshed, notify }
         ) : null}
 
         {activeTab === 'connectors' ? (
-          <div className="kefai-connectors-grid">
-            <div className="kefai-connector-card">
-              <div className="kefai-connector-head">
-                <strong>Google Calendar</strong>
-                <span className={`kefai-pill ${connectors?.google_calendar?.configured ? 'is-ok' : 'is-neutral'}`}>
-                  {connectors?.google_calendar?.configured ? 'Conectado' : 'Pendiente env'}
-                </span>
-              </div>
-              <p>Lee tu agenda diaria y reuniones desde la rutina de un toque o comandos de voz.</p>
-              <button
-                type="button"
-                className="kefai-cmd-chip"
-                disabled={busy || !account}
-                onClick={() => {
-                  setActiveTab('command');
-                  executeCommand('revisa mi agenda de hoy');
-                }}
-              >
-                Probar agenda hoy
-              </button>
-            </div>
-
-            <div className="kefai-connector-card">
-              <div className="kefai-connector-head">
-                <strong>Gmail Inbox</strong>
-                <span className={`kefai-pill ${connectors?.gmail?.configured ? 'is-ok' : 'is-neutral'}`}>
-                  {connectors?.gmail?.configured ? connectors.gmail.mode : 'Pendiente env'}
-                </span>
-              </div>
-              <p>Resume correos no leídos y detecta facturas, reuniones o asuntos urgentes (solo lectura).</p>
-              <button
-                type="button"
-                className="kefai-cmd-chip"
-                disabled={busy || !account}
-                onClick={() => {
-                  setActiveTab('command');
-                  executeCommand('resume mis correos en gmail');
-                }}
-              >
-                Resumir correos
-              </button>
-            </div>
-
-            <div className="kefai-connector-card">
-              <div className="kefai-connector-head">
-                <strong>Gemini 4 Live Voice</strong>
-                <span className={`kefai-pill ${connectors?.gemini_live_voice?.configured ? 'is-ok' : 'is-neutral'}`}>
-                  {connectors?.gemini_live_voice?.configured ? 'Live + Duplex' : 'Browser Duplex'}
-                </span>
-              </div>
-              <p>Conversación manos libres: escucha tu orden, ejecuta herramientas Jarvis y responde con voz.</p>
-              <button type="button" className="kefai-cmd-chip" onClick={toggleBidirectionalVoice}>
-                Iniciar Voz Live
-              </button>
-            </div>
-          </div>
+          <ConnectorsHub
+            account={account}
+            connectors={connectors}
+            onRefresh={loadPanelData}
+            onStatus={setStatus}
+            onToggleVoice={toggleBidirectionalVoice}
+            notify={notify}
+          />
         ) : null}
 
         {status ? (

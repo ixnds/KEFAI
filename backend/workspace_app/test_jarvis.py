@@ -9,11 +9,12 @@ from django.core.cache import cache
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from . import jarvis, quick_add
+from . import connectors, crypto, jarvis, quick_add
 from .models import (
     AssistantMemory,
     AutomationFlow,
     CommandLog,
+    ConnectedAccount,
     DynamicSection,
     DynamicWidget,
     QuickAddToken,
@@ -417,3 +418,160 @@ class JarvisBrowserSessionCsrfE2ETests(TestCase):
         del_res = self.client.delete('/api/sections/finanzas-qa?confirm=true', {'confirm': True}, format='json', **hdr)
         self.assertEqual(del_res.status_code, 200)
         self.assertFalse(DynamicSection.objects.filter(user=self.user, slug='finanzas-qa').exists())
+
+
+class MultiUserGoogleAndEmailConnectorTests(TestCase):
+    """QA E2E tests for per-user encrypted Google OAuth 2.0 + IMAP/SMTP management."""
+
+    def setUp(self):
+        cache.clear()
+        self.user_a = User.objects.create_user(
+            username='alice_kefai',
+            email='alice@example.test',
+            password='Alice-Strong-Password-2026!',
+        )
+        self.user_b = User.objects.create_user(
+            username='bob_kefai',
+            email='bob@example.test',
+            password='Bob-Strong-Password-2026!',
+        )
+        self.client_a = APIClient(enforce_csrf_checks=True)
+        csrf_a = json.loads(self.client_a.get('/api/auth/csrf/').content)['csrfToken']
+        self.client_a.post(
+            '/api/auth/login/',
+            {'username': 'alice_kefai', 'password': 'Alice-Strong-Password-2026!'},
+            format='json',
+            HTTP_X_CSRFTOKEN=csrf_a,
+        )
+        self.csrf_a = self.client_a.cookies['csrftoken'].value
+
+        self.client_b = APIClient(enforce_csrf_checks=True)
+        csrf_b = json.loads(self.client_b.get('/api/auth/csrf/').content)['csrfToken']
+        self.client_b.post(
+            '/api/auth/login/',
+            {'username': 'bob_kefai', 'password': 'Bob-Strong-Password-2026!'},
+            format='json',
+            HTTP_X_CSRFTOKEN=csrf_b,
+        )
+        self.csrf_b = self.client_b.cookies['csrftoken'].value
+
+    def test_imap_email_connect_encrypts_at_rest_and_enforces_user_isolation(self):
+        with mock.patch.object(connectors, '_verify_imap_login', return_value=None):
+            res = self.client_a.post(
+                '/api/connectors/email/connect',
+                {
+                    'preset': 'gmail',
+                    'email': 'alice.work@gmail.com',
+                    'password': 'abcd efgh ijkl mnop',
+                },
+                format='json',
+                HTTP_X_CSRFTOKEN=self.csrf_a,
+            )
+        self.assertEqual(res.status_code, 201)
+        body = json.loads(res.content)
+        self.assertTrue(body['ok'])
+        acc_id = body['account']['id']
+        # Never expose plaintext password in JSON or DB
+        self.assertNotIn('abcdefghijklmnop', res.content.decode('utf-8'))
+        db_row = ConnectedAccount.objects.get(id=acc_id)
+        self.assertNotIn('abcdefghijklmnop', db_row.credentials_encrypted)
+        self.assertEqual(crypto.decrypt_credentials(db_row.credentials_encrypted)['password'], 'abcdefghijklmnop')
+
+        # User B cannot see, test, or disconnect User A's account
+        list_b = json.loads(self.client_b.get('/api/connectors/accounts').content)['accounts']
+        self.assertEqual(len(list_b), 0)
+        self.assertEqual(
+            self.client_b.post(f'/api/connectors/accounts/{acc_id}/test', {}, format='json', HTTP_X_CSRFTOKEN=self.csrf_b).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client_b.delete(f'/api/connectors/accounts/{acc_id}', {}, format='json', HTTP_X_CSRFTOKEN=self.csrf_b).status_code,
+            404,
+        )
+
+        # User A can send email (mocked SMTP) and Jarvis send_email enforces confirm=True
+        unconfirmed = jarvis.execute_allowlisted_tool(
+            self.user_a,
+            'send_email',
+            {'to': 'client@example.test', 'subject': 'Hola', 'body': 'Prueba'},
+            confirm=False,
+        )
+        self.assertTrue(unconfirmed['confirmation_required'])
+
+        with mock.patch('workspace_app.connectors.smtplib.SMTP') as smtp_cls:
+            send_res = self.client_a.post(
+                '/api/connectors/email/send',
+                {'to': 'client@example.test', 'subject': 'Propuesta', 'body': 'Adjunto resumen.'},
+                format='json',
+                HTTP_X_CSRFTOKEN=self.csrf_a,
+            )
+            self.assertEqual(send_res.status_code, 200)
+            self.assertTrue(json.loads(send_res.content)['ok'])
+            smtp_cls.return_value.__enter__.return_value.send_message.assert_called_once()
+
+        # User A disconnects cleanly
+        del_res = self.client_a.delete(f'/api/connectors/accounts/{acc_id}', {}, format='json', HTTP_X_CSRFTOKEN=self.csrf_a)
+        self.assertEqual(del_res.status_code, 200)
+        self.assertFalse(ConnectedAccount.objects.filter(id=acc_id).exists())
+
+    @mock.patch.dict(
+        os.environ,
+        {
+            'GOOGLE_CLIENT_ID': 'test-google-client-id',
+            'GOOGLE_CLIENT_SECRET': 'test-google-client-secret',
+            'FRONTEND_BASE_URL': 'https://kefai-app-production.up.railway.app',
+        },
+        clear=False,
+    )
+    def test_google_oauth_start_callback_and_calendar_event_creation(self):
+        from urllib.parse import parse_qs, urlparse
+
+        start_res = self.client_a.get('/api/connectors/google/start')
+        self.assertEqual(start_res.status_code, 200)
+        auth_url = json.loads(start_res.content)['authUrl']
+        state = parse_qs(urlparse(auth_url).query)['state'][0]
+
+        class _FakeResp:
+            def __init__(self, data):
+                self._raw = json.dumps(data).encode('utf-8')
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self):
+                return self._raw
+
+        def _fake_urlopen(req, timeout=10):
+            url = req.full_url
+            if 'oauth2.googleapis.com/token' in url:
+                return _FakeResp({'access_token': 'ya29.fake-access', 'refresh_token': '1//fake-refresh', 'expires_in': 3600})
+            if 'userinfo' in url:
+                return _FakeResp({'email': 'alice.google@gmail.com', 'name': 'Alice G'})
+            if '/calendar/v3/calendars/' in url and req.get_method() == 'POST':
+                return _FakeResp({'id': 'evt-1', 'summary': 'Demo KEFAI', 'start': {'dateTime': '2026-12-25T10:00:00-03:00'}, 'end': {'dateTime': '2026-12-25T11:00:00-03:00'}, 'htmlLink': 'https://calendar.google.com/event?eid=1'})
+            return _FakeResp({'items': []})
+
+        with mock.patch('workspace_app.connectors.urlopen', side_effect=_fake_urlopen):
+            cb_res = self.client_a.get(f'/api/connectors/google/callback?code=auth-code-123&state={state}')
+            self.assertEqual(cb_res.status_code, 302)
+            self.assertIn('kefai_connected=google', cb_res['Location'])
+            self.assertIn('alice.google%40gmail.com', cb_res['Location'])
+
+            # Encrypted Google account saved for Alice
+            acc = ConnectedAccount.objects.get(user=self.user_a, provider='google', account_email='alice.google@gmail.com')
+            self.assertNotIn('1//fake-refresh', acc.credentials_encrypted)
+
+            # Create calendar event via API using Alice's own Google token
+            evt_res = self.client_a.post(
+                '/api/connectors/calendar/events',
+                {'summary': 'Demo KEFAI', 'start_iso': '2026-12-25T10:00', 'duration_minutes': 60},
+                format='json',
+                HTTP_X_CSRFTOKEN=self.csrf_a,
+            )
+            self.assertEqual(evt_res.status_code, 201)
+            self.assertEqual(json.loads(evt_res.content)['event']['summary'], 'Demo KEFAI')
+
+        # Tampered OAuth state must be rejected cleanly
+        bad_cb = self.client_a.get('/api/connectors/google/callback?code=x&state=tampered-invalid-state')
+        self.assertEqual(bad_cb.status_code, 302)
+        self.assertIn('kefai_connect_error=', bad_cb['Location'])

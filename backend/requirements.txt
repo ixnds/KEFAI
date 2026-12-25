@@ -6,4 +6,5 @@ whitenoise>=6.8,<7
 tzdata>=2024.1
 google-genai>=3.8.0
 pydantic>=2.10,<3
+cryptography>=42.0
 

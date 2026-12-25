@@ -701,6 +701,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
   const [spacePressed, setSpacePressed] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [commandTab, setCommandTab] = useState('command');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pomodoroOpen, setPomodoroOpen] = useState(false);
   const [shoppingId, setShoppingId] = useState(null);
@@ -1084,6 +1085,31 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
     return () => window.clearTimeout(timer);
   }, [notice]);
 
+  // Al regresar de Google OAuth 2.0, mostrar confirmación y abrir la pestaña Conectores.
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      const connected = url.searchParams.get('kefai_connected');
+      const email = url.searchParams.get('email');
+      const connectErr = url.searchParams.get('kefai_connect_error');
+      if (connected || connectErr) {
+        url.searchParams.delete('kefai_connected');
+        url.searchParams.delete('email');
+        url.searchParams.delete('kefai_connect_error');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+        setCommandTab('connectors');
+        setCommandOpen(true);
+        if (connected) {
+          setNotice(`Cuenta de Google ${email || ''} conectada a tu KEFAI.`);
+        } else if (connectErr) {
+          setNotice(connectErr);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
   return (
     <div className="workspace-app">
       <div className="workspace-atmosphere" aria-hidden="true" />
@@ -1104,7 +1130,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
         onUndo={undo}
         onRedo={redo}
         onOpenPalette={() => setPaletteOpen(true)}
-        onOpenCommand={() => setCommandOpen(true)}
+        onOpenCommand={() => { setCommandTab('command'); setCommandOpen(true); }}
         commandOpen={commandOpen}
         sidebarOpen={visibleSidebar}
         inspectorOpen={visibleInspector}
@@ -1485,6 +1511,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
         <Suspense fallback={null}>
           <CommandPalette
             open={commandOpen}
+            initialTab={commandTab}
             onClose={() => setCommandOpen(false)}
             account={account}
             onWorkspaceRefreshed={applyServerDocument}

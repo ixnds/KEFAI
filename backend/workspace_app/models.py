@@ -302,3 +302,45 @@ class CommandLog(models.Model):
 
     def __str__(self):
         return f'{self.user_id}:{self.status} ({self.latency_ms}ms)'
+
+
+class ConnectedAccount(models.Model):
+    """Per-user encrypted Google OAuth2 or IMAP/SMTP email integration."""
+
+    PROVIDER_CHOICES = [
+        ('google', 'Google (Calendar + Gmail)'),
+        ('imap_email', 'Correo IMAP/SMTP'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        related_name='connected_accounts',
+        on_delete=models.CASCADE,
+    )
+    provider = models.CharField(max_length=32, choices=PROVIDER_CHOICES, db_index=True)
+    account_email = models.EmailField(max_length=254)
+    display_name = models.CharField(max_length=160, blank=True, default='')
+    scopes = models.JSONField(default=list, blank=True)
+    credentials_encrypted = models.TextField(blank=True, default='')
+    config_json = models.JSONField(default=dict, blank=True)
+    is_active = models.BooleanField(default=True)
+    token_expires_at = models.DateTimeField(null=True, blank=True)
+    last_sync_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.CharField(max_length=300, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'kefai_connected_accounts'
+        ordering = ['-updated_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'provider', 'account_email'],
+                name='uniq_connected_account_user_provider_email',
+            ),
+        ]
+        indexes = [models.Index(fields=['user', 'provider', 'is_active'])]
+
+    def __str__(self):
+        return f'{self.user_id}:{self.provider}:{self.account_email}'

@@ -13,11 +13,13 @@ Endpoints:
 """
 
 import json
+import uuid
 from os import environ
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.db import connection
-from django.http import JsonResponse
+from django.http import HttpResponseRedirect, JsonResponse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views import View
@@ -25,7 +27,14 @@ from django.views.decorators.csrf import csrf_exempt
 
 from . import connectors, jarvis
 from .auth_helpers import authenticate_jarvis_request, is_rate_limited
-from .models import AssistantMemory, AutomationFlow, CommandLog, DynamicSection, DynamicWidget
+from .models import (
+    AssistantMemory,
+    AutomationFlow,
+    CommandLog,
+    ConnectedAccount,
+    DynamicSection,
+    DynamicWidget,
+)
 
 
 def _json_body(request):
@@ -334,16 +343,228 @@ class SystemAuditView(View):
 
 @method_decorator(csrf_exempt, name='dispatch')
 class ConnectorsStatusView(View):
-    """GET /api/connectors/status — Non-sensitive status of Calendar, Gmail, and Live Voice."""
+    """GET /api/connectors/status — Per-user connected accounts and connector readiness."""
 
     def get(self, request):
         user, _mode, error = authenticate_jarvis_request(request, require_csrf_for_session=False)
         if error:
             return error
         return JsonResponse(
-            {'connectors': connectors.get_connectors_status()},
+            {'connectors': connectors.get_connectors_status(user=user, request=request)},
             json_dumps_params={'ensure_ascii': False},
         )
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class ConnectedAccountsListView(View):
+    """GET /api/connectors/accounts — List the logged-in user's connected Google & email accounts."""
+
+    def get(self, request):
+        user, _mode, error = authenticate_jarvis_request(request, require_csrf_for_session=False)
+        if error:
+            return error
+        accounts = [connectors.serialize_connected_account(a) for a in connectors.list_user_accounts(user)]
+        return JsonResponse(
+            {
+                'accounts': accounts,
+                'google_oauth_app_configured': connectors.is_google_oauth_app_configured(),
+                'google_redirect_uri': connectors.get_google_redirect_uri(request),
+                'email_presets': connectors.EMAIL_PROVIDER_PRESETS,
+            },
+            json_dumps_params={'ensure_ascii': False},
+        )
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class ConnectedAccountDetailView(View):
+    """DELETE /api/connectors/accounts/<account_id> — Disconnect a user's own connected account."""
+
+    def delete(self, request, account_id):
+        user, _mode, error = authenticate_jarvis_request(request, require_csrf_for_session=True)
+        if error:
+            return error
+        try:
+            uid = uuid.UUID(str(account_id))
+        except ValueError:
+            return JsonResponse({'error': 'ID de cuenta inválido.'}, status=400)
+        account = ConnectedAccount.objects.filter(user=user, id=uid).first()
+        if account is None:
+            return JsonResponse({'error': 'Cuenta conectada no encontrada.'}, status=404)
+        removed = connectors.disconnect_account(account)
+        return JsonResponse({'ok': True, 'disconnected': removed}, json_dumps_params={'ensure_ascii': False})
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class ConnectedAccountTestView(View):
+    """POST /api/connectors/accounts/<account_id>/test — Verify connectivity of a user's account."""
+
+    def post(self, request, account_id):
+        user, _mode, error = authenticate_jarvis_request(request, require_csrf_for_session=True)
+        if error:
+            return error
+        if is_rate_limited('connector-test', user.pk, limit=15, window_seconds=60):
+            return JsonResponse({'error': 'Demasiadas pruebas seguidas. Espera un minuto.'}, status=429)
+        try:
+            uid = uuid.UUID(str(account_id))
+        except ValueError:
+            return JsonResponse({'error': 'ID de cuenta inválido.'}, status=400)
+        account = ConnectedAccount.objects.filter(user=user, id=uid).first()
+        if account is None:
+            return JsonResponse({'error': 'Cuenta conectada no encontrada.'}, status=404)
+        result = connectors.test_connected_account(account)
+        return JsonResponse(result, status=200 if result.get('ok') else 400, json_dumps_params={'ensure_ascii': False})
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class GoogleOAuthStartView(View):
+    """GET /api/connectors/google/start — Initiate 1-click Google OAuth 2.0 for any KEFAI user."""
+
+    def get(self, request):
+        user, _mode, error = authenticate_jarvis_request(request, require_csrf_for_session=False)
+        if error:
+            return error
+        payload = connectors.build_google_oauth_start(user, request=request)
+        return JsonResponse(payload, status=200 if payload.get('ok') else 400, json_dumps_params={'ensure_ascii': False})
+
+
+class GoogleOAuthCallbackView(View):
+    """GET /api/connectors/google/callback — Complete Google OAuth 2.0 and redirect back into KEFAI."""
+
+    def get(self, request):
+        frontend_base = environ.get('FRONTEND_BASE_URL', '').strip().rstrip('/') or ''
+        oauth_err = request.GET.get('error', '').strip()
+        if oauth_err:
+            qs = urlencode({'kefai_connect_error': f'Autorización cancelada o denegada ({oauth_err}).'})
+            return HttpResponseRedirect(f'{frontend_base}/?{qs}')
+
+        code = request.GET.get('code', '').strip()
+        state = request.GET.get('state', '').strip()
+        account, err = connectors.complete_google_oauth_callback(code, state, request=request)
+        if err or account is None:
+            qs = urlencode({'kefai_connect_error': err or 'No se pudo conectar tu cuenta de Google.'})
+            return HttpResponseRedirect(f'{frontend_base}/?{qs}')
+
+        qs = urlencode({'kefai_connected': 'google', 'email': account.account_email})
+        return HttpResponseRedirect(f'{frontend_base}/?{qs}')
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class EmailConnectView(View):
+    """POST /api/connectors/email/connect — Self-service IMAP/SMTP connection for any user."""
+
+    def post(self, request):
+        user, _mode, error = authenticate_jarvis_request(request, require_csrf_for_session=True)
+        if error:
+            return error
+        if is_rate_limited('connector-email-connect', user.pk, limit=12, window_seconds=300):
+            return JsonResponse({'error': 'Demasiados intentos de conexión. Espera unos minutos.'}, status=429)
+        data = _json_body(request)
+        if data is None:
+            return JsonResponse({'error': 'El cuerpo debe ser JSON válido.'}, status=400)
+
+        account, err = connectors.connect_imap_email_account(
+            user,
+            email_address=str(data.get('email') or ''),
+            password=str(data.get('password') or ''),
+            preset=str(data.get('preset') or 'gmail'),
+            imap_host=str(data.get('imap_host') or ''),
+            imap_port=data.get('imap_port') or 993,
+            smtp_host=str(data.get('smtp_host') or ''),
+            smtp_port=data.get('smtp_port') or 587,
+            display_name=str(data.get('display_name') or ''),
+            verify=True,
+        )
+        if err or account is None:
+            return JsonResponse({'ok': False, 'error': err or 'No se pudo conectar el correo.'}, status=400, json_dumps_params={'ensure_ascii': False})
+        return JsonResponse(
+            {
+                'ok': True,
+                'message': f'Correo {account.account_email} conectado y cifrado correctamente en tu cuenta KEFAI.',
+                'account': connectors.serialize_connected_account(account),
+            },
+            status=201,
+            json_dumps_params={'ensure_ascii': False},
+        )
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class InboxListView(View):
+    """GET /api/connectors/inbox — Read recent/unread messages from the user's connected email."""
+
+    def get(self, request):
+        user, _mode, error = authenticate_jarvis_request(request, require_csrf_for_session=False)
+        if error:
+            return error
+        unread_only = request.GET.get('unread', '1') not in ('0', 'false', 'no')
+        try:
+            limit = int(request.GET.get('limit', '10'))
+        except ValueError:
+            limit = 10
+        account_id = request.GET.get('account_id', '').strip() or None
+        result = connectors.summarize_inbox(user, limit=limit, unread_only=unread_only, account_id=account_id)
+        return JsonResponse(result, status=200 if result.get('ok') else 400, json_dumps_params={'ensure_ascii': False})
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class EmailSendView(View):
+    """POST /api/connectors/email/send — Send an email from the user's connected Gmail/SMTP account."""
+
+    def post(self, request):
+        user, _mode, error = authenticate_jarvis_request(request, require_csrf_for_session=True)
+        if error:
+            return error
+        if is_rate_limited('connector-email-send', user.pk, limit=15, window_seconds=300):
+            return JsonResponse({'error': 'Límite de envíos de correo alcanzado. Espera unos minutos.'}, status=429)
+        data = _json_body(request)
+        if data is None:
+            return JsonResponse({'error': 'El cuerpo debe ser JSON válido.'}, status=400)
+        result = connectors.send_email(
+            user,
+            to=str(data.get('to') or ''),
+            subject=str(data.get('subject') or ''),
+            body=str(data.get('body') or ''),
+            account_id=str(data.get('account_id') or '').strip() or None,
+        )
+        return JsonResponse(result, status=200 if result.get('ok') else 400, json_dumps_params={'ensure_ascii': False})
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class CalendarEventsView(View):
+    """GET/POST /api/connectors/calendar — Read or create events in the user's Google Calendar."""
+
+    def get(self, request):
+        user, _mode, error = authenticate_jarvis_request(request, require_csrf_for_session=False)
+        if error:
+            return error
+        try:
+            days = int(request.GET.get('days', '7'))
+        except ValueError:
+            days = 7
+        tz_name = request.GET.get('timezone', 'America/Santiago').strip() or 'America/Santiago'
+        account_id = request.GET.get('account_id', '').strip() or None
+        result = connectors.read_calendar_today(user, days_ahead=days, tz_name=tz_name, account_id=account_id)
+        return JsonResponse(result, status=200 if result.get('ok') else 400, json_dumps_params={'ensure_ascii': False})
+
+    def post(self, request):
+        user, _mode, error = authenticate_jarvis_request(request, require_csrf_for_session=True)
+        if error:
+            return error
+        if is_rate_limited('connector-cal-create', user.pk, limit=20, window_seconds=300):
+            return JsonResponse({'error': 'Demasiados eventos creados seguidos.'}, status=429)
+        data = _json_body(request)
+        if data is None:
+            return JsonResponse({'error': 'El cuerpo debe ser JSON válido.'}, status=400)
+        result = connectors.create_calendar_event(
+            user,
+            summary=str(data.get('summary') or ''),
+            start_iso=str(data.get('start_iso') or data.get('start') or ''),
+            duration_minutes=data.get('duration_minutes') or 60,
+            description=str(data.get('description') or ''),
+            location=str(data.get('location') or ''),
+            tz_name=str(data.get('timezone') or 'America/Santiago'),
+            account_id=str(data.get('account_id') or '').strip() or None,
+        )
+        return JsonResponse(result, status=201 if result.get('ok') else 400, json_dumps_params={'ensure_ascii': False})
 
 
 @method_decorator(csrf_exempt, name='dispatch')

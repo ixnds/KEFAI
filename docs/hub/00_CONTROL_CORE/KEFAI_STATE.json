@@ -1,12 +1,12 @@
 {
   "project": "KEFAI",
-  "version": "2.4.0-jarvis",
-  "synced_at": "2026-12-24T23:46:00+00:00",
+  "version": "2.5.0-jarvis",
+  "synced_at": "2026-12-25T00:05:00+00:00",
   "github": {
     "repo": "ixnds/KEFAI",
     "url": "https://github.com/ixnds/KEFAI",
     "branch": "main",
-    "commit_sha": "phase-6-v2.4.0",
+    "commit_sha": "phase-7-v2.5.0",
     "migrated_from": "Sai1ss/KEFAI"
   },
   "railway": {
@@ -41,7 +41,8 @@
     "kefai_dynamic_widgets",
     "kefai_assistant_memory",
     "kefai_automation_flows",
-    "kefai_command_logs"
+    "kefai_command_logs",
+    "kefai_connected_accounts"
   ],
   "active_modules": [
     "visual-canvas-workspace",
@@ -55,15 +56,16 @@
     "continuous-audit-pipeline",
     "branded-password-reset",
     "fluid-60fps-code-splitting",
-    "qa-tester-e2e-gate"
+    "qa-tester-e2e-gate",
+    "multi-user-google-oauth-and-imap-vault"
   ],
   "last_audit": {
     "project": "KEFAI",
-    "audited_at": "2026-12-24T23:46:00+00:00",
-    "commit_sha": "phase-6-v2.4.0",
+    "audited_at": "2026-12-25T00:05:00+00:00",
+    "commit_sha": "phase-7-v2.5.0",
     "score": 100,
     "ok": true,
-    "qa_tests_passed": 38,
+    "qa_tests_passed": 40,
     "checks": {
       "pwa_icons_present": true,
       "no_tracked_env": true,

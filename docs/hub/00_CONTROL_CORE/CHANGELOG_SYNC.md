@@ -1,5 +1,16 @@
 # KEFAI — Changelog Sync (GitHub <-> KEFAI_HUB)
 
+## 2026-12-24 — v2.5.0-multi-user-google-mail (Fase 7: Cuentas Google y Correo Multi-Usuario Cifradas por Perfil)
+- **Bóveda cifrada por usuario (`ConnectedAccount` + migración `0006_connected_accounts` + `crypto.py`):** Cada usuario de KEFAI puede conectar una o más cuentas propias de **Google (Calendar + Gmail vía OAuth 2.0 1 clic)** y/o **Correo IMAP/SMTP (Gmail, Outlook, iCloud, Yahoo o servidor personalizado)** con credenciales cifradas en reposo mediante Fernet (AES-128-CBC + HMAC-SHA256) y aislamiento estricto por usuario.
+- **API multi-usuario completa (`jarvis_views.py` + `connectors.py`):**
+  - `GET /api/connectors/accounts`, `POST /api/connectors/accounts/<id>/test`, `DELETE /api/connectors/accounts/<id>`.
+  - `GET /api/connectors/google/start` y `GET /api/connectors/google/callback` (con `state` firmado de 10 minutos anti-CSRF).
+  - `POST /api/connectors/email/connect` (verificación IMAP SSL en vivo antes de guardar).
+  - `GET /api/connectors/inbox`, `POST /api/connectors/email/send`, `GET /api/connectors/calendar`, `POST /api/connectors/calendar/events`.
+- **Herramientas Jarvis actualizadas (`jarvis.py`):** Todas las herramientas de calendario/correo operan ahora sobre las cuentas del usuario activo; añadidas `create_calendar_event` y `send_email` (con confirmación explícita obligatoria antes de enviar por chat/voz).
+- **UI Autoservicio (`ConnectorsHub.jsx`):** Pestaña **Conectores** renovada dentro de KEFAI Jarvis para conectar cuentas Google/Correo, probar/desconectar, leer bandeja, redactar/enviar correos y ver/crear eventos en Google Calendar en vivo.
+- **QA:** `40/40` tests Django en verde (incl. aislamiento multi-usuario, cifrado en reposo, OAuth callback, envío SMTP y creación de eventos Calendar).
+
 ## 2026-12-24 — v2.4.0-ux-qa (Fase 6: UX Pulida, KEFAI Command Integrado 100% Funcional & Skill QA Tester)
 - **Eliminada la franja/botón flotante inferior:** Retirado `.kefai-command-fab` (que generaba ruido visual inferior y tapaba «Papelera» en el Inspector). `KEFAI Command` (`Ctrl+J` / `⌘J`) ahora vive integrado nativamente en `TopBar` (escritorio) y en la barra compacta móvil (`Jarvis`), abriendo el modal vía `React.createPortal` directo en `document.body` con cero impacto en `.workspace-app`.
 - **Pulido visual UX y jerarquía de botones:**

@@ -12,7 +12,8 @@ Esta arquitectura garantiza que siempre puedas volver en segundos a cualquier hi
 | **Fase 3** | `phase/3-scale-voice-widgets-ui` | `v2.1.0-scale-ui` | `0a1c1cd` | Lucide -90%, conectores Calendar/Gmail, Voz Bidireccional Live, renderizador `DynamicWidget` y UI glassmorphism smooth. |
 | **Fase 4** | `phase/4-branded-password-reset` | `v2.2.0-password-reset` | `bbd58cf` | Sistema de recuperación de contraseña con correo HTML profesional KEFAI y UI en `AuthGate`. |
 | **Fase 5** | `phase/5-fluid-60fps-perf` | `v2.3.0-fluid-perf` | `3d3dc9a` | Fluidez 60fps sin blur GPU en chrome fijo, code-splitting (`-46.6%` JS inicial), fuentes no bloqueantes y splash rápido. |
-| **Fase 6** | `phase/6-ux-polish-qa-tester` | `v2.4.0-ux-qa` | `main` (v2.4) | TopBar+Portal KEFAI Command (sin franja inferior), pulido UX completo, widgets persistentes, CRUD módulos, skill `kefai-qa-tester` y skills en Drive. |
+| **Fase 6** | `phase/6-ux-polish-qa-tester` | `v2.4.0-ux-qa` | `62ab9d8` | TopBar+Portal KEFAI Command (sin franja inferior), pulido UX completo, widgets persistentes, CRUD módulos, skill `kefai-qa-tester` y skills en Drive. |
+| **Fase 7** | `phase/7-multi-user-google-mail` | `v2.5.0-multi-user-google-mail` | `main` (v2.5) | Cuentas Google (OAuth 2.0 1 clic) y Correo IMAP/SMTP cifradas por usuario (`ConnectedAccount`), gestión en vivo de Bandeja/Envío y Google Calendar. |
 | **Producción** | `main` | — | Última fase estable | Rama conectada al despliegue automático en Railway (`kefai-app`). |
 
 ---

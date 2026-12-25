@@ -137,9 +137,25 @@ class ReadCalendarTodayArgs(StrictSchema):
     timezone: str = Field(default='America/Santiago', max_length=64)
 
 
+class CreateCalendarEventArgs(StrictSchema):
+    summary: str = Field(min_length=1, max_length=200)
+    start_iso: str = Field(min_length=8, max_length=64)
+    duration_minutes: int = Field(default=60, ge=15, le=720)
+    description: str = Field(default='', max_length=1500)
+    location: str = Field(default='', max_length=250)
+    timezone: str = Field(default='America/Santiago', max_length=64)
+
+
 class SummarizeInboxArgs(StrictSchema):
     limit: int = Field(default=8, ge=1, le=20)
     unread_only: bool = Field(default=True)
+
+
+class SendEmailArgs(StrictSchema):
+    to: str = Field(min_length=5, max_length=254)
+    subject: str = Field(min_length=1, max_length=200)
+    body: str = Field(min_length=1, max_length=8000)
+    confirm: bool = Field(default=False)
 
 
 # ---------------------------------------------------------------------------
@@ -613,13 +629,48 @@ def _tool_add_workspace_task(user, args: AddWorkspaceTaskArgs, *, dry_run: bool,
 def _tool_read_calendar_today(user, args: ReadCalendarTodayArgs, *, dry_run: bool, confirm: bool) -> dict[str, Any]:
     if dry_run:
         return {'ok': True, 'dry_run': True, 'action': 'read_calendar_today', 'days_ahead': args.days_ahead}
-    return connectors.read_calendar_today(days_ahead=args.days_ahead, tz_name=args.timezone)
+    return connectors.read_calendar_today(user, days_ahead=args.days_ahead, tz_name=args.timezone)
+
+
+def _tool_create_calendar_event(user, args: CreateCalendarEventArgs, *, dry_run: bool, confirm: bool) -> dict[str, Any]:
+    if dry_run:
+        return {
+            'ok': True,
+            'dry_run': True,
+            'action': 'create_calendar_event',
+            'preview': {'summary': args.summary, 'start_iso': args.start_iso, 'duration_minutes': args.duration_minutes},
+        }
+    return connectors.create_calendar_event(
+        user,
+        summary=args.summary,
+        start_iso=args.start_iso,
+        duration_minutes=args.duration_minutes,
+        description=args.description,
+        location=args.location,
+        tz_name=args.timezone,
+    )
 
 
 def _tool_summarize_inbox(user, args: SummarizeInboxArgs, *, dry_run: bool, confirm: bool) -> dict[str, Any]:
     if dry_run:
         return {'ok': True, 'dry_run': True, 'action': 'summarize_inbox', 'limit': args.limit}
-    return connectors.summarize_inbox(limit=args.limit, unread_only=args.unread_only)
+    return connectors.summarize_inbox(user, limit=args.limit, unread_only=args.unread_only)
+
+
+def _tool_send_email(user, args: SendEmailArgs, *, dry_run: bool, confirm: bool) -> dict[str, Any]:
+    explicitly_confirmed = bool(confirm or args.confirm)
+    if dry_run or not explicitly_confirmed:
+        return {
+            'ok': False,
+            'confirmation_required': True,
+            'action': 'send_email',
+            'preview': {'to': args.to, 'subject': args.subject},
+            'message': (
+                f'Confirmación requerida antes de enviar correo a {args.to} '
+                f'con asunto «{args.subject}». Pulsa Confirmar para enviarlo.'
+            ),
+        }
+    return connectors.send_email(user, to=args.to, subject=args.subject, body=args.body)
 
 
 def _tool_trigger_automation(user, args: TriggerAutomationArgs, *, dry_run: bool, confirm: bool) -> dict[str, Any]:
@@ -711,12 +762,22 @@ TOOL_REGISTRY: dict[str, tuple[type[BaseModel], Any, str]] = {
     'read_calendar_today': (
         ReadCalendarTodayArgs,
         _tool_read_calendar_today,
-        'Lee los eventos próximos de Google Calendar (hoy o próximos días).',
+        'Lee los eventos próximos de Google Calendar de la cuenta conectada del usuario.',
+    ),
+    'create_calendar_event': (
+        CreateCalendarEventArgs,
+        _tool_create_calendar_event,
+        'Crea un evento en el Google Calendar conectado del usuario.',
     ),
     'summarize_inbox': (
         SummarizeInboxArgs,
         _tool_summarize_inbox,
-        'Resume correos no leídos o recientes de Gmail priorizando los urgentes.',
+        'Resume correos no leídos o recientes de la cuenta de correo/Gmail conectada del usuario.',
+    ),
+    'send_email': (
+        SendEmailArgs,
+        _tool_send_email,
+        'Envía un correo desde la cuenta conectada del usuario (requiere confirm=true).',
     ),
 }
 

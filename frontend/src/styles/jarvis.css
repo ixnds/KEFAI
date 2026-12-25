@@ -520,6 +520,230 @@
   flex: 1;
 }
 
+.kefai-connectors-hub {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kefai-conn-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kefai-conn-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kefai-conn-lock-note {
+  font-size: 11px;
+  color: var(--text-tertiary, inherit);
+}
+
+.kefai-connected-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.kefai-connected-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--border-default, rgba(29, 32, 52, 0.12));
+  background: var(--bg-raised, #ffffff);
+}
+
+.kefai-connected-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.kefai-connected-info strong {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kefai-connected-info span {
+  font-size: 11.5px;
+  color: var(--text-secondary, inherit);
+}
+
+.kefai-connected-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.kefai-oauth-help {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--text-tertiary, inherit);
+}
+
+.kefai-oauth-help summary {
+  cursor: pointer;
+  color: var(--accent-text, #c25734);
+  font-weight: 500;
+}
+
+.kefai-oauth-help p {
+  margin: 6px 0 4px;
+  font-size: 11px;
+}
+
+.kefai-oauth-uri {
+  display: block;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--bg-inset, rgba(0, 0, 0, 0.06));
+  font-size: 10.5px;
+  word-break: break-all;
+  user-select: all;
+}
+
+.kefai-conn-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: 15px;
+  border: 1px solid var(--border-default, rgba(29, 32, 52, 0.14));
+  background: var(--bg-inset, rgba(29, 32, 52, 0.04));
+}
+
+.kefai-conn-form-head strong {
+  font-size: 13px;
+}
+
+.kefai-conn-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.kefai-conn-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.kefai-conn-form-grid label.kefai-conn-full {
+  grid-column: 1 / -1;
+}
+
+.kefai-conn-form-grid label span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary, inherit);
+}
+
+.kefai-conn-form-grid label small {
+  font-size: 11px;
+  color: var(--text-tertiary, inherit);
+  line-height: 1.35;
+}
+
+.kefai-conn-form-grid input,
+.kefai-conn-form-grid select,
+.kefai-conn-form-grid textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default, rgba(29, 32, 52, 0.15));
+  background: var(--bg-raised, #ffffff);
+  color: var(--text-primary, inherit);
+  font-size: 13px;
+}
+
+.kefai-conn-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kefai-live-feed {
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--border-subtle, rgba(29, 32, 52, 0.1));
+  background: var(--bg-inset, rgba(29, 32, 52, 0.03));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kefai-live-feed-meta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary, inherit);
+}
+
+.kefai-live-feed-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kefai-live-feed-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-raised, #ffffff);
+  border: 1px solid var(--border-subtle, rgba(29, 32, 52, 0.08));
+}
+
+.kefai-live-feed-item > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.kefai-live-feed-item strong {
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kefai-live-feed-item small {
+  font-size: 11px;
+  color: var(--text-tertiary, inherit);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .kefai-conn-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .kefai-connected-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
 .kefai-module-header-actions {
   display: inline-flex;
   align-items: center;
