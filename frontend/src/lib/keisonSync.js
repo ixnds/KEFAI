@@ -15,9 +15,19 @@ import { WORLD_BOUNDS } from './constants';
 
 export const KEISON_LANE_GAP = 112;
 export const KEISON_CARD_WIDTH = 320;
-export const KEISON_STACK_GAP = 32;
+export const KEISON_STACK_GAP = 40;
 
 export const isKeisonSection = (section) => section?.origin === 'keison';
+
+/** Estima de forma conservadora el alto real de una tarjeta KEISON con títulos multilínea. */
+function estimateKeisonCardHeight(section, tasks = []) {
+  const own = tasks.filter((t) => t.sectionId === section.id && !t.parentId);
+  const tasksHeight = own.reduce((sum, task) => {
+    const lines = Math.max(1, Math.ceil(String(task.title || '').length / 26));
+    return sum + 34 + lines * 20 + 18;
+  }, 0);
+  return Math.max(220, 178 + tasksHeight);
+}
 
 function periodTotalHours(period) {
   if (!period || !Array.isArray(period.shifts)) return 0;
@@ -45,7 +55,7 @@ export function alignKeisonLane(sections = [], tasks = []) {
   let y = 0;
   for (const section of keisonRoots) {
     const width = Math.max(Number(section.width) || KEISON_CARD_WIDTH, 300);
-    const h = Math.max(estimateSubtreeHeight(sections, tasks, section), 180);
+    const h = Math.max(estimateSubtreeHeight(sections, tasks, section), estimateKeisonCardHeight(section, tasks));
     updates.set(section.id, {
       x: clamp(laneX, WORLD_BOUNDS.minX, WORLD_BOUNDS.maxX),
       y: clamp(Math.round(y), WORLD_BOUNDS.minY, WORLD_BOUNDS.maxY),

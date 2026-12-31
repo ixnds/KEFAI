@@ -233,11 +233,20 @@ export const normalizeDocument = (raw) => {
   if (!(Number(raw.settings?.themeRevision) >= THEME_REVISION)) {
     const previous = THEME_PRESETS.find((item) => item.name === PREVIOUS_DEFAULT_THEME);
     const prim = settings.theme.primary.toLowerCase();
-    if (
+    const surf = settings.theme.surface.toLowerCase();
+    if (surf === '#16110f') {
+      const darkPreset = THEME_PRESETS[1];
+      settings.theme = {
+        primary: darkPreset.primary,
+        secondary: darkPreset.secondary,
+        tertiary: darkPreset.tertiary,
+        surface: darkPreset.surface,
+      };
+    } else if (
       prim === '#f5865f' ||
       (previous &&
         prim === previous.primary &&
-        settings.theme.surface.toLowerCase() === previous.surface)
+        surf === previous.surface)
     ) {
       settings.theme = { ...base.settings.theme };
     }

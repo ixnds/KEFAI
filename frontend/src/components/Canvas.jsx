@@ -728,7 +728,7 @@ function Canvas(props) {
                 }}
                 aria-hidden="true"
               >
-                <span>✨ Zona KEISON · Automático</span>
+                <span>✨ Zona KEISON · Automático</span>{' '}
                 <small>Carril separado</small>
               </div>
             ) : null}

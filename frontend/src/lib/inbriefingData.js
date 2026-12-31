@@ -184,6 +184,14 @@ export function ensureBriefingShape(raw) {
   const projects = Array.isArray(sourceBriefing.antigravity_projects) && sourceBriefing.antigravity_projects.length
     ? sourceBriefing.antigravity_projects
     : DEFAULT_ANTIGRAVITY_PROJECTS;
+  const cleanedTop3 = sourceBriefing.top3.map((item) => (
+    /Reconectar permiso de Gmail|Plugins Manager/i.test(`${item?.title || ''} ${item?.detail || ''}`)
+      ? DEFAULT_BRIEFING.top3[2]
+      : item
+  ));
+  const rawGmail = Array.isArray(sourceBriefing.gmail_urgent) ? sourceBriefing.gmail_urgent : DEFAULT_BRIEFING.gmail_urgent;
+  const hasStale403 = rawGmail.some((m) => /ACCESS_TOKEN_SCOPE_INSUFFICIENT|\(403\)/i.test(`${m?.subject || ''} ${m?.summary || ''}`));
+  const cleanedGmail = hasStale403 ? DEFAULT_BRIEFING.gmail_urgent : rawGmail;
   const sourceKab = raw?.kab && Array.isArray(raw.kab.periods) && raw.kab.periods.length
     ? raw.kab
     : DEFAULT_KAB;
@@ -192,6 +200,8 @@ export function ensureBriefingShape(raw) {
     briefing: {
       ...DEFAULT_BRIEFING,
       ...sourceBriefing,
+      top3: cleanedTop3,
+      gmail_urgent: cleanedGmail,
       antigravity_projects: projects,
     },
     kab: sourceKab,
