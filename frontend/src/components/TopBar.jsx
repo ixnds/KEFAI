@@ -88,6 +88,8 @@ function TopBar({
   onOpenPalette,
   onOpenCommand,
   commandOpen = false,
+  inBriefingOpen = false,
+  onToggleInBriefing,
   sidebarOpen,
   inspectorOpen,
   onToggleSidebar,
@@ -138,7 +140,20 @@ function TopBar({
           >
             <Icon name="sparkle" size={14} />
             <span className="topbar-jarvis-label">Jarvis</span>
-            <span className="topbar-jarvis-kbd">{modKey}J</span>
+            <span className="topbar-jarvis-kbd">{modKey}+J</span>
+          </button>
+        ) : null}
+        {onToggleInBriefing ? (
+          <button
+            type="button"
+            className={`topbar-inbriefing ${inBriefingOpen ? 'is-open' : ''}`}
+            onClick={onToggleInBriefing}
+            aria-label="Abrir inBriefing y Turnos KAB"
+            aria-pressed={inBriefingOpen}
+            title="inBriefing + Turnos KAB"
+          >
+            <Icon name="calendar" size={14} />
+            <span>inBriefing</span>
           </button>
         ) : null}
       </div>

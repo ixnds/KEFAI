@@ -62,6 +62,7 @@ def check_frontend_build_and_budgets() -> bool:
     index_js = sorted(DIST_ASSETS.glob('index-*.js'))
     index_css = sorted(DIST_ASSETS.glob('index-*.css'))
     cmd_js = sorted(DIST_ASSETS.glob('CommandPalette-*.js'))
+    inb_js = sorted(DIST_ASSETS.glob('InBriefingView-*.js'))
     if not index_js or not index_css:
         print('[FAIL] Missing index-*.js or index-*.css in frontend/dist/assets')
         return False
@@ -71,6 +72,7 @@ def check_frontend_build_and_budgets() -> bool:
     print(f'       -> Entry JS: {index_js[0].name} ({js_size / 1024:.1f} KB / budget {MAX_MAIN_JS_BYTES / 1024:.0f} KB)')
     print(f'       -> Entry CSS: {index_css[0].name} ({css_size / 1024:.1f} KB / budget {MAX_MAIN_CSS_BYTES / 1024:.0f} KB)')
     print(f'       -> Lazy CommandPalette chunk present: {bool(cmd_js)}')
+    print(f'       -> Lazy InBriefingView chunk present: {bool(inb_js)}')
 
     if js_size > MAX_MAIN_JS_BYTES:
         print(f'[FAIL] Entry JS exceeded budget ({js_size} > {MAX_MAIN_JS_BYTES})')
@@ -80,6 +82,9 @@ def check_frontend_build_and_budgets() -> bool:
         return False
     if not cmd_js:
         print('[FAIL] CommandPalette must remain code-split as a lazy chunk for fast initial load')
+        return False
+    if not inb_js:
+        print('[FAIL] InBriefingView must remain code-split as a lazy chunk for fast initial load')
         return False
 
     print('[PASS] Bundle size & lazy-loading budgets')
@@ -121,6 +126,15 @@ def check_ui_and_perf_guardrails() -> bool:
         issues.append('DynamicWidgetCard checklist must persist toggles via onToggleChecklist.')
     if 'backdrop-filter: none' not in smooth_css:
         issues.append('smooth-polish.css must preserve backdrop-filter: none on persistent panels for 60fps fluidity.')
+    # Visual button/typography geometry guardrails (Phase 8 QA gate)
+    if 'palette-trigger-keys' not in smooth_css or 'display: inline-flex' not in smooth_css:
+        issues.append('palette-trigger-keys must use inline-flex so Ctrl+K never stacks vertically.')
+    if 'white-space: nowrap' not in jarvis_css:
+        issues.append('kefai-cmd-tab must enforce white-space: nowrap to prevent uneven wrapping on mobile.')
+    if '.settings-dialog' not in smooth_css or 'max-height:' not in smooth_css:
+        issues.append('settings-dialog must constrain max-height inside 720px/844px viewports.')
+    if '.month-select select' not in smooth_css:
+        issues.append('month-select select must prevent 2-line wrapping on mobile.')
 
     if issues:
         print('[FAIL] UI / 60fps performance guardrails:')
@@ -195,12 +209,16 @@ def check_live_deployment(live_url: str) -> bool:
             return False
     print('[PASS] Live PWA icons & manifest returned 200 OK')
 
-    # 4. Security check: unauthenticated mutable Jarvis endpoint must reject with 401
+    # 4. Security check: unauthenticated mutable/private endpoints must reject with 401
     ucode, _ = _http_post_json(f'{base}/api/assistant/command', {'input': 'estado'})
     if ucode != 401:
         print(f'[FAIL] Unauthenticated POST /api/assistant/command returned {ucode} (expected 401)')
         return False
-    print('[PASS] Live auth guard verified (unauthenticated Jarvis POST -> 401)')
+    icode, _ = _http_get(f'{base}/api/inbriefing')
+    if icode != 401:
+        print(f'[FAIL] Unauthenticated GET /api/inbriefing returned {icode} (expected 401)')
+        return False
+    print('[PASS] Live auth guards verified (Jarvis POST -> 401, inBriefing GET -> 401)')
     return True
 
 

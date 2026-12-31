@@ -6,6 +6,7 @@ from .models import (
     CommandLog,
     DynamicSection,
     DynamicWidget,
+    InBriefingState,
     QuickAddToken,
     WorkspaceDocument,
     WorkspaceSnapshot,
@@ -65,3 +66,10 @@ class CommandLogAdmin(admin.ModelAdmin):
     list_display = ('user', 'status', 'latency_ms', 'created_at')
     list_filter = ('status',)
     readonly_fields = ('user', 'raw_input', 'parsed_intent_json', 'executed_tools_json', 'status', 'latency_ms', 'created_at')
+
+
+@admin.register(InBriefingState)
+class InBriefingStateAdmin(admin.ModelAdmin):
+    list_display = ('user', 'updated_at')
+    search_fields = ('user__username', 'user__email')
+    readonly_fields = ('user', 'updated_at')

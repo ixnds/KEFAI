@@ -36,6 +36,20 @@ Whenever you add, modify, or inspect any interactive UI element in KEFAI, verify
 
 ---
 
+## 1.5. Visual Button & Typography Geometry Gate (Mandatory)
+
+Cross-reference: **`software-integrity-audit-protocol`** (`~/.gemini/config/skills/software-integrity-audit-protocol/SKILL.md`). Whenever ANY button, tab, badge, `<select>`, or modal shows shifted/wrapping text ("botones con letras corridas"), run and fix this exact geometry gate at BOTH **Desktop (`1280x720`)** and **Mobile (`390x844`)**:
+
+1. **No accidental 2-line wraps on single-line controls**: TopBar buttons, toolbar links, `.palette-trigger`, `.kefai-cmd-tab`, mobile bottom-nav buttons, and `.month-select select` must stay on 1 crisp horizontal line (`white-space: nowrap`, no overflow).
+2. **No stacked `<kbd>` shortcut chips**: `.palette-trigger-keys` must render `Ctrl` + `K` side-by-side (`display: inline-flex; align-items: center; gap: 3px; white-space: nowrap`), and `.topbar-jarvis-kbd` must render `Ctrl+J` with separator.
+3. **Uniform toolbar button heights**: Every `.toolbar-link` (including `.account-connect`) must share consistent `min-height: 30px` vertical alignment and padding.
+4. **Modals fit within viewport height**: `.settings-dialog` and `.kefai-cmd-modal` must enforce `max-height: min(86dvh, 720px); overflow-y: auto;` with sticky action footers so primary buttons (`Listo`, `Enviar`, switches) are never sliced at `720px` or `844px`.
+5. **Clean mobile nav state**: `.mobile-focus-tab` must NOT look permanently selected when inactive (only highlight when `aria-pressed="true"` or timer `.is-active`).
+6. **Readable Inspector cards**: `.behavior-examples button` and `.behavior-modes button` must allow deliberate clean wrapping without tight clipping or uneven height clashes.
+7. **Report → Options → Fix**: If any defect is detected during an audit, report exact selector/measurements, offer A/B/C fix options when scope is open, and fix + re-verify visually to 100%.
+
+---
+
 ## 2. Automated QA Gate (`scripts/qa_e2e_verify.py`)
 
 Before committing or deploying ANY KEFAI change, run the automated QA runner from the repo root (`c:\Users\tomas\OneDrive\Desktop\IA PROJECTS\KEFAI`):

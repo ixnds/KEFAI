@@ -49,18 +49,189 @@
 }
 
 .workspace-app .palette-trigger {
-  width: clamp(160px, 16vw, 240px);
+  width: clamp(175px, 17vw, 248px);
   height: 34px;
   border-radius: 999px;
-  padding: 0 12px;
+  padding: 0 10px 0 12px;
+  gap: 7px;
   flex-shrink: 1;
+  white-space: nowrap;
 }
 
 .workspace-app .palette-trigger > span:first-of-type {
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-align: left;
+}
+
+/* Fix #1: keep Ctrl + K side-by-side inside 34px search trigger (never stack vertically) */
+.workspace-app .palette-trigger-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: 0 0 auto;
+  margin-left: auto;
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.workspace-app .palette-trigger-keys .kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  min-width: 20px;
+  padding: 0 5px;
+  font-size: 10.5px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* TopBar integrated inBriefing pill */
+.topbar-inbriefing {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  cursor: pointer;
+  transition: transform 150ms var(--kefai-spring), border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.topbar-inbriefing:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent-border);
+}
+
+.topbar-inbriefing.is-open {
+  border-color: #8ab192;
+  background: rgba(138, 177, 146, 0.16);
+  color: var(--text-primary);
+}
+
+/* Fix #2: crisp single-line toolbar links & uniform 30px height (incl. Conectar cuenta) */
+.workspace-app .toolbar-link,
+.workspace-app .toolbar-link.account-connect,
+.workspace-app .toolbar-backup-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.workspace-app .toolbar-link:hover,
+.workspace-app .toolbar-link.account-connect:hover {
+  background: var(--bg-hover);
+}
+
+/* Fix #3: single-line truncated breadcrumb on narrow viewports */
+.workspace-app .breadcrumb,
+.workspace-app .breadcrumb-empty {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Fix #4: compact mobile month selector stays on 1 clean line inside its border */
+.workspace-app .month-select {
+  min-height: 34px;
+  height: 34px;
+  align-items: center;
+  max-width: 158px;
+  overflow: hidden;
+}
+
+.workspace-app .month-select select {
+  height: 100%;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Fix #5: Personalización dialog fits inside 720px/844px viewports with sticky footer */
+.settings-dialog {
+  display: flex;
+  flex-direction: column;
+  max-height: min(86dvh, 700px);
+  overflow-y: auto;
+}
+
+.settings-dialog-footer {
+  position: sticky;
+  bottom: -25px;
+  margin-top: auto;
+  padding: 12px 0 18px;
+  background: var(--bg-overlay);
+  border-top: 1px solid var(--border-subtle);
+  z-index: 2;
+}
+
+@media (max-width: 900px) {
+  .settings-dialog-footer {
+    bottom: -18px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
+
+/* Fix #6: Mobile bottom nav fits 5 tabs cleanly & Enfoque isn't permanently highlighted */
+.workspace-app .mobile-workspace-nav button {
+  min-width: 0;
+  padding: 4px 2px;
+  font-size: 11px;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workspace-app .mobile-workspace-nav .mobile-focus-tab:not([aria-pressed="true"]):not(.is-active) {
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+/* Fix #7: Inspector behavior chips wrap cleanly & read comfortably */
+.workspace-app .behavior-examples button {
+  width: 100%;
+  min-height: 28px;
+  height: auto;
+  padding: 6px 10px;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+}
+
+.workspace-app .behavior-modes button strong {
+  font-size: 11.5px;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 1220px) {
+  .workspace-app .palette-trigger-keys {
+    display: none;
+  }
 }
 
 @media (max-width: 1360px) {

@@ -1,5 +1,19 @@
 # KEFAI — Changelog Sync (GitHub <-> KEFAI_HUB)
 
+## 2026-12-31 — v2.6.0-inbriefing-kab-qa (Fase 8: inBriefing + Turnos KAB Integrados, Fix Visual Total & Agente QA)
+- **Vista nativa `inBriefing` + `Turnos KAB` dentro de KEFAI (`InBriefingView.jsx`, `inbriefing.css`, carga diferida `React.lazy`):**
+  - Estética *Warm Comfy Studio* (modo oscuro `#121311` + claro *Warm Oat Paper* `#F6F2EA`), isotipo oficial blanco de KEFAI y animaciones 60fps.
+  - Briefing diario (Top 3 con anillo interactivo, mini-widget KAB, Gmail, Calendar, Pipeline White Dog, Micro-Inglés con audio y salud técnica) + módulo quincenal completo de **KAB Organization** (registro rápido, nuevos períodos 14 días + viernes de pago, PDF oficial Letter de 1 página con logo/marca de agua real, correo pre-armado a `kaborganization1@gmail.com` y enlaces directos a Google Drive).
+- **Backend persistente (`InBriefingState` + migración `0007_inbriefing_state`):** Endpoint `GET/PUT /api/inbriefing` con paridad Session + CSRF (`403` sin token, `401` sin auth) y soporte Bearer `QuickAddToken` para automatizaciones matutinas.
+- **Fix completo de 9 defectos de botones y modales ("cero letras corridas"):**
+  - TopBar `palette-trigger-keys` (`Ctrl`+`K` alineados en 1 línea, nunca apilados) y `.topbar-jarvis-kbd` (`Ctrl+J`).
+  - Toolbar `.toolbar-link` uniforme (`30px`, incl. `Conectar cuenta`), breadcrumb de 1 línea truncado y `<select>` mensual de 1 línea en móvil `390px`.
+  - Modal `Personalización` acotado a `min(86dvh, 700px)` con footer `Listo` sticky (sin recortes en `720px`/`844px`).
+  - Pestañas de `KEFAI Command` (`Jarvis`) en 1 línea con scroll horizontal limpio + input a ancho completo en móvil.
+  - Barra inferior móvil con 5 pestañas limpias (`Lienzo`, `Estructura`, `Detalles`, `Briefing`, `Enfoque`) y `Enfoque` sin resaltado permanente cuando está inactivo.
+- **Skills y Agente QA:** Creada skill global **`software-integrity-audit-protocol`** (local + regla global + espejo Drive), actualizada **`kefai-qa-tester`** (Sección 1.5 geometría visual) y registrado **`kefai-qa-agent`**. Ampliado `scripts/qa_e2e_verify.py` con guardrails de geometría y verificación `401` en `/api/inbriefing`.
+- **QA:** `43/43` tests Django OK · Entry JS `220.0 KB` (`<260 KB`) · Entry CSS `192.9 KB` (`<210 KB`) · Chunks lazy `CommandPalette` e `InBriefingView` · Auditoría `100/100`.
+
 ## 2026-12-24 — v2.5.0-multi-user-google-mail (Fase 7: Cuentas Google y Correo Multi-Usuario Cifradas por Perfil)
 - **Bóveda cifrada por usuario (`ConnectedAccount` + migración `0006_connected_accounts` + `crypto.py`):** Cada usuario de KEFAI puede conectar una o más cuentas propias de **Google (Calendar + Gmail vía OAuth 2.0 1 clic)** y/o **Correo IMAP/SMTP (Gmail, Outlook, iCloud, Yahoo o servidor personalizado)** con credenciales cifradas en reposo mediante Fernet (AES-128-CBC + HMAC-SHA256) y aislamiento estricto por usuario.
 - **API multi-usuario completa (`jarvis_views.py` + `connectors.py`):**

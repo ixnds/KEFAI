@@ -244,3 +244,12 @@ export const upsertDynamicWidget = (sectionRef, payload) =>
     csrf: true,
     body: payload,
   });
+
+// inBriefing & Turnos KAB — persistencia por usuario en PostgreSQL.
+export const getInBriefing = () => apiRequest('/inbriefing');
+export const saveInBriefing = (payload) =>
+  apiRequest('/inbriefing', {
+    method: 'PUT',
+    csrf: true,
+    body: payload,
+  });

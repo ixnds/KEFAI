@@ -34,6 +34,7 @@ from .models import (
     ConnectedAccount,
     DynamicSection,
     DynamicWidget,
+    InBriefingState,
 )
 
 
@@ -579,3 +580,58 @@ class VoiceSessionView(View):
             return JsonResponse({'error': 'Demasiadas sesiones de voz seguidas.'}, status=429)
         descriptor = connectors.create_live_voice_session_descriptor()
         return JsonResponse(descriptor, json_dumps_params={'ensure_ascii': False})
+
+
+@method_decorator(csrf_exempt, name='dispatch')
+class InBriefingView(View):
+    """GET/PUT /api/inbriefing — Persist per-user inBriefing daily data & KAB Organization timesheets."""
+
+    def get(self, request):
+        user, _mode, error = authenticate_jarvis_request(request, require_csrf_for_session=False)
+        if error:
+            return error
+        state = InBriefingState.objects.filter(user=user).first()
+        return JsonResponse(
+            {
+                'briefing': state.briefing_json if state else {},
+                'kab': state.kab_json if state else {},
+                'updatedAt': state.updated_at.isoformat() if state else None,
+            },
+            json_dumps_params={'ensure_ascii': False},
+        )
+
+    def put(self, request):
+        user, _mode, error = authenticate_jarvis_request(request, require_csrf_for_session=True)
+        if error:
+            return error
+        if is_rate_limited('inbriefing-save', user.pk, limit=60, window_seconds=60):
+            return JsonResponse({'error': 'Demasiados guardados seguidos. Espera un momento.'}, status=429)
+
+        data = _json_body(request)
+        if data is None:
+            return JsonResponse({'error': 'El cuerpo debe ser JSON válido.'}, status=400)
+
+        if 'briefing' in data and not isinstance(data['briefing'], dict):
+            return JsonResponse({'error': 'El campo "briefing" debe ser un objeto JSON.'}, status=400)
+        if 'kab' in data and not isinstance(data['kab'], dict):
+            return JsonResponse({'error': 'El campo "kab" debe ser un objeto JSON.'}, status=400)
+
+        state, _created = InBriefingState.objects.get_or_create(user=user)
+        update_fields = ['updated_at']
+        if 'briefing' in data:
+            state.briefing_json = data['briefing']
+            update_fields.append('briefing_json')
+        if 'kab' in data:
+            state.kab_json = data['kab']
+            update_fields.append('kab_json')
+        state.save(update_fields=update_fields)
+
+        return JsonResponse(
+            {
+                'ok': True,
+                'briefing': state.briefing_json,
+                'kab': state.kab_json,
+                'updatedAt': state.updated_at.isoformat(),
+            },
+            json_dumps_params={'ensure_ascii': False},
+        )

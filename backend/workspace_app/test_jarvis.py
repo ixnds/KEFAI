@@ -575,3 +575,75 @@ class MultiUserGoogleAndEmailConnectorTests(TestCase):
         bad_cb = self.client_a.get('/api/connectors/google/callback?code=x&state=tampered-invalid-state')
         self.assertEqual(bad_cb.status_code, 302)
         self.assertIn('kefai_connect_error=', bad_cb['Location'])
+
+
+class InBriefingApiE2ETests(TestCase):
+    """End-to-end persistence, CSRF, and Bearer token tests for /api/inbriefing."""
+
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='tomas-inb',
+            email='tomas-inb@example.test',
+            password='SafeTestPassword123!',
+        )
+        self.anon = APIClient()
+        self.client_sess = APIClient(enforce_csrf_checks=True)
+        csrf_resp = self.client_sess.get('/api/auth/csrf/')
+        self.csrf = csrf_resp.cookies['csrftoken'].value
+        self.client_sess.post(
+            '/api/auth/login/',
+            {'username': 'tomas-inb', 'password': 'SafeTestPassword123!'},
+            format='json',
+            HTTP_X_CSRFTOKEN=self.csrf,
+        )
+        self.csrf = self.client_sess.cookies['csrftoken'].value
+        self.raw_token, prefix, key_hash = quick_add.generate_token()
+        QuickAddToken.objects.create(
+            user=self.user,
+            key_hash=key_hash,
+            prefix=prefix,
+            timezone='America/Edmonton',
+        )
+
+    def test_unauthenticated_rejected_with_401(self):
+        self.assertEqual(self.anon.get('/api/inbriefing').status_code, 401)
+        self.assertEqual(self.anon.put('/api/inbriefing', {'kab': {}}, format='json').status_code, 401)
+
+    def test_session_put_requires_csrf_and_persists(self):
+        # Missing CSRF -> 403
+        bad = self.client_sess.put('/api/inbriefing', {'kab': {'periods': []}}, format='json')
+        self.assertEqual(bad.status_code, 403)
+
+        # Valid CSRF -> 200 and persisted across GET
+        payload = {
+            'briefing': {'date': '2026-12-31', 'checks': {'top-1': True}},
+            'kab': {
+                'worker_name': 'Tomas Riveros',
+                'periods': [{'id': '2026-12-28_2027-01-10', 'shifts': [{'date': '2026-12-31', 'hours': 10}]}],
+            },
+        }
+        put_res = self.client_sess.put(
+            '/api/inbriefing',
+            payload,
+            format='json',
+            HTTP_X_CSRFTOKEN=self.csrf,
+        )
+        self.assertEqual(put_res.status_code, 200)
+        self.assertTrue(json.loads(put_res.content)['ok'])
+
+        get_res = self.client_sess.get('/api/inbriefing')
+        self.assertEqual(get_res.status_code, 200)
+        body = json.loads(get_res.content)
+        self.assertEqual(body['briefing']['checks']['top-1'], True)
+        self.assertEqual(body['kab']['periods'][0]['shifts'][0]['hours'], 10)
+
+    def test_bearer_token_put_for_automations(self):
+        res = self.anon.put(
+            '/api/inbriefing',
+            {'briefing': {'date': '2027-01-01', 'greeting': 'Feliz año'}},
+            format='json',
+            HTTP_AUTHORIZATION=f'Bearer {self.raw_token}',
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(json.loads(res.content)['briefing']['greeting'], 'Feliz año')

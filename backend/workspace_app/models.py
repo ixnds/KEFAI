@@ -344,3 +344,22 @@ class ConnectedAccount(models.Model):
 
     def __str__(self):
         return f'{self.user_id}:{self.provider}:{self.account_email}'
+
+
+class InBriefingState(models.Model):
+    """Per-user persisted state for the integrated inBriefing daily briefing & KAB Timesheet view."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        related_name='inbriefing_state',
+        on_delete=models.CASCADE,
+    )
+    briefing_json = models.JSONField(default=dict, blank=True)
+    kab_json = models.JSONField(default=dict, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'kefai_inbriefing_state'
+
+    def __str__(self):
+        return f'{self.user_id}:inbriefing'

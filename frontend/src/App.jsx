@@ -26,6 +26,7 @@ const PomodoroPanel = lazy(() => import('./components/pomodoro/PomodoroPanel'));
 const BehaviorEditor = lazy(() => import('./components/BehaviorEditor'));
 const ShoppingMode = lazy(() => import('./components/ShoppingMode'));
 const CommandPalette = lazy(() => import('./components/jarvis/CommandPalette'));
+const InBriefingView = lazy(() => import('./components/inbriefing/InBriefingView'));
 import { isFiltersActive, matchedSectionIds } from './lib/filtering';
 import { PRIORITIES, SECTION_COLORS, STATUSES, THEME_PRESETS } from './lib/constants';
 import { COPY, SECTION_COLOR_NAMES } from './lib/copy';
@@ -702,6 +703,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandTab, setCommandTab] = useState('command');
+  const [inBriefingOpen, setInBriefingOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pomodoroOpen, setPomodoroOpen] = useState(false);
   const [shoppingId, setShoppingId] = useState(null);
@@ -1132,6 +1134,8 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
         onOpenPalette={() => setPaletteOpen(true)}
         onOpenCommand={() => { setCommandTab('command'); setCommandOpen(true); }}
         commandOpen={commandOpen}
+        inBriefingOpen={inBriefingOpen}
+        onToggleInBriefing={() => setInBriefingOpen((open) => !open)}
         sidebarOpen={visibleSidebar}
         inspectorOpen={visibleInspector}
         onToggleSidebar={() => {
@@ -1389,7 +1393,17 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
         </div>
       ) : null}
 
-      <div className={`workspace-main ${visibleSidebar ? 'with-sidebar' : ''} ${visibleInspector ? 'with-inspector' : ''}`}>
+      <div className={`workspace-main ${visibleSidebar && !inBriefingOpen ? 'with-sidebar' : ''} ${visibleInspector && !inBriefingOpen ? 'with-inspector' : ''}`}>
+        {inBriefingOpen ? (
+          <Suspense fallback={<div style={{ padding: 24, color: 'var(--text-secondary)' }}>Cargando inBriefing…</div>}>
+            <InBriefingView
+              account={account}
+              onClose={() => setInBriefingOpen(false)}
+              notify={setNotice}
+            />
+          </Suspense>
+        ) : (
+          <>
         {visibleSidebar ? (
           <Sidebar
             focusSlot={(
@@ -1475,6 +1489,8 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
             onOpenShopping={setShoppingId}
           />
         ) : null}
+          </>
+        )}
       </div>
 
       {paletteOpen ? (
@@ -1548,27 +1564,43 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
         <nav className="mobile-workspace-nav" aria-label="Vistas del espacio de trabajo">
           <button
             type="button"
-            aria-pressed={!visibleInspector && !visibleSidebar}
-            onClick={() => dispatch({ type: 'view/patch', payload: { sidebarOpen: false, inspectorOpen: false } })}
+            aria-pressed={!inBriefingOpen && !visibleInspector && !visibleSidebar}
+            onClick={() => {
+              setInBriefingOpen(false);
+              dispatch({ type: 'view/patch', payload: { sidebarOpen: false, inspectorOpen: false } });
+            }}
           >
             <Icon name="grid" size={17} /><span>Lienzo</span>
           </button>
           <button
             type="button"
-            aria-pressed={visibleSidebar}
+            aria-pressed={!inBriefingOpen && visibleSidebar}
             disabled={!doc.sections.length}
-            onClick={() => dispatch({ type: 'view/patch', payload: { sidebarOpen: true, inspectorOpen: false } })}
+            onClick={() => {
+              setInBriefingOpen(false);
+              dispatch({ type: 'view/patch', payload: { sidebarOpen: true, inspectorOpen: false } });
+            }}
           >
             <Icon name="tree" size={17} /><span>Estructura</span>
           </button>
           <button
             type="button"
-            aria-pressed={visibleInspector}
+            aria-pressed={!inBriefingOpen && visibleInspector}
             disabled={!doc.sections.length}
             title={doc.sections.length ? 'Ver y editar los detalles de las categorías' : 'Crea una categoría primero'}
-            onClick={() => dispatch({ type: 'view/patch', payload: { sidebarOpen: false, inspectorOpen: true } })}
+            onClick={() => {
+              setInBriefingOpen(false);
+              dispatch({ type: 'view/patch', payload: { sidebarOpen: false, inspectorOpen: true } });
+            }}
           >
             <Icon name="panelRight" size={17} /><span>Detalles</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={inBriefingOpen}
+            onClick={() => setInBriefingOpen((open) => !open)}
+          >
+            <Icon name="calendar" size={17} /><span>Briefing</span>
           </button>
           <button
             type="button"
