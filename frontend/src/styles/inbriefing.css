@@ -60,6 +60,7 @@
 
 .inb-inner {
   max-width: 1180px;
+  min-width: 0;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -72,6 +73,8 @@
 }
 
 .inb-card {
+  min-width: 0;
+  max-width: 100%;
   background: var(--inb-surface);
   border: 1px solid var(--inb-border);
   border-radius: 20px;
@@ -435,6 +438,7 @@
     border-radius: 0 !important;
   }
   .kab-doc { box-shadow: none !important; max-width: none !important; padding: 10px 14px !important; }
+  .inb-table-wrap { overflow: visible !important; }
   .kab-doc-wm { opacity: 0.09 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .kab-doc-table th, .kab-doc-table tr.total td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

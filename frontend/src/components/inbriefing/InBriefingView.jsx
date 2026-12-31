@@ -852,37 +852,39 @@ export default function InBriefingView({ account, onClose, notify }) {
                     <div><strong>Worker Name:</strong> <span className="kab-doc-line">{kab.worker_name || 'Tomas Riveros'}</span></div>
                     <div><strong>Period:</strong> <span className="kab-doc-line">{selectedPeriod?.period_label || '—'}</span></div>
                   </div>
-                  <table className="kab-doc-table">
-                    <thead>
-                      <tr>
-                        <th style={{ width: '16%' }}>Date</th>
-                        <th style={{ width: '24%' }}>Project Name</th>
-                        <th style={{ width: '20%' }}>Signature</th>
-                        <th style={{ width: '13%' }}>In</th>
-                        <th style={{ width: '13%' }}>Out</th>
-                        <th style={{ width: '14%' }}>Total Hours</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {Array.from({ length: docRows }).map((_, idx) => {
-                        const sh = sortedShifts[idx];
-                        return (
-                          <tr key={sh ? sh.id : `empty-${idx}`}>
-                            <td>{sh ? toUSDate(sh.date) : '\u00A0'}</td>
-                            <td>{sh ? sh.project : ''}</td>
-                            <td>{sh ? (sh.signature || kab.worker_name) : ''}</td>
-                            <td>{sh ? to12h(sh.in) : ''}</td>
-                            <td>{sh ? to12h(sh.out) : ''}</td>
-                            <td style={{ textAlign: 'right' }}>{sh ? fmtHrs(sh.hours) : ''}</td>
-                          </tr>
-                        );
-                      })}
-                      <tr className="total">
-                        <td colSpan={5} style={{ textAlign: 'center' }}>Total Hours Reported</td>
-                        <td style={{ textAlign: 'right' }}>{fmtHrs(selectedHours)}</td>
-                      </tr>
-                    </tbody>
-                  </table>
+                  <div className="inb-table-wrap">
+                    <table className="kab-doc-table">
+                      <thead>
+                        <tr>
+                          <th style={{ width: '16%' }}>Date</th>
+                          <th style={{ width: '24%' }}>Project Name</th>
+                          <th style={{ width: '20%' }}>Signature</th>
+                          <th style={{ width: '13%' }}>In</th>
+                          <th style={{ width: '13%' }}>Out</th>
+                          <th style={{ width: '14%' }}>Total Hours</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {Array.from({ length: docRows }).map((_, idx) => {
+                          const sh = sortedShifts[idx];
+                          return (
+                            <tr key={sh ? sh.id : `empty-${idx}`}>
+                              <td>{sh ? toUSDate(sh.date) : '\u00A0'}</td>
+                              <td>{sh ? sh.project : ''}</td>
+                              <td>{sh ? (sh.signature || kab.worker_name) : ''}</td>
+                              <td>{sh ? to12h(sh.in) : ''}</td>
+                              <td>{sh ? to12h(sh.out) : ''}</td>
+                              <td style={{ textAlign: 'right' }}>{sh ? fmtHrs(sh.hours) : ''}</td>
+                            </tr>
+                          );
+                        })}
+                        <tr className="total">
+                          <td colSpan={5} style={{ textAlign: 'center' }}>Total Hours Reported</td>
+                          <td style={{ textAlign: 'right' }}>{fmtHrs(selectedHours)}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                   <div className="kab-doc-note">
                     <p><strong>Nota:</strong> Es responsabilidad del trabajador completar correctamente la TimeSheet correspondiente a cada período laboral y enviarla al mánager o al correo electrónico <strong>kaborganization1@gmail.com</strong>. Si la TimeSheet no se recibe a tiempo, el pago se acumulará para el siguiente período.</p>
                     <p><strong>Note:</strong> It is the employee&apos;s responsibility to accurately complete the timesheet for each work period and send it to the manager or to the email <strong>kaborganization1@gmail.com</strong>. Timesheets not received on time will have their payment carried over to the next period.</p>

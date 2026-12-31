@@ -153,21 +153,28 @@
   text-overflow: ellipsis;
 }
 
-/* Fix #4: compact mobile month selector stays on 1 clean line inside its border */
+/* Fix #4: compact mobile month selector stays vertically centered on 1 clean line with caret visible */
 .workspace-app .month-select {
+  display: inline-flex;
+  align-items: center;
   min-height: 34px;
   height: 34px;
-  align-items: center;
-  max-width: 158px;
-  overflow: hidden;
+  padding: 0 8px;
 }
 
 .workspace-app .month-select select {
-  height: 100%;
-  line-height: 1.2;
+  height: auto;
+  margin: 0;
+  padding: 0 2px 0 0;
+  line-height: normal;
+  font-size: 12.5px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.workspace-app .workspace-toolbar.is-compact .month-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
 }
 
 /* Fix #5: Personalización dialog fits inside 720px/844px viewports with sticky footer */
@@ -195,7 +202,14 @@
   }
 }
 
-/* Fix #6: Mobile bottom nav fits 5 tabs cleanly & Enfoque isn't permanently highlighted */
+/* Fix #6: Mobile bottom nav fits 5 tabs on 1 single row & Enfoque isn't permanently highlighted */
+@media (max-width: 900px) {
+  .workspace-app .mobile-workspace-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
 .workspace-app .mobile-workspace-nav button {
   min-width: 0;
   padding: 4px 2px;

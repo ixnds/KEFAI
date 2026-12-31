@@ -904,3 +904,38 @@
     transition: none !important;
   }
 }
+
+/* Mobile Jarvis polish (390px): all 3 tabs fit inside tablist & full-width command input */
+@media (max-width: 560px) {
+  .kefai-cmd-tabs {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    gap: 2px;
+    padding: 3px;
+  }
+  .kefai-cmd-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 6px 6px;
+    font-size: 11.5px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .kefai-cmd-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .kefai-cmd-form .kefai-cmd-input {
+    flex: 1 0 100%;
+    width: 100%;
+    min-width: 100%;
+  }
+  .kefai-cmd-form .kefai-cmd-voice {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
