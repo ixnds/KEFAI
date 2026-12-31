@@ -53,16 +53,17 @@
   --pastel-2-soft: color-mix(in oklab, var(--accent) 4%, var(--white));
   --pastel-3-soft: color-mix(in oklab, var(--accent-2) 5%, var(--white));
 
-  /* "Degradados": tonales de un solo color (luz cenital sutil), no arcoíris */
-  --gradient-brand: linear-gradient(180deg, color-mix(in oklab, var(--accent), var(--white) 7%), var(--accent));
-  --gradient-brand-hover: linear-gradient(180deg, var(--accent), var(--accent-hover));
-  --gradient-vivid: linear-gradient(var(--accent), var(--accent));
-  --gradient-text: linear-gradient(var(--accent-text), var(--accent-text));
+  /* Sistema plano creativo-tecnológico: cero degradados de color */
+  --gradient-brand: var(--accent);
+  --gradient-brand-hover: var(--accent-hover);
+  --gradient-vivid: var(--accent);
+  --gradient-text: var(--accent-text);
   --on-gradient: var(--accent-fg);
 
-  /* Fondo: un velo casi imperceptible del principal, sin animación */
-  --aurora-1: color-mix(in oklab, var(--accent) 6%, transparent);
-  --aurora-2: color-mix(in oklab, var(--accent) 3%, transparent);
+  /* Textura mineral estática (0ms/frame en GPU) en reemplazo de auroras */
+  --kefai-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  --aurora-1: transparent;
+  --aurora-2: transparent;
   --aurora-3: transparent;
 
   --ring-selected: 0 0 0 1.5px var(--accent-border), 0 0 0 4px var(--accent-subtle);
@@ -87,18 +88,28 @@
   --pastel-1-soft: color-mix(in oklab, var(--accent) 10%, var(--theme-surface));
   --pastel-2-soft: color-mix(in oklab, var(--accent) 6%, var(--theme-surface));
   --pastel-3-soft: color-mix(in oklab, var(--accent-2) 6%, var(--theme-surface));
-  --gradient-brand: linear-gradient(180deg, color-mix(in oklab, var(--accent), var(--white) 6%), var(--accent));
-  --gradient-brand-hover: linear-gradient(180deg, var(--accent-hover), var(--accent));
-  --aurora-1: color-mix(in oklab, var(--accent) 7%, transparent);
-  --aurora-2: color-mix(in oklab, var(--accent) 4%, transparent);
+  --gradient-brand: var(--accent);
+  --gradient-brand-hover: var(--accent-hover);
+  --aurora-1: transparent;
+  --aurora-2: transparent;
 }
 
-/* ---------- Fondo sereno ---------- */
+/* ---------- Fondo mate con granulado mineral estático ---------- */
 
 .workspace-app::before,
 .auth-shell::before {
+  inset: 0;
+  background: none;
+  background-image: var(--kefai-grain);
+  background-size: 160px 160px;
+  opacity: .048;
   animation: none;
   transform: none;
+}
+
+:root[data-scheme="dark"] .workspace-app::before,
+:root[data-scheme="dark"] .auth-shell::before {
+  opacity: .065;
 }
 
 .brand-dot {
@@ -131,42 +142,41 @@
 /* ---------- Tarjetas: neutras; el color de la categoría solo informa ---------- */
 
 .workspace-app .section-card.is-root {
-  --glass-tint: color-mix(in oklab, var(--card-accent) 5%, transparent);
-  border-color: var(--border-subtle);
+  --glass-tint: transparent;
+  background: var(--bg-raised);
+  border-color: color-mix(in oklab, var(--ink) 13%, transparent);
   box-shadow:
-    inset 0 1px 0 var(--glass-edge),
-    0 1px 2px color-mix(in oklab, var(--shadow-color) 6%, transparent),
-    0 8px 24px color-mix(in oklab, var(--shadow-color) 7%, transparent);
+    0 2px 0 color-mix(in oklab, var(--ink) 6%, transparent),
+    0 6px 18px color-mix(in oklab, var(--shadow-color) 6%, transparent);
 }
 
 .workspace-app .section-card.is-root:hover {
-  border-color: color-mix(in oklab, var(--card-accent) 26%, var(--border-default));
+  border-color: color-mix(in oklab, var(--card-accent) 42%, var(--border-default));
   box-shadow:
-    inset 0 1px 0 var(--glass-edge),
-    0 2px 4px color-mix(in oklab, var(--shadow-color) 7%, transparent),
-    0 14px 32px color-mix(in oklab, var(--shadow-color) 10%, transparent);
+    0 3px 0 color-mix(in oklab, var(--card-accent) 14%, transparent),
+    0 12px 26px color-mix(in oklab, var(--shadow-color) 9%, transparent);
 }
 
 .workspace-app .section-card.is-root.is-selected {
-  border-color: color-mix(in oklab, var(--card-accent) 55%, transparent);
+  border-color: color-mix(in oklab, var(--card-accent) 65%, transparent);
   box-shadow:
-    inset 0 1px 0 var(--glass-edge),
-    0 0 0 3px color-mix(in oklab, var(--card-accent) 14%, transparent),
-    0 14px 32px color-mix(in oklab, var(--shadow-color) 10%, transparent);
+    0 0 0 3px color-mix(in oklab, var(--card-accent) 15%, transparent),
+    0 10px 24px color-mix(in oklab, var(--shadow-color) 9%, transparent);
 }
 
 .workspace-app .section-card.is-root::before {
+  height: 3px;
   background: var(--card-accent);
 }
 
 .workspace-app .section-card.is-root::after {
-  opacity: .35;
+  display: none;
 }
 
 .workspace-app .section-card.is-nested {
-  border-color: color-mix(in oklab, var(--card-accent) 20%, var(--border-subtle));
-  background: color-mix(in oklab, var(--card-accent) 4%, var(--bg-raised));
-  box-shadow: inset 0 1px 0 var(--glass-edge);
+  border-color: color-mix(in oklab, var(--card-accent) 22%, var(--border-subtle));
+  background: var(--bg-inset);
+  box-shadow: none;
 }
 
 .workspace-app .card-task.is-done .task-check {

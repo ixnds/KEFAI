@@ -1,7 +1,6 @@
 /**
- * Barra superior: identidad del workspace, ruta de navegación, estado del
- * guardado y controles de vista. No crea contenido: eso vive en el panel
- * izquierdo (estructura) y en el lienzo (captura rápida).
+ * Barra superior: identidad del workspace, navegación principal (Brief | Tablero),
+ * buscador, KEISON y controles de vista.
  */
 
 import BrandLogo from './BrandLogo';
@@ -43,9 +42,12 @@ function SaveBadge({ save }) {
   );
 }
 
-function Breadcrumb({ path, onSelect }) {
+function Breadcrumb({ path, onSelect, inBriefingOpen }) {
+  if (inBriefingOpen) {
+    return <span className="breadcrumb-empty">Centro diario · Brief &amp; Turnos KAB</span>;
+  }
   if (!path.length) {
-    return <span className="breadcrumb-empty">Ninguna categoría seleccionada</span>;
+    return <span className="breadcrumb-empty">Tabla de secciones con pinchos</span>;
   }
 
   const visible = path.length > 3 ? path.slice(-3) : path;
@@ -88,8 +90,12 @@ function TopBar({
   onOpenPalette,
   onOpenCommand,
   commandOpen = false,
-  inBriefingOpen = false,
+  inBriefingOpen = true,
+  onSelectBrief,
+  onSelectBoard,
   onToggleInBriefing,
+  onOpenSettings,
+  canvasLayout = 'pinboard',
   sidebarOpen,
   inspectorOpen,
   onToggleSidebar,
@@ -116,11 +122,36 @@ function TopBar({
             aria-label="Nombre del espacio de trabajo"
             spellCheck={false}
           />
-          <Breadcrumb path={path} onSelect={onSelectSection} />
+          <Breadcrumb path={path} onSelect={onSelectSection} inBriefingOpen={inBriefingOpen} />
         </div>
       </div>
 
       <div className="topbar-group center">
+        {onToggleInBriefing || onSelectBrief ? (
+          <nav className="topbar-mode-switch" aria-label="Secciones principales de KEFAI">
+            <button
+              type="button"
+              className={`topbar-mode-btn ${inBriefingOpen ? 'is-active' : ''}`}
+              aria-pressed={inBriefingOpen}
+              onClick={() => (onSelectBrief ? onSelectBrief() : !inBriefingOpen && onToggleInBriefing?.())}
+              title="Brief diario y Turnos KAB"
+            >
+              <Icon name="calendar" size={13} />
+              <span>Brief</span>
+            </button>
+            <button
+              type="button"
+              className={`topbar-mode-btn ${!inBriefingOpen ? 'is-active' : ''}`}
+              aria-pressed={!inBriefingOpen}
+              onClick={() => (onSelectBoard ? onSelectBoard() : inBriefingOpen && onToggleInBriefing?.())}
+              title="Tabla de secciones con pinchos"
+            >
+              <Icon name="grid" size={13} />
+              <span>Tablero</span>
+            </button>
+          </nav>
+        ) : null}
+
         <button type="button" className="palette-trigger" onClick={onOpenPalette}>
           <Icon name="search" size={15} />
           <span>Buscar categorías o tareas…</span>
@@ -129,6 +160,7 @@ function TopBar({
             <Kbd>K</Kbd>
           </span>
         </button>
+
         {onOpenCommand ? (
           <button
             type="button"
@@ -143,19 +175,6 @@ function TopBar({
             <span className="topbar-jarvis-kbd">{modKey}+J</span>
           </button>
         ) : null}
-        {onToggleInBriefing ? (
-          <button
-            type="button"
-            className={`topbar-inbriefing ${inBriefingOpen ? 'is-open' : ''}`}
-            onClick={onToggleInBriefing}
-            aria-label="Abrir inBriefing y Turnos KAB"
-            aria-pressed={inBriefingOpen}
-            title="inBriefing + Turnos KAB"
-          >
-            <Icon name="calendar" size={14} />
-            <span>inBriefing</span>
-          </button>
-        ) : null}
       </div>
 
       <div className="topbar-group actions">
@@ -164,7 +183,7 @@ function TopBar({
         {pomodoro ? (
           <button
             type="button"
-            className={`topbar-pomodoro ${pomodoro.active ? "is-active" : ""} ${pomodoro.status === "paused" ? "is-paused" : ""}`}
+            className={`topbar-pomodoro ${pomodoro.active ? 'is-active' : ''} ${pomodoro.status === 'paused' ? 'is-paused' : ''}`}
             data-phase={pomodoro.phase}
             onClick={onOpenPomodoro}
             aria-label="Abrir el modo enfoque (Pomodoro)"
@@ -179,35 +198,45 @@ function TopBar({
           </button>
         ) : null}
 
-        <div className="button-cluster">
-          <IconButton icon="undo" label="Deshacer (Ctrl+Z)" onClick={onUndo} disabled={!canUndo} />
-          <IconButton icon="redo" label="Rehacer (Ctrl+Shift+Z)" onClick={onRedo} disabled={!canRedo} />
-        </div>
+        {!inBriefingOpen ? (
+          <div className="button-cluster">
+            <IconButton icon="undo" label="Deshacer (Ctrl+Z)" onClick={onUndo} disabled={!canUndo} />
+            <IconButton icon="redo" label="Rehacer (Ctrl+Shift+Z)" onClick={onRedo} disabled={!canRedo} />
+          </div>
+        ) : null}
 
-        <div className="button-cluster">
-          <IconButton icon="zoomOut" label="Alejar (−)" onClick={onZoomOut} />
-          <button type="button" className="zoom-readout" onClick={onZoomReset} title="Restablecer el zoom (0)">
-            {Math.round(zoom * 100)}%
-          </button>
-          <IconButton icon="zoomIn" label="Acercar (+)" onClick={onZoomIn} />
-          <IconButton icon="fit" label="Encajar todo (1)" onClick={onFit} />
-          <IconButton icon="target" label="Centrar en la selección" onClick={onFocusSelection} />
-        </div>
+        {!inBriefingOpen && canvasLayout === 'canvas' ? (
+          <div className="button-cluster">
+            <IconButton icon="zoomOut" label="Alejar (−)" onClick={onZoomOut} />
+            <button type="button" className="zoom-readout" onClick={onZoomReset} title="Restablecer el zoom (0)">
+              {Math.round(zoom * 100)}%
+            </button>
+            <IconButton icon="zoomIn" label="Acercar (+)" onClick={onZoomIn} />
+            <IconButton icon="fit" label="Encajar todo (1)" onClick={onFit} />
+            <IconButton icon="target" label="Centrar en la selección" onClick={onFocusSelection} />
+          </div>
+        ) : null}
 
-        <div className="button-cluster">
-          <IconButton
-            icon="panelLeft"
-            label={sidebarOpen ? 'Ocultar la estructura' : 'Mostrar la estructura'}
-            active={sidebarOpen}
-            onClick={onToggleSidebar}
-          />
-          <IconButton
-            icon="panelRight"
-            label={inspectorOpen ? 'Ocultar el detalle' : 'Mostrar el detalle'}
-            active={inspectorOpen}
-            onClick={onToggleInspector}
-          />
-        </div>
+        {!inBriefingOpen ? (
+          <div className="button-cluster">
+            <IconButton
+              icon="panelLeft"
+              label={sidebarOpen ? 'Ocultar la estructura' : 'Mostrar la estructura'}
+              active={sidebarOpen}
+              onClick={onToggleSidebar}
+            />
+            <IconButton
+              icon="panelRight"
+              label={inspectorOpen ? 'Ocultar el detalle' : 'Mostrar el detalle'}
+              active={inspectorOpen}
+              onClick={onToggleInspector}
+            />
+          </div>
+        ) : null}
+
+        {onOpenSettings ? (
+          <IconButton icon="settings" label="Personalizar" onClick={onOpenSettings} />
+        ) : null}
       </div>
     </header>
   );

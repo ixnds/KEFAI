@@ -19,11 +19,7 @@
   padding: 0 12px;
   border-radius: 999px;
   border: 1px solid color-mix(in oklab, var(--accent, #3b6b56) 42%, transparent);
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--accent, #3b6b56) 92%, var(--white, #fff)),
-    var(--accent, #3b6b56)
-  );
+  background: var(--accent, #3b6b56);
   color: var(--accent-fg, #ffffff);
   font-size: 12.5px;
   font-weight: 600;

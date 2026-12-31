@@ -1,5 +1,18 @@
 # KEFAI — Changelog Sync (GitHub <-> KEFAI_HUB)
 
+## 2026-12-31 — v3.1.0-brief-pinboard-tech (Fase 10: Brief Central, Tabla con Secciones y Pinchos & Estética Plana Granulada)
+- **Brief como inicio central (`App.jsx`, `TopBar.jsx`):**
+  - `inBriefingOpen` inicia ahora en `true`: al abrir KEFAI (PC e iPhone) entra directo al **Brief diario + Turnos KAB** sin barras innecesarias.
+  - Nuevo switcher segmentado en `TopBar`: **`Brief | Tablero`** (y en la barra inferior móvil de 5 pestañas: **`Brief`** ahora es tab #1 y **`Tablero`** tab #2).
+  - En `Brief`, el TopBar oculta los controles exclusivos del lienzo y añade acceso directo a `Personalizar`.
+- **Workspace rediseñado como Tabla con Secciones y Pinchos (`Canvas.jsx`, `SectionCard.jsx`, `smooth-polish.css`):**
+  - Nuevo modo predeterminado en escritorio **`pinboard` (`Tabla de Secciones`)** con grilla estructurada de **Mis Secciones** a la izquierda y carril exclusivo **`KEISON · Automático`** (con botón directo `Sincronizar cuadros KEISON` y punto de telemetría vivo) a la derecha.
+  - Cada tarjeta raíz incorpora un **pincho táctil 3D (`.card-pin`)**, ligera inclinación orgánica que se endereza al pasar el cursor, marcas de registro arquitectónicas `+` y toggle 1 clic **`Tablero | Lienzo libre`** (el lienzo infinito sigue 100% disponible).
+- **Sistema gráfico plano creativo-tecnológico (cero degradados de color):**
+  - Eliminados degradados radiales y auroras en `palette.css`, `performance.css`, `brand.css`, `jarvis.css`, `inbriefing.css` e `index.html`.
+  - Sustituidos por superficies mate sólidas, **textura de granulado mineral SVG estática (`0 ms/frame`)**, matriz de puntos técnica de dibujo (`22px × 22px`) y micro-animaciones fluidas (`kefai-view-in`, `kefai-pin-drop`, `kefai-live-pulse`).
+- **QA:** `43/43` tests Django OK · Entry JS `235.2 KB` (`<260 KB`) · Entry CSS `202.1 KB` (`<210 KB`) · Chunks lazy intactos · Auditoría `100/100` · Guardrails Fase 10 en `scripts/qa_e2e_verify.py`.
+
 ## 2026-12-31 — v3.0.0-keison-comfy (Fase 9: KEISON OS, Cuadros Automáticos Separados, Radar Antigravity & Paleta Salvia Calm-Tech)
 - **Renombre `Jarvis` → `KEISON` y eliminación total de tareas por voz:**
   - Actualizado en `TopBar`, barra compacta móvil, `CommandPalette`, `ConnectorsHub` y mensajes de backend (`jarvis.py`, `connectors.py`, `password_reset.py`).

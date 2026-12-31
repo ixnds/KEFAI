@@ -146,6 +146,18 @@ def check_ui_and_perf_guardrails() -> bool:
     if "name: 'KEFAI', primary: '#f5865f'" in constants_js:
         issues.append('Default KEFAI theme must use the new calm sage palette, not legacy orange #f5865f.')
 
+    # Phase 10 guardrails: Brief-first home, tactile Pinboard with pushpins, zero gradient blobs
+    app_jsx = (FRONTEND_DIR / 'src' / 'App.jsx').read_text(encoding='utf-8')
+    canvas_jsx = (FRONTEND_DIR / 'src' / 'components' / 'Canvas.jsx').read_text(encoding='utf-8')
+    card_jsx = (FRONTEND_DIR / 'src' / 'components' / 'SectionCard.jsx').read_text(encoding='utf-8')
+    inb_css = (FRONTEND_DIR / 'src' / 'styles' / 'inbriefing.css').read_text(encoding='utf-8')
+    if 'useState(true)' not in app_jsx or 'const [inBriefingOpen, setInBriefingOpen] = useState(true)' not in app_jsx:
+        issues.append('App.jsx must default inBriefingOpen to true so Brief is the central home view.')
+    if 'card-pin' not in card_jsx or 'is-pinboard' not in canvas_jsx:
+        issues.append('Workspace must render the tactile Pinboard Table (is-pinboard) with pushpins (card-pin).')
+    if 'radial-gradient(' in inb_css:
+        issues.append('inbriefing.css must not contain radial-gradient color blobs (use flat matte + grain).')
+
     if issues:
         print('[FAIL] UI / 60fps performance guardrails:')
         for item in issues:

@@ -136,6 +136,7 @@ function SectionCard({
   children,
   nested = false,
   board = false,
+  pinned = false,
   accent: accentProp,
   subtaskCounts,
   hiddenCount,
@@ -185,11 +186,12 @@ function SectionCard({
     setDraft('');
   };
 
+  const isStaticCard = nested || board || pinned;
   return (
     <article
-      className={`section-card ${nested ? 'is-nested' : 'is-root'} ${section.origin === 'keison' ? 'is-keison' : ''} ${selected ? 'is-selected' : ''} ${dimmed ? 'is-dimmed' : ''} ${isShopping ? `is-shopping is-shopping-${shoppingList ? 'list' : 'aisle'}` : ''}`}
+      className={`section-card ${nested ? 'is-nested' : 'is-root'} ${pinned ? 'is-pinned' : ''} ${section.origin === 'keison' ? 'is-keison' : ''} ${selected ? 'is-selected' : ''} ${dimmed ? 'is-dimmed' : ''} ${isShopping ? `is-shopping is-shopping-${shoppingList ? 'list' : 'aisle'}` : ''}`}
       style={{
-        ...(nested || board ? {} : { left: section.x, top: section.y, width: section.width }),
+        ...(isStaticCard ? {} : { left: section.x, top: section.y, width: section.width }),
         '--card-accent': accent,
       }}
       data-section-id={section.id}
@@ -198,18 +200,21 @@ function SectionCard({
         if (nested) event.stopPropagation();
       }}
     >
+      {!nested ? <span className="card-pin" aria-hidden="true"><i /></span> : null}
       <header
         className="card-header"
         onPointerDown={(event) => {
           if (nested) {
             event.stopPropagation();
             onSelectSection(section.id);
+          } else if (pinned) {
+            onSelectSection(section.id);
           } else {
             onPointerDownHeader(event, section.id);
           }
         }}
       >
-        {nested || board ? <span className="nested-card-marker" aria-hidden="true" /> : (
+        {isStaticCard ? <span className="nested-card-marker" aria-hidden="true" /> : (
           <span className="card-grip" aria-hidden="true">
             <Icon name="grip" size={14} />
           </span>
@@ -440,7 +445,7 @@ function SectionCard({
         </>
       )}
 
-      {nested || board ? null : (
+      {isStaticCard ? null : (
         <span
           className="card-resize"
           role="separator"

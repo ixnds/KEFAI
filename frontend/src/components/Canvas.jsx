@@ -92,7 +92,7 @@ function shoppingRoles(sections, index) {
 }
 
 /** Reutiliza el slice anterior de cada tarjeta si su contenido no cambió. */
-function buildSlices(previous, { sections, index, accents, filters, filtersActive, matchedIds, view, board }) {
+function buildSlices(previous, { sections, index, accents, filters, filtersActive, matchedIds, view, board, pinned }) {
   const next = new Map();
   const shopping = shoppingRoles(sections, index);
   for (const section of sections) {
@@ -124,6 +124,7 @@ function buildSlices(previous, { sections, index, accents, filters, filtersActiv
       dimmed: filtersActive && !matchedIds.has(section.id),
       hiddenCount: own.length - visible.length,
       board,
+      pinned,
       shopping: shopping.get(section.id) ?? null,
     };
 
@@ -149,6 +150,7 @@ const CanvasCard = memo(function CanvasCard({ id, nested = false }) {
       tasks={slice.tasks}
       nested={nested}
       board={slice.board}
+      pinned={slice.pinned}
       accent={slice.accent}
       subtaskCounts={slice.subtasks}
       hiddenCount={slice.hiddenCount}
@@ -182,12 +184,15 @@ function Canvas(props) {
     spacePressed,
     onCreateSection,
     onLoadSample,
+    onSyncKeison,
     layout = 'canvas',
     arrangeRequest = null,
   } = props;
-  // En el celular (layout "board") las tarjetas se muestran como una lista
-  // vertical a tamaño real, con desplazamiento nativo y sin arrastres.
+  // En celular ('board') y escritorio tablero ('pinboard') las tarjetas se fijan
+  // con pinchos en una tabla estructurada sin arrastre libre.
   const board = layout === 'board';
+  const pinboard = layout === 'pinboard';
+  const staticLayout = board || pinboard;
   const latest = useRef(props);
   latest.current = props;
 
@@ -250,10 +255,10 @@ function Canvas(props) {
   const previousSlicesRef = useRef(new Map());
   const slices = useMemo(
     () => buildSlices(previousSlicesRef.current, {
-      sections, index, accents, filters, filtersActive, matchedIds, view, board,
+      sections, index, accents, filters, filtersActive, matchedIds, view, board, pinned: pinboard,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [sections, index, accents, filters, filtersActive, matchedIds, view.selectedSectionId, view.selectedTaskId, board],
+    [sections, index, accents, filters, filtersActive, matchedIds, view.selectedSectionId, view.selectedTaskId, board, pinboard],
   );
   // Las tarjetas que se pintan en este mismo render leen ya los datos nuevos;
   // las que no, se enteran por la suscripción tras el commit.
@@ -263,7 +268,7 @@ function Canvas(props) {
 
   const handlers = useMemo(() => ({
     onPointerDownHeader: (event, id) => {
-      if (latest.current.layout === 'board') latest.current.onSelectSection(id);
+      if (latest.current.layout === 'board' || latest.current.layout === 'pinboard') latest.current.onSelectSection(id);
       else handleCardPointerDown(event, id);
     },
     onResizePointerDown: (event, id) => handleResizePointerDown(event, id),
@@ -292,7 +297,7 @@ function Canvas(props) {
 
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage || board) return undefined;
+    if (!stage || staticLayout) return undefined;
     let timer = null;
     const frame = requestAnimationFrame(() => {
       timer = window.setTimeout(() => resolveLayout(stage), 0);
@@ -301,7 +306,7 @@ function Canvas(props) {
       cancelAnimationFrame(frame);
       if (timer) window.clearTimeout(timer);
     };
-  }, [board, index, stageRef]);
+  }, [staticLayout, index, stageRef]);
 
   function resolveLayout(stage) {
     if (gestureRef.current) return;
@@ -450,7 +455,7 @@ function Canvas(props) {
   // `preventDefault` para que Ctrl + rueda no haga zoom al navegador entero.
   useEffect(() => {
     const stage = stageRef.current;
-    if (!stage || board) return undefined;
+    if (!stage || staticLayout) return undefined;
 
     const onWheel = (event) => {
       event.preventDefault();
@@ -481,7 +486,7 @@ function Canvas(props) {
 
     stage.addEventListener('wheel', onWheel, { passive: false });
     return () => stage.removeEventListener('wheel', onWheel);
-  }, [applyCamera, board, scheduleCameraCommit, stageRef]);
+  }, [applyCamera, staticLayout, scheduleCameraCommit, stageRef]);
 
   const cardElement = (id) => stageRef.current?.querySelector(`.section-card.is-root[data-section-id="${id}"]`);
 
@@ -660,6 +665,18 @@ function Canvas(props) {
     onLoadSample();
   };
 
+  const handleQuickSyncKeison = useCallback(async () => {
+    if (!onSyncKeison) return;
+    try {
+      const mod = await import('../lib/inbriefingData');
+      const local = mod.loadInBriefingLocal();
+      const shaped = mod.ensureBriefingShape(local);
+      onSyncKeison({ briefing: shaped.briefing, kab: shaped.kab, mode: 'all' });
+    } catch {
+      onSyncKeison({ mode: 'all' });
+    }
+  }, [onSyncKeison]);
+
   const roots = index.childrenByParent.get(null) ?? EMPTY;
   const manualRoots = roots.filter((s) => s.origin !== 'keison');
   const keisonRoots = roots.filter((s) => s.origin === 'keison');
@@ -671,6 +688,108 @@ function Canvas(props) {
       }
     : null;
 
+  if (pinboard) {
+    const orderedManual = [...manualRoots].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.y - b.y || a.x - b.x);
+    const orderedKeison = [...keisonRoots].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.y - b.y || a.x - b.x);
+    return (
+      <CardStoreContext.Provider value={store}>
+        <CardHandlersContext.Provider value={handlers}>
+          <main ref={stageRef} className="canvas-stage is-pinboard" aria-label="Tabla de secciones y pinchos">
+            <div className="pinboard-shell">
+              <header className="pinboard-head">
+                <div className="pinboard-head-title">
+                  <span className="pinboard-kicker">02 / Tablero · Pinchos</span>
+                  <h2>Tabla de Secciones</h2>
+                  <div className="pinboard-stats">
+                    <span>{orderedManual.length} tuyas</span>
+                    <span>{orderedKeison.length} KEISON</span>
+                  </div>
+                </div>
+                <div className="pinboard-head-actions">
+                  <Button icon="plus" variant="primary" size="sm" onClick={() => onCreateSection(null)}>
+                    Nueva sección
+                  </Button>
+                  {onSyncKeison ? (
+                    <Button icon="sparkle" variant="secondary" size="sm" onClick={handleQuickSyncKeison}>
+                      Sincronizar KEISON
+                    </Button>
+                  ) : null}
+                </div>
+              </header>
+
+              <div className="pinboard-columns">
+                <section className="pinboard-user-zone" aria-label="Mis secciones">
+                  <div className="pinboard-zone-head">
+                    <span>Mis Secciones</span>
+                    <small>{orderedManual.length}</small>
+                  </div>
+
+                  {orderedManual.length ? (
+                    <div className="pinboard-grid">
+                      {orderedManual.map((section) => <CanvasCard key={section.id} id={section.id} />)}
+                      <button type="button" className="pinboard-add-tile" onClick={() => onCreateSection(null)}>
+                        <Icon name="plus" size={18} />
+                        <span>Fijar nueva sección</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="pinboard-empty-user">
+                      <span className="welcome-brand welcome-brand--sm">
+                        <BrandLogo variant="mark" height={34} />
+                      </span>
+                      <h3>Tu tabla está lista para fijar secciones</h3>
+                      <p>Crea tu primera categoría con pincho o carga un ejemplo para empezar.</p>
+                      <div className="welcome-actions">
+                        <Button icon="plus" variant="primary" size="sm" onClick={() => onCreateSection(null)}>
+                          Crear primera sección
+                        </Button>
+                        <Button icon="sparkle" variant="secondary" size="sm" onClick={handleLoadSample}>
+                          Ver un ejemplo
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </section>
+
+                <aside className="pinboard-keison-zone" aria-label="Zona KEISON automático">
+                  <div className="pinboard-zone-head is-keison">
+                    <span className="pinboard-keison-label">
+                      <i className="kefai-live-dot" aria-hidden="true" />
+                      KEISON · Automático
+                    </span>
+                    {onSyncKeison ? (
+                      <button type="button" className="pinboard-sync-mini" onClick={handleQuickSyncKeison}>
+                        Actualizar
+                      </button>
+                    ) : null}
+                  </div>
+
+                  {orderedKeison.length ? (
+                    <div className="pinboard-keison-stack">
+                      {orderedKeison.map((section) => <CanvasCard key={section.id} id={section.id} />)}
+                    </div>
+                  ) : (
+                    <div className="pinboard-empty-keison">
+                      <p>
+                        Carril exclusivo para los cuadros automáticos de <strong>KEISON</strong> (Pendientes de Hoy, Proyectos Antigravity y KAB &amp; Leads).
+                      </p>
+                      <small>Nunca se mezclan con tus secciones manuales.</small>
+                      {onSyncKeison ? (
+                        <Button icon="sparkle" variant="primary" size="sm" onClick={handleQuickSyncKeison}>
+                          Sincronizar cuadros KEISON
+                        </Button>
+                      ) : null}
+                    </div>
+                  )}
+                </aside>
+              </div>
+            </div>
+          </main>
+        </CardHandlersContext.Provider>
+      </CardStoreContext.Provider>
+    );
+  }
+
   if (board && sections.length) {
     // Mismo orden visual que en el lienzo, separando siempre tus cuadros de la zona KEISON.
     const orderedManual = [...manualRoots].sort((a, b) => a.y - b.y || a.x - b.x);
@@ -680,19 +799,27 @@ function Canvas(props) {
         <CardHandlersContext.Provider value={handlers}>
           <main ref={stageRef} className="canvas-stage is-board" aria-label="Categorías">
             <div className="board-list">
+              <div className="pinboard-zone-head">
+                <span>Mis Secciones</span>
+                <small>{orderedManual.length}</small>
+              </div>
               {orderedManual.map((section) => <CanvasCard key={section.id} id={section.id} />)}
               <button type="button" className="board-add" onClick={() => onCreateSection(null)}>
                 <Icon name="plus" size={18} />
                 Nueva categoría
               </button>
+              <div className="board-keison-divider" role="separator">
+                <span><i className="kefai-live-dot" aria-hidden="true" /> Zona KEISON · Automático</span>
+                {onSyncKeison ? (
+                  <button type="button" className="pinboard-sync-mini" onClick={handleQuickSyncKeison}>
+                    Sincronizar
+                  </button>
+                ) : (
+                  <small>Separado</small>
+                )}
+              </div>
               {orderedKeison.length ? (
-                <>
-                  <div className="board-keison-divider" role="separator">
-                    <span>✨ Zona KEISON · Automático</span>
-                    <small>Separado de tus cuadros</small>
-                  </div>
-                  {orderedKeison.map((section) => <CanvasCard key={section.id} id={section.id} />)}
-                </>
+                orderedKeison.map((section) => <CanvasCard key={section.id} id={section.id} />)
               ) : null}
             </div>
           </main>

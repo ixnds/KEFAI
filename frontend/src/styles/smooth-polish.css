@@ -493,3 +493,396 @@
   animation: none !important;
   transition: none !important;
 }
+
+/* ==========================================================================
+   Phase 10: Brief-First Switcher, Tactile Pinboard Table & Creative-Tech Grain
+   ========================================================================== */
+
+@keyframes kefai-view-in {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes kefai-pin-drop {
+  from { opacity: 0; transform: translate3d(0, -6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes kefai-live-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+.kefai-live-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: kefai-live-pulse 2.4s ease-in-out infinite;
+  flex: 0 0 auto;
+}
+
+/* TopBar segmented switcher: Brief | Tablero */
+.topbar-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-default);
+  flex: 0 0 auto;
+}
+
+.topbar-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.topbar-mode-btn:hover {
+  color: var(--text-primary);
+}
+
+.topbar-mode-btn.is-active {
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  box-shadow: 0 1px 0 var(--border-default);
+}
+
+/* Desktop toolbar switch: Tablero | Lienzo libre */
+.toolbar-layout-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 9px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-default);
+}
+
+.toolbar-layout-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toolbar-layout-switch button.is-active {
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  box-shadow: 0 1px 0 var(--border-default);
+}
+
+/* Tactile 3D pushpin ("pincho") on root section cards */
+.workspace-app .section-card.is-root {
+  padding-top: 24px;
+}
+
+.card-pin {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: var(--card-accent, var(--accent));
+  border: 1.5px solid color-mix(in oklab, var(--bg-raised) 82%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--white) 55%, transparent),
+    2px 4px 5px color-mix(in oklab, var(--shadow-color) 28%, transparent);
+  z-index: 3;
+  pointer-events: none;
+  transition: transform 180ms var(--kefai-spring);
+}
+
+.card-pin i {
+  position: absolute;
+  top: 2.5px;
+  left: 3px;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--white) 72%, transparent);
+}
+
+.workspace-app .section-card.is-root:hover .card-pin {
+  transform: translateX(-50%) scale(1.08);
+}
+
+/* Drafting dot-matrix + static film grain background for Pinboard & Board */
+.workspace-app .canvas-stage.is-pinboard,
+.workspace-app .canvas-stage.is-board {
+  background-color: var(--bg-app);
+  background-image:
+    radial-gradient(color-mix(in oklab, var(--ink) 14%, transparent) 1px, transparent 1px),
+    var(--kefai-grain);
+  background-size: 22px 22px, 160px 160px;
+}
+
+.workspace-app .canvas-stage.is-pinboard {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 20px 22px 40px;
+  cursor: default;
+  animation: kefai-view-in 240ms var(--kefai-spring) both;
+}
+
+.inbriefing-view {
+  animation: kefai-view-in 240ms var(--kefai-spring) both;
+}
+
+.pinboard-shell {
+  max-width: 1380px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.pinboard-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--bg-raised);
+  border: 1px solid color-mix(in oklab, var(--ink) 12%, transparent);
+  box-shadow: 0 2px 0 color-mix(in oklab, var(--ink) 5%, transparent);
+}
+
+.pinboard-head::before,
+.pinboard-head::after {
+  position: absolute;
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  color: var(--text-tertiary);
+  line-height: 1;
+  pointer-events: none;
+  content: "+";
+}
+
+.pinboard-head::before { top: 6px; left: 8px; }
+.pinboard-head::after { bottom: 6px; right: 8px; }
+
+.pinboard-head-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pinboard-kicker {
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-default);
+  color: var(--accent-text);
+}
+
+.pinboard-head-title h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.pinboard-stats {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.pinboard-stats span {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg-inset);
+  color: var(--text-secondary);
+}
+
+.pinboard-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pinboard-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 1080px) {
+  .pinboard-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pinboard-zone-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-default);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.pinboard-zone-head.is-keison {
+  background: var(--accent-subtle);
+  border-style: dashed;
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+}
+
+.pinboard-keison-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.pinboard-sync-mini {
+  border: 1px solid var(--accent-border);
+  background: var(--bg-raised);
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pinboard-sync-mini:hover {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.pinboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.pinboard-keison-zone {
+  padding: 12px;
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--accent) 4%, var(--bg-app));
+  border: 1px dashed var(--accent-border);
+}
+
+.pinboard-keison-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.workspace-app .section-card.is-pinned {
+  position: relative;
+  width: auto;
+  min-width: 0;
+  animation: kefai-pin-drop 220ms var(--kefai-spring) both;
+  transition: transform 180ms var(--kefai-spring), border-color 160ms ease, box-shadow 180ms ease;
+}
+
+.workspace-app .pinboard-grid > .section-card.is-pinned:nth-child(odd) {
+  transform: rotate(-0.3deg);
+}
+
+.workspace-app .pinboard-grid > .section-card.is-pinned:nth-child(even) {
+  transform: rotate(0.28deg);
+}
+
+.workspace-app .pinboard-grid > .section-card.is-pinned:hover,
+.workspace-app .pinboard-grid > .section-card.is-pinned.is-selected {
+  transform: translateY(-2px) rotate(0deg);
+}
+
+.workspace-app .section-card.is-pinned .card-header {
+  cursor: pointer;
+}
+
+.pinboard-add-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 160px;
+  border-radius: 16px;
+  border: 1.5px dashed var(--accent-border);
+  background: color-mix(in oklab, var(--bg-raised) 65%, transparent);
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 160ms var(--kefai-spring), background-color 140ms ease;
+}
+
+.pinboard-add-tile:hover {
+  transform: translateY(-2px);
+  background: var(--accent-subtle);
+}
+
+.pinboard-empty-user,
+.pinboard-empty-keison {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 28px 20px;
+  border-radius: 16px;
+  background: var(--bg-raised);
+  border: 1px dashed var(--border-strong);
+}
+
+.pinboard-empty-user h3 { margin: 0; font-size: 16px; }
+.pinboard-empty-user p,
+.pinboard-empty-keison p { margin: 0; font-size: 12.5px; color: var(--text-secondary); line-height: 1.45; }
+.pinboard-empty-keison small { font-size: 11px; color: var(--text-tertiary); }
+
+@media (max-width: 1120px) {
+  .workspace-app .topbar-mode-btn { padding: 0 9px; font-size: 12px; }
+}

@@ -28,37 +28,48 @@
   overflow-y: auto;
   overflow-x: hidden;
   padding: 18px 20px 44px;
-  background:
-    radial-gradient(840px 460px at 8% -6%, rgba(138, 177, 146, 0.11), transparent 60%),
-    radial-gradient(740px 420px at 94% 0%, rgba(217, 155, 114, 0.09), transparent 58%),
-    var(--inb-bg);
+  background: var(--inb-bg);
   color: var(--inb-text);
   border-radius: 18px;
+  border: 1px solid var(--inb-border);
   contain: layout style;
 }
 
+.inbriefing-view::before {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-image: var(--kefai-grain);
+  background-size: 160px 160px;
+  opacity: 0.04;
+  pointer-events: none;
+  content: "";
+}
+
 :root[data-scheme="light"] .inbriefing-view {
-  --inb-bg: #f6f2ea;
-  --inb-surface: #fffdf8;
-  --inb-elev: #f1ece2;
-  --inb-border: rgba(31, 36, 33, 0.10);
-  --inb-border-strong: rgba(31, 36, 33, 0.18);
-  --inb-text: #1f2421;
-  --inb-muted: #5c5e57;
-  --inb-soft: #87857c;
-  --inb-sage: #3f6a4e;
-  --inb-sage-bg: rgba(63, 106, 78, 0.10);
-  --inb-sage-bd: rgba(63, 106, 78, 0.28);
-  --inb-sand: #b86a42;
-  --inb-sand-bg: rgba(184, 106, 66, 0.10);
-  --inb-sand-bd: rgba(184, 106, 66, 0.28);
-  --inb-coral: #be4d4d;
-  --inb-coral-bg: rgba(190, 77, 77, 0.09);
-  --inb-coral-bd: rgba(190, 77, 77, 0.28);
-  --inb-logo: #1f2421;
+  --inb-bg: #f3f1ec;
+  --inb-surface: #fdfcf9;
+  --inb-elev: #f5f3ee;
+  --inb-border: rgba(30, 36, 33, 0.12);
+  --inb-border-strong: rgba(30, 36, 33, 0.22);
+  --inb-text: #1e2421;
+  --inb-muted: #565c57;
+  --inb-soft: #7b807a;
+  --inb-sage: #3b6b56;
+  --inb-sage-bg: rgba(59, 107, 86, 0.10);
+  --inb-sage-bd: rgba(59, 107, 86, 0.30);
+  --inb-sand: #b88346;
+  --inb-sand-bg: rgba(184, 131, 70, 0.10);
+  --inb-sand-bd: rgba(184, 131, 70, 0.30);
+  --inb-coral: #b24848;
+  --inb-coral-bg: rgba(178, 72, 72, 0.09);
+  --inb-coral-bd: rgba(178, 72, 72, 0.28);
+  --inb-logo: #1e2421;
 }
 
 .inb-inner {
+  position: relative;
+  z-index: 1;
   max-width: 1180px;
   min-width: 0;
   margin: 0 auto;
@@ -73,13 +84,15 @@
 }
 
 .inb-card {
+  position: relative;
   min-width: 0;
   max-width: 100%;
   background: var(--inb-surface);
   border: 1px solid var(--inb-border);
-  border-radius: 20px;
+  border-radius: 18px;
   padding: 20px;
-  animation: inb-up 340ms var(--inb-ease) both;
+  box-shadow: 0 2px 0 rgba(30, 36, 33, 0.04);
+  animation: inb-up 320ms var(--inb-ease) both;
 }
 
 .inb-header {
@@ -330,7 +343,7 @@
 
 .inb-big-num { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; color: var(--inb-sand); line-height: 1; font-variant-numeric: tabular-nums; }
 .inb-track { width: 100%; height: 8px; border-radius: 999px; background: var(--inb-elev); border: 1px solid var(--inb-border); overflow: hidden; }
-.inb-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--inb-sage), var(--inb-sand)); transition: width 420ms var(--inb-ease); }
+.inb-fill { height: 100%; border-radius: 999px; background: var(--inb-sage); transition: width 420ms var(--inb-ease); }
 
 .inb-mini-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .inb-stat { padding: 9px 11px; border-radius: 12px; background: var(--inb-elev); border: 1px solid var(--inb-border); }

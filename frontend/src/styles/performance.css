@@ -19,22 +19,19 @@
 
 .workspace-app > .topbar,
 .workspace-app .workspace-toolbar {
-  background:
-    linear-gradient(180deg, color-mix(in oklab, var(--white) 92%, transparent), color-mix(in oklab, var(--white) 84%, transparent));
+  background: var(--bg-raised);
 }
 
 .workspace-app .sidebar,
 .workspace-app .inspector {
-  background:
-    radial-gradient(120% 40% at 0% 0%, color-mix(in oklab, var(--accent) 6%, transparent), transparent 70%),
-    linear-gradient(180deg, color-mix(in oklab, var(--white) 93%, transparent), color-mix(in oklab, var(--white) 86%, transparent));
+  background: var(--bg-raised);
 }
 
 :root[data-scheme="dark"] .workspace-app > .topbar,
 :root[data-scheme="dark"] .workspace-app .workspace-toolbar,
 :root[data-scheme="dark"] .workspace-app .sidebar,
 :root[data-scheme="dark"] .workspace-app .inspector {
-  background: color-mix(in oklab, var(--bg-surface) 96%, transparent);
+  background: var(--bg-surface);
 }
 
 /* ---------- Aurora: capa propia del compositor, en pausa al interactuar ---------- */

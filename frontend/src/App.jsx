@@ -703,7 +703,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandTab, setCommandTab] = useState('command');
-  const [inBriefingOpen, setInBriefingOpen] = useState(false);
+  const [inBriefingOpen, setInBriefingOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pomodoroOpen, setPomodoroOpen] = useState(false);
   const [shoppingId, setShoppingId] = useState(null);
@@ -773,7 +773,23 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
       // Sin almacenamiento solo se pierde la preferencia.
     }
   };
-  const canvasLayout = compactViewport ? mobileLayout : 'canvas';
+  // En escritorio: Tabla con secciones y pinchos ('pinboard', predeterminado) o lienzo libre ('canvas').
+  const [desktopLayout, setDesktopLayout] = useState(() => {
+    try {
+      return window.localStorage.getItem('kefai:desktop-layout') === 'canvas' ? 'canvas' : 'pinboard';
+    } catch {
+      return 'pinboard';
+    }
+  });
+  const setDesktopBoardMode = (mode) => {
+    setDesktopLayout(mode);
+    try {
+      window.localStorage.setItem('kefai:desktop-layout', mode);
+    } catch {
+      // ignore
+    }
+  };
+  const canvasLayout = compactViewport ? mobileLayout : desktopLayout;
 
   const section = getSection(doc.sections, doc.view.selectedSectionId);
   const task = getTask(doc.tasks, doc.view.selectedTaskId);
@@ -1156,7 +1172,11 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
         onOpenCommand={() => { setCommandTab('command'); setCommandOpen(true); }}
         commandOpen={commandOpen}
         inBriefingOpen={inBriefingOpen}
+        onSelectBrief={() => setInBriefingOpen(true)}
+        onSelectBoard={() => setInBriefingOpen(false)}
         onToggleInBriefing={() => setInBriefingOpen((open) => !open)}
+        onOpenSettings={() => setSettingsOpen(true)}
+        canvasLayout={canvasLayout}
         sidebarOpen={visibleSidebar}
         inspectorOpen={visibleInspector}
         onToggleSidebar={() => {
@@ -1179,7 +1199,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
         onOpenPomodoro={() => setPomodoroOpen(true)}
       />
 
-      {compactViewport ? (
+      {inBriefingOpen ? null : compactViewport ? (
         <div className="workspace-toolbar is-compact">
           <Button icon="plus" variant="primary" size="sm" onClick={() => createSection()}>
             Categoría
@@ -1284,9 +1304,31 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
             Nueva subcategoría
           </Button>
           <span className="toolbar-divider" />
-          <button type="button" className="toolbar-fit" onClick={fitCanvas}>
-            <Icon name="fit" size={14} /> Encajar
-          </button>
+          <div className="toolbar-layout-switch" role="group" aria-label="Vista del tablero">
+            <button
+              type="button"
+              className={desktopLayout === 'pinboard' ? 'is-active' : ''}
+              aria-pressed={desktopLayout === 'pinboard'}
+              onClick={() => setDesktopBoardMode('pinboard')}
+              title="Tabla con secciones y pinchos"
+            >
+              <Icon name="grid" size={13} /> Tablero
+            </button>
+            <button
+              type="button"
+              className={desktopLayout === 'canvas' ? 'is-active' : ''}
+              aria-pressed={desktopLayout === 'canvas'}
+              onClick={() => setDesktopBoardMode('canvas')}
+              title="Lienzo infinito libre"
+            >
+              <Icon name="layers" size={13} /> Lienzo libre
+            </button>
+          </div>
+          {desktopLayout === 'canvas' ? (
+            <button type="button" className="toolbar-fit" onClick={fitCanvas}>
+              <Icon name="fit" size={14} /> Encajar
+            </button>
+          ) : null}
           <Menu
             label="Respaldo de datos"
             width={230}
@@ -1416,7 +1458,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
 
       <div className={`workspace-main ${visibleSidebar && !inBriefingOpen ? 'with-sidebar' : ''} ${visibleInspector && !inBriefingOpen ? 'with-inspector' : ''}`}>
         {inBriefingOpen ? (
-          <Suspense fallback={<div style={{ padding: 24, color: 'var(--text-secondary)' }}>Cargando inBriefing…</div>}>
+          <Suspense fallback={<div style={{ padding: 32, textAlign: 'center', color: 'var(--text-secondary)' }}>Cargando Brief diario…</div>}>
             <InBriefingView
               account={account}
               onClose={() => setInBriefingOpen(false)}
@@ -1494,6 +1536,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
             dispatch({ type: 'doc/replace', payload: { doc: sample } });
           }}
           onFit={fitCanvas}
+          onSyncKeison={handleSyncKeison}
           layout={canvasLayout}
         />
         {visibleInspector ? (
@@ -1589,13 +1632,20 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
         <nav className="mobile-workspace-nav" aria-label="Vistas del espacio de trabajo">
           <button
             type="button"
+            aria-pressed={inBriefingOpen}
+            onClick={() => setInBriefingOpen(true)}
+          >
+            <Icon name="calendar" size={17} /><span>Brief</span>
+          </button>
+          <button
+            type="button"
             aria-pressed={!inBriefingOpen && !visibleInspector && !visibleSidebar}
             onClick={() => {
               setInBriefingOpen(false);
               dispatch({ type: 'view/patch', payload: { sidebarOpen: false, inspectorOpen: false } });
             }}
           >
-            <Icon name="grid" size={17} /><span>Lienzo</span>
+            <Icon name="grid" size={17} /><span>Tablero</span>
           </button>
           <button
             type="button"
@@ -1619,13 +1669,6 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
             }}
           >
             <Icon name="panelRight" size={17} /><span>Detalles</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={inBriefingOpen}
-            onClick={() => setInBriefingOpen((open) => !open)}
-          >
-            <Icon name="calendar" size={17} /><span>Briefing</span>
           </button>
           <button
             type="button"
