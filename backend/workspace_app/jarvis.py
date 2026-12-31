@@ -132,6 +132,20 @@ class AddWorkspaceTaskArgs(StrictSchema):
     due: str | None = Field(default=None, max_length=32)
 
 
+class ListWorkspaceTasksArgs(StrictSchema):
+    category: str | None = Field(default=None, max_length=120)
+    pending_only: bool = Field(default=True)
+
+
+class CompleteWorkspaceTaskArgs(StrictSchema):
+    query: str = Field(min_length=1, max_length=200)
+    category: str | None = Field(default=None, max_length=120)
+
+
+class OpenKefaiArgs(StrictSchema):
+    category: str | None = Field(default=None, max_length=120)
+
+
 class ReadCalendarTodayArgs(StrictSchema):
     days_ahead: int = Field(default=1, ge=1, le=14)
     timezone: str = Field(default='America/Santiago', max_length=64)
@@ -626,6 +640,72 @@ def _tool_add_workspace_task(user, args: AddWorkspaceTaskArgs, *, dry_run: bool,
     }
 
 
+def _frontend_base_url() -> str:
+    return environ.get('FRONTEND_BASE_URL', 'https://kefai-app-production.up.railway.app').strip().rstrip('/')
+
+
+def _tool_list_workspace_tasks(user, args: ListWorkspaceTasksArgs, *, dry_run: bool, confirm: bool) -> dict[str, Any]:
+    record = WorkspaceDocument.objects.filter(user=user).first()
+    document = record.document if record and isinstance(record.document, dict) else {}
+    section, tasks = quick_add.list_tasks(document, category=args.category, pending_only=args.pending_only)
+    if args.category and section is None:
+        available = [s.get('title') for s in (document.get('sections') or []) if isinstance(s, dict) and s.get('title')]
+        return {
+            'ok': False,
+            'error': f'No encontré la categoría «{args.category}». Disponibles: {", ".join(available[:6]) or "ninguna"}.',
+            'tasks': [],
+        }
+    return {
+        'ok': True,
+        'category': section['title'] if section else None,
+        'section_id': section['id'] if section else None,
+        'count': len(tasks),
+        'tasks': tasks[:15],
+    }
+
+
+def _tool_complete_workspace_task(user, args: CompleteWorkspaceTaskArgs, *, dry_run: bool, confirm: bool) -> dict[str, Any]:
+    if dry_run:
+        return {'ok': True, 'dry_run': True, 'action': 'complete_workspace_task', 'query': args.query}
+    with transaction.atomic():
+        record = WorkspaceDocument.objects.select_for_update().filter(user=user).first()
+        if record is None or not isinstance(record.document, dict):
+            return {'ok': False, 'error': 'Todavía no hay tareas en tu espacio.'}
+        document = record.document
+        task, section = quick_add.complete_task(document, args.query, category=args.category)
+        if task is None:
+            return {'ok': False, 'error': f'No encontré una tarea pendiente que coincida con «{args.query}».'}
+        error = validate_document(document)
+        if error:
+            return {'ok': False, 'error': error}
+        maybe_snapshot_before_save(user, record)
+        record.document = document
+        record.revision += 1
+        record.save(update_fields=['document', 'revision', 'updated_at'])
+    return {
+        'ok': True,
+        'workspace_updated': True,
+        'task': {'id': task['id'], 'title': task['title']},
+        'category': section['title'] if section else '',
+    }
+
+
+def _tool_open_kefai(user, args: OpenKefaiArgs, *, dry_run: bool, confirm: bool) -> dict[str, Any]:
+    base = _frontend_base_url()
+    section = None
+    if args.category:
+        record = WorkspaceDocument.objects.filter(user=user).first()
+        document = record.document if record and isinstance(record.document, dict) else {}
+        section = quick_add.find_existing_section(document, args.category)
+    url = f'{base}/?section={section["id"]}' if section else base
+    return {
+        'ok': True,
+        'open_app': True,
+        'open_url': url,
+        'category': section['title'] if section else None,
+    }
+
+
 def _tool_read_calendar_today(user, args: ReadCalendarTodayArgs, *, dry_run: bool, confirm: bool) -> dict[str, Any]:
     if dry_run:
         return {'ok': True, 'dry_run': True, 'action': 'read_calendar_today', 'days_ahead': args.days_ahead}
@@ -758,6 +838,21 @@ TOOL_REGISTRY: dict[str, tuple[type[BaseModel], Any, str]] = {
         AddWorkspaceTaskArgs,
         _tool_add_workspace_task,
         'Añade una nueva tarea al lienzo visual de KEFAI (con categoría y fecha opcionales).',
+    ),
+    'list_workspace_tasks': (
+        ListWorkspaceTasksArgs,
+        _tool_list_workspace_tasks,
+        'Lista las tareas pendientes (o todas) de una categoría específica o de todo el workspace.',
+    ),
+    'complete_workspace_task': (
+        CompleteWorkspaceTaskArgs,
+        _tool_complete_workspace_task,
+        'Marca como completada una tarea existente en el workspace por nombre o palabra clave.',
+    ),
+    'open_kefai': (
+        OpenKefaiArgs,
+        _tool_open_kefai,
+        'Devuelve la URL para abrir la app KEFAI (o una categoría específica) directamente desde iPhone Shortcuts.',
     ),
     'read_calendar_today': (
         ReadCalendarTodayArgs,
@@ -929,24 +1024,161 @@ def _run_with_gemini(user, command_text: str, *, dry_run: bool, confirm: bool, c
     }
 
 
+def _extract_task_and_category(text: str) -> tuple[str, str | None, str | None]:
+    """Parse flexible Spanish task commands into (title, category, due).
+
+    Supports:
+    - 'añade tarea llamar a Juan en Whitedog mañana'
+    - 'agrega comprar café a Categoría 2'
+    - 'en Whitedog agrega armar propuesta hoy'
+    - 'Whitedog: revisar leads'
+    """
+    cleaned = text.strip()
+    due = None
+    due_match = re.search(r'(?:\s+para)?\s+(hoy|ma[ñn]ana)\b[.!?]*$', cleaned, re.I)
+    if due_match:
+        due = 'hoy' if due_match.group(1).lower() == 'hoy' else 'mañana'
+        cleaned = cleaned[: due_match.start()].strip()
+
+    # Pattern A: "<Categoría>: <tarea>"
+    colon_match = re.match(r'^([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 _-]{2,40})\s*:\s*(.+)$', cleaned)
+    if colon_match:
+        cat_cand = colon_match.group(1).strip()
+        task_cand = colon_match.group(2).strip()
+        if cat_cand.lower() not in {'tarea', 'nueva tarea', 'agrega', 'añade', 'anade', 'crea', 'recuerda'}:
+            return task_cand, cat_cand, due
+
+    # Pattern B: "en (la sección/categoría) <Cat> agrega/añade/pon (tarea) <Tarea>"
+    prefix_cat = re.match(
+        r'^en\s+(?:(?:la|el)\s+(?:secci[oó]n|categor[ií]a|lista|m[oó]dulo)\s+)?[«"\']?([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 _-]{2,50})[«"\']?\s+'
+        r'(?:a[ñn]ade|agrega|pon|crea|mete|nueva)\s+(?:una?\s+)?(?:tarea\s+)?(?:de\s+)?(.+)$',
+        cleaned,
+        re.I,
+    )
+    if prefix_cat:
+        return prefix_cat.group(2).strip(), prefix_cat.group(1).strip(), due
+
+    # Strip leading action verb ("añade/agrega/pon/crea/nueva tarea...")
+    stripped = re.sub(
+        r'^(?:a[ñn]ade|a[ñn]adir|agrega|agregar|pon|poner|crea|crear|mete|nueva|nuevo)\s+(?:una?\s+)?(?:tarea\s+)?(?:de\s+)?',
+        '',
+        cleaned,
+        flags=re.I,
+    ).strip() or cleaned
+
+    # Pattern C: "<Tarea> en/a (la categoría/sección) <Categoría>" (greedy prefix splits at LAST 'en'/'a')
+    suffix_cat = re.match(
+        r'^(.+)\s+(?:en|a)\s+(?:(?:la|el)\s+(?:secci[oó]n|categor[ií]a|lista|m[oó]dulo)\s+)?'
+        r'[«"\']?([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 _-]{2,50})[«"\']?[.!?]*$',
+        stripped,
+        re.I,
+    )
+    if suffix_cat:
+        task_part = suffix_cat.group(1).strip()
+        candidate = suffix_cat.group(2).strip()
+        if task_part and candidate.lower() not in {'hoy', 'mañana', 'manana', 'kefai', 'la nube', 'el lienzo', 'mi espacio'}:
+            return task_part, candidate, due
+
+    return stripped, None, due
+
+
 def _run_deterministic_fallback(user, command_text: str, *, dry_run: bool, confirm: bool) -> dict[str, Any]:
-    """Safe offline/no-key command router so KEFAI Command always works immediately."""
+    """Smart Spanish command router so KEFAI Command & iPhone Shortcuts work usefully with or without Gemini."""
     text = command_text.strip()
     lower = text.lower()
+    norm_lower = quick_add._normalize_label(text)
     executed_tools: list[dict[str, Any]] = []
     workspace_updated = False
     confirmation_required = False
     preview = None
+    open_app = False
+    open_url = None
     intent = 'unknown'
     reply = ''
 
-    # 1. Delete section (destructive -> requires confirm=True)
-    del_match = re.search(
+    # 0. Open KEFAI app / show specific section ("muéstrame kefai", "abre kefai", "muéstrame Whitedog")
+    open_match = re.match(
+        r'^(?:muestrame|muestra|abre|abrir|ir a|entra a|ver)\s*(?:la\s+app\s+|la\s+aplicacion\s+)?'
+        r'(?:(?:la\s+)?(?:seccion|categoria|tarjeta|lista)\s+)?(.*)$',
+        norm_lower,
+    )
+    if open_match and not re.search(r'\b(tareas?|pendientes?|agenda|calendario|correos?|gmail|estado)\b', norm_lower):
+        target_raw = open_match.group(1).strip()
+        target_cat = None if target_raw in {'', 'kefai', 'mi kefai', 'el espacio', 'mi espacio', 'app', 'todo'} else target_raw
+        intent = 'open_kefai'
+        res = execute_allowlisted_tool(user, 'open_kefai', {'category': target_cat}, dry_run=dry_run, confirm=confirm)
+        executed_tools.append({'tool': 'open_kefai', 'arguments': {'category': target_cat}, 'result': res})
+        open_app = True
+        open_url = res.get('open_url') or _frontend_base_url()
+        if res.get('category'):
+            reply = f'Abriendo KEFAI en «{res["category"]}».'
+        else:
+            reply = 'Abriendo KEFAI.'
+
+    # 0b. Help / greeting (never create junk tasks!)
+    elif norm_lower in {'hola', 'hey', 'ayuda', 'help', 'que puedes hacer', 'comandos'}:
+        intent = 'help'
+        reply = (
+            'Prueba decirme: «Muéstrame KEFAI», «Agrega llamar al cliente en Whitedog», '
+            '«Qué tengo pendiente en Whitedog», «Completa armar software de leads» o «Estado del proyecto».'
+        )
+
+    # 1. List pending tasks ("qué tengo pendiente", "mis tareas", "qué hay en Whitedog")
+    elif re.search(
+        r'\b(?:que tengo pendiente|que hay en|mis tareas|ver tareas|lista de tareas|pendientes(?:\s+en|\s+de)?|tareas(?:\s+en|\s+de))\b',
+        norm_lower,
+    ):
+        intent = 'list_workspace_tasks'
+        cat_m = re.search(r'(?:\ben|\bde)\s+(?:la\s+)?(?:seccion\s+|categoria\s+)?([a-z0-9 ]{2,40})$', norm_lower)
+        cat_name = cat_m.group(1).strip() if cat_m else None
+        if cat_name in {'kefai', 'hoy', 'mi espacio', 'todo'}:
+            cat_name = None
+        res = execute_allowlisted_tool(
+            user, 'list_workspace_tasks', {'category': cat_name, 'pending_only': True}, dry_run=dry_run, confirm=confirm
+        )
+        executed_tools.append({'tool': 'list_workspace_tasks', 'arguments': {'category': cat_name}, 'result': res})
+        if not res.get('ok'):
+            reply = res.get('error', 'No se pudieron consultar tus tareas.')
+        elif res['count'] == 0:
+            scope = f' en «{res["category"]}»' if res.get('category') else ''
+            reply = f'No tienes tareas pendientes{scope}. ¡Todo al día!'
+        else:
+            scope = f' en «{res["category"]}»' if res.get('category') else ''
+            sample = '; '.join(
+                f'{t["title"]}' + (f' ({t["category"]})' if not res.get('category') and t.get('category') else '')
+                for t in res['tasks'][:6]
+            )
+            reply = f'Tienes {res["count"]} pendiente(s){scope}: {sample}.'
+
+    # 2. Complete an existing task ("completa ...", "marca como hecha ...", "terminé ...")
+    elif re.match(r'^(?:completa|completar|marca(?:r)?\s+como\s+(?:hecha|completada|lista)|termine|terminar|listo|hecho)\s+', norm_lower):
+        intent = 'complete_workspace_task'
+        cleaned_q = re.sub(
+            r'^(?:completa|completar|marca(?:r)?\s+como\s+(?:hecha|completada|lista)|termin[eé]|terminar|listo|hecho)\s+(?:la\s+tarea\s+)?',
+            '',
+            text,
+            flags=re.I,
+        ).strip()
+        res = execute_allowlisted_tool(user, 'complete_workspace_task', {'query': cleaned_q[:200]}, dry_run=dry_run, confirm=confirm)
+        executed_tools.append({'tool': 'complete_workspace_task', 'arguments': {'query': cleaned_q[:200]}, 'result': res})
+        workspace_updated = bool(res.get('workspace_updated'))
+        if res.get('ok'):
+            cat_label = f' en «{res["category"]}»' if res.get('category') else ''
+            reply = f'Tarea completada{cat_label}: {res["task"]["title"]}.'
+        else:
+            reply = res.get('error', 'No se encontró esa tarea.')
+
+    # 3. Delete section (destructive -> requires confirm=True)
+    elif re.search(
         r'(?:elimina|borra|delete)\s+(?:la\s+|el\s+)?(?:secci[oó]n|section|m[oó]dulo|modulo)\s+[«"\']?([^"\'»]+)[«"\']?',
         text,
         re.I,
-    )
-    if del_match:
+    ):
+        del_match = re.search(
+            r'(?:elimina|borra|delete)\s+(?:la\s+|el\s+)?(?:secci[oó]n|section|m[oó]dulo|modulo)\s+[«"\']?([^"\'»]+)[«"\']?',
+            text,
+            re.I,
+        )
         target = del_match.group(1).strip()
         intent = 'delete_section'
         res = execute_allowlisted_tool(user, 'delete_section', {'slug_or_id': target, 'confirm': confirm}, dry_run=dry_run, confirm=confirm)
@@ -960,7 +1192,7 @@ def _run_deterministic_fallback(user, command_text: str, *, dry_run: bool, confi
         else:
             reply = res.get('error', 'No se pudo eliminar la sección.')
 
-    # 2. Create section / module / category
+    # 4. Create section / module / category
     elif re.search(
         r'(?:crea|crear|nueva|nuevo|new|add)\s+(?:una?\s+)?(?:secci[oó]n|section|m[oó]dulo|modulo|categor[ií]a|category)\s+',
         text,
@@ -982,7 +1214,7 @@ def _run_deterministic_fallback(user, command_text: str, *, dry_run: bool, confi
             else f'Sección dinámica «{title}» lista en KEFAI.'
         )
 
-    # 3. Save memory
+    # 5. Save memory
     elif re.search(r'(?:recuerda|guarda\s+en\s+memoria|memoriza|remember)', lower):
         cleaned = re.sub(r'^(?:recuerda|guarda\s+en\s+memoria|memoriza|remember)(?:\s+que)?[:\s]*', '', text, flags=re.I).strip()
         key = slugify(cleaned[:48]) or f'nota-{uuid.uuid4().hex[:6]}'
@@ -992,7 +1224,7 @@ def _run_deterministic_fallback(user, command_text: str, *, dry_run: bool, confi
         executed_tools.append({'tool': 'save_memory', 'arguments': args, 'result': res})
         reply = f'Guardado en memoria de KEFAI ({key}).'
 
-    # 4. Trigger automation
+    # 6. Trigger automation
     elif re.search(r'(?:ejecuta|corre|lanza|run)\s+(?:la\s+)?(?:rutina|automatizaci[oó]n|flujo|flow)', lower):
         if 'sincroniz' in lower or 'context' in lower or 'sync' in lower:
             slug = 'sync-context'
@@ -1006,7 +1238,7 @@ def _run_deterministic_fallback(user, command_text: str, *, dry_run: bool, confi
         workspace_updated = bool(res.get('workspace_updated'))
         reply = f'Automatización «{res["flow"]["name"]}» ejecutada.' if res.get('ok') else res.get('error', 'Error al ejecutar flujo.')
 
-    # 5. External Connectors: Calendar & Gmail
+    # 7. External Connectors: Calendar & Gmail
     elif re.search(r'(?:agenda|calendario|reuniones|eventos|calendar)', lower):
         intent = 'read_calendar_today'
         days = 7 if ('semana' in lower or 'week' in lower) else 1
@@ -1020,7 +1252,7 @@ def _run_deterministic_fallback(user, command_text: str, *, dry_run: bool, confi
         executed_tools.append({'tool': 'summarize_inbox', 'arguments': {'limit': 8, 'unread_only': True}, 'result': res})
         reply = res.get('summary') or res.get('error') or 'Resumen de bandeja completado.'
 
-    # 6. Project / system status
+    # 8. Project / system status
     elif re.search(r'(?:estado|status|salud|health|resumen|summary)', lower):
         intent = 'get_project_status'
         res = execute_allowlisted_tool(user, 'get_project_status', {'include_memory_summary': True}, dry_run=dry_run, confirm=confirm)
@@ -1033,26 +1265,18 @@ def _run_deterministic_fallback(user, command_text: str, *, dry_run: bool, confi
             f'Memoria: {res["memory_entries_count"]} entradas.'
         )
 
-    # 7. Default: add workspace task (supports optional "en <Categoría>" + hoy/mañana)!
+    # 9. Default: add workspace task (tolerant category matching + flexible Spanish phrasing)
     else:
         intent = 'add_workspace_task'
-        cleaned = re.sub(r'^(?:a[ñn]ade|agrega|crea|nueva)\s+(?:una\s+)?tarea[:\s]*', '', text, flags=re.I).strip() or text
-        category = None
-        cat_match = re.search(r'\s+en\s+(?:la\s+categor[ií]a\s+)?[«"\']?([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 _-]{2,60})[«"\']?$', cleaned, re.I)
-        if cat_match:
-            candidate = cat_match.group(1).strip()
-            if candidate.lower() not in {'hoy', 'mañana', 'manana', 'kefai', 'la nube', 'el lienzo'}:
-                category = candidate
-                cleaned = cleaned[: cat_match.start()].strip() or cleaned
-        due = 'hoy' if ' hoy' in f' {lower}' else ('mañana' if (' mañana' in f' {lower}' or ' manana' in f' {lower}') else None)
-        args_payload = {'title': cleaned[:300], 'category': category, 'due': due}
+        task_title, category, due = _extract_task_and_category(text)
+        args_payload = {'title': task_title[:300], 'category': category, 'due': due}
         res = execute_allowlisted_tool(user, 'add_workspace_task', args_payload, dry_run=dry_run, confirm=confirm)
         executed_tools.append({'tool': 'add_workspace_task', 'arguments': args_payload, 'result': res})
         workspace_updated = bool(res.get('workspace_updated'))
         reply = (
-            f'Vista previa: se añadiría la tarea «{cleaned[:80]}».'
+            f'Vista previa: se añadiría la tarea «{task_title[:80]}».'
             if dry_run
-            else f'Tarea añadida a «{res.get("category", "Bandeja de entrada")}»: {cleaned[:100]}.'
+            else f'Tarea añadida a «{res.get("category", "Bandeja de entrada")}»: {task_title[:100]}.'
         )
 
     return {
@@ -1064,6 +1288,8 @@ def _run_deterministic_fallback(user, command_text: str, *, dry_run: bool, confi
         'confirmation_required': confirmation_required,
         'preview': preview,
         'workspace_updated': workspace_updated,
+        'open_app': open_app,
+        'open_url': open_url,
     }
 
 
@@ -1121,6 +1347,15 @@ def process_command(
         status=log_status,
         latency_ms=latency_ms,
     )
+    # Surface open_url if Gemini or fallback called open_kefai
+    open_url = outcome.get('open_url')
+    open_app = bool(outcome.get('open_app'))
+    if not open_url:
+        for t in outcome.get('executed_tools') or []:
+            if isinstance(t, dict) and t.get('tool') == 'open_kefai' and isinstance(t.get('result'), dict):
+                open_url = t['result'].get('open_url')
+                open_app = bool(t['result'].get('open_app'))
+
     return {
         'ok': not outcome.get('confirmation_required'),
         'status': log_status,
@@ -1128,6 +1363,8 @@ def process_command(
         'engine': outcome.get('engine'),
         'model': outcome.get('model'),
         'reply': outcome.get('reply'),
+        'openApp': open_app,
+        'openUrl': open_url or '',
         'parsedIntent': outcome.get('parsed_intent'),
         'executedTools': outcome.get('executed_tools'),
         'confirmationRequired': bool(outcome.get('confirmation_required')),
@@ -1159,7 +1396,7 @@ def run_system_audit(user) -> dict[str, Any]:
         findings.append({
             'severity': 'medium',
             'area': 'ai_engine',
-            'message': 'GEMINI_API_KEY no configurada; KEISON opera en modo fallback determinista.',
+            'message': 'GEMINI_API_KEY no configurada; KEFAI opera en modo fallback determinista.',
         })
 
     # 3. WorkspaceDocument schema validation
@@ -1180,7 +1417,7 @@ def run_system_audit(user) -> dict[str, Any]:
         findings.append({
             'severity': 'medium',
             'area': 'command_logs',
-            'message': f'{recent_errors} error(es) en comandos KEISON durante las últimas 24 horas.',
+            'message': f'{recent_errors} error(es) en comandos KEFAI durante las últimas 24 horas.',
         })
 
     # 5. Dynamic sections & widgets consistency

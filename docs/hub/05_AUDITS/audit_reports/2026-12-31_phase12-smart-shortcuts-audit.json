@@ -1,0 +1,14 @@
+{
+  "project": "KEFAI",
+  "audited_at": "2026-12-31T19:21:06.284781+00:00",
+  "commit_sha": "079a448",
+  "score": 100,
+  "ok": true,
+  "checks": {
+    "pwa_icons_present": true,
+    "no_tracked_env": true,
+    "django_check_ok": true,
+    "migrations_clean": true
+  },
+  "findings": []
+}

@@ -1,5 +1,13 @@
 # KEFAI — Changelog Sync (GitHub <-> KEFAI_HUB)
 
+## 2026-12-31 — v3.3.0-smart-shortcuts-nlp (Fase 12: Comandos Útiles para Atajos iOS & Siri)
+- **Abrir KEFAI o una categoría automáticamente (`open_kefai` + `openUrl` + `?section=`):** Decir «Muéstrame KEFAI», «Abre KEFAI» o «Abre Whitedog» ya nunca crea tareas basura en «Bandeja de entrada»; devuelve `openApp: true` y `openUrl` (con deep-link `?section=<id>` que además cambia automáticamente de `Brief` a `Tablero` en `App.jsx`).
+- **Coincidencia inteligente de categorías (`quick_add.py`):** Tolerante a tildes, mayúsculas y espacios (`"white dog"` → `"Whitedog"`, `"categoria 2"` → `"Categoría 2"`), entendiendo formas naturales como `"agrega X a Whitedog mañana"`, `"en Whitedog pon X"` y `"Whitedog: X"`.
+- **Nuevas herramientas útiles en el día a día (`jarvis.py`):**
+  - `list_workspace_tasks`: consulta «¿Qué tengo pendiente?» o «¿Qué hay en Whitedog?» sin crear ninguna sección.
+  - `complete_workspace_task`: marca tareas como completadas por texto/atajo («Completa llamar a Juan»).
+- **QA:** `45/45` tests Django en verde + auditoría `100/100`.
+
 ## 2026-12-31 — v3.2.0-crimson-ink-brand (Fase 11: Identidad Editorial Crimson Ink — Carbón Mate + Carmesí)
 - **Identidad de marca insignia (`Nothing OS / Leica / Swiss Editorial`):**
   - Predeterminado oscuro **`KEFAI`**: **Crimson Ink `#e63950`** + Titanio `#8c95a6` + Latón `#d49b4b` sobre **Carbón Mate `#111113`** (`data-scheme="dark"` desde `index.html` y `useAppearance.js`).

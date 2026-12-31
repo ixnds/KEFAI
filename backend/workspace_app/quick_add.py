@@ -8,6 +8,7 @@ indicada o en una "Bandeja de entrada", y se mantiene sincronizado el mes activo
 import hashlib
 import re
 import secrets
+import unicodedata
 import uuid
 from datetime import date, datetime, timedelta, timezone as dt_timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -104,19 +105,54 @@ def _tasks(document):
     return value if isinstance(value, list) else []
 
 
-def find_or_create_section(document, category):
-    """Categoría por nombre (sin distinguir mayúsculas) o la bandeja de entrada."""
+def _normalize_label(text):
+    """Lowercase, strip accents and punctuation for tolerant voice/Siri category matching."""
+    cleaned = unicodedata.normalize('NFKD', str(text or ''))
+    cleaned = ''.join(ch for ch in cleaned if not unicodedata.combining(ch))
+    cleaned = re.sub(r'[^a-z0-9\s]+', ' ', cleaned.lower())
+    return re.sub(r'\s+', ' ', cleaned).strip()
+
+
+def find_existing_section(document, category):
+    """Match an existing category tolerating accents, casing, and minor spacing (e.g. 'white dog' -> 'Whitedog')."""
     sections = _sections(document)
-    wanted = (category or '').strip().lower()
-    if wanted:
+    wanted = _normalize_label(category)
+    if not wanted:
+        return None
+    wanted_compact = wanted.replace(' ', '')
+
+    # 1. Exact normalized match
+    for section in sections:
+        if isinstance(section, dict) and _normalize_label(section.get('title')) == wanted:
+            return section
+    # 2. Collapsed-space match ("white dog" == "whitedog")
+    for section in sections:
+        if isinstance(section, dict) and _normalize_label(section.get('title')).replace(' ', '') == wanted_compact:
+            return section
+    # 3. Substring match (when user says a unique prefix/word of a category)
+    if len(wanted_compact) >= 3:
         for section in sections:
-            if isinstance(section, dict) and str(section.get('title', '')).strip().lower() == wanted:
-                return section, False
+            if not isinstance(section, dict):
+                continue
+            norm = _normalize_label(section.get('title'))
+            compact = norm.replace(' ', '')
+            if wanted in norm or wanted_compact in compact:
+                return section
+    return None
+
+
+def find_or_create_section(document, category):
+    """Categoría por nombre (tolerante a tildes/espacios) o la bandeja de entrada."""
+    matched = find_existing_section(document, category)
+    if matched is not None:
+        return matched, False
+
+    sections = _sections(document)
     for section in sections:
         if (
             isinstance(section, dict)
             and not section.get('parentId')
-            and str(section.get('title', '')).strip().lower() == INBOX_TITLE.lower()
+            and _normalize_label(section.get('title')) == _normalize_label(INBOX_TITLE)
         ):
             return section, False
 
@@ -141,6 +177,72 @@ def find_or_create_section(document, category):
         'updatedAt': now,
     }
     return section, True
+
+
+def complete_task(document, query, category=None):
+    """Marca como completada la primera tarea pendiente que coincida con `query`."""
+    wanted = _normalize_label(query)
+    if not wanted:
+        return None, None
+    sections = _sections(document)
+    sections_by_id = {s.get('id'): s for s in sections if isinstance(s, dict) and s.get('id')}
+    target_section = find_existing_section(document, category) if category else None
+
+    tasks = _tasks(document)
+    matched_task = None
+    for task in tasks:
+        if not isinstance(task, dict) or task.get('status') == 'done':
+            continue
+        if target_section is not None and task.get('sectionId') != target_section.get('id'):
+            continue
+        title_norm = _normalize_label(task.get('title'))
+        if wanted == title_norm or wanted in title_norm or title_norm in wanted:
+            matched_task = task
+            break
+
+    if matched_task is None:
+        return None, None
+
+    now = _now_iso()
+    matched_task['status'] = 'done'
+    matched_task['completedAt'] = now
+    matched_task['updatedAt'] = now
+
+    active = document.get('activeMonthId')
+    months = document.get('months')
+    if isinstance(months, list):
+        for month in months:
+            if isinstance(month, dict) and month.get('id') == active:
+                month['tasks'] = document['tasks']
+
+    return matched_task, sections_by_id.get(matched_task.get('sectionId'))
+
+
+def list_tasks(document, category=None, pending_only=True):
+    """Lista tareas de una categoría específica o de todo el espacio."""
+    sections = _sections(document)
+    sections_by_id = {s.get('id'): s for s in sections if isinstance(s, dict) and s.get('id')}
+    target_section = find_existing_section(document, category) if category else None
+    if category and target_section is None:
+        return None, []
+
+    results = []
+    for task in _tasks(document):
+        if not isinstance(task, dict):
+            continue
+        if pending_only and task.get('status') == 'done':
+            continue
+        if target_section is not None and task.get('sectionId') != target_section.get('id'):
+            continue
+        sec = sections_by_id.get(task.get('sectionId'))
+        results.append({
+            'id': task.get('id', ''),
+            'title': task.get('title', ''),
+            'status': task.get('status', 'not_started'),
+            'due': task.get('due'),
+            'category': sec.get('title', '') if sec else '',
+        })
+    return target_section, results
 
 
 def add_task(document, title, category=None, due=None):

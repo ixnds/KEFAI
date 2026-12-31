@@ -577,6 +577,115 @@ class MultiUserGoogleAndEmailConnectorTests(TestCase):
         self.assertIn('kefai_connect_error=', bad_cb['Location'])
 
 
+class SmartShortcutsNlpTests(TestCase):
+    """QA tests ensuring iPhone Shortcut voice/text commands perform real useful actions."""
+
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            username='siri_owner',
+            email='siri@example.test',
+            password='Siri-Strong-Password-2026!',
+        )
+        WorkspaceDocument.objects.create(
+            user=self.user,
+            document={
+                'sections': [
+                    {'id': 'sec-whitedog', 'parentId': None, 'title': 'Whitedog', 'x': 0, 'y': 0, 'width': 300},
+                    {'id': 'sec-cat2', 'parentId': None, 'title': 'Categoría 2', 'x': 360, 'y': 0, 'width': 300},
+                ],
+                'tasks': [],
+                'months': [],
+            },
+            revision=1,
+        )
+        self.raw_token, prefix, key_hash = quick_add.generate_token()
+        QuickAddToken.objects.create(user=self.user, key_hash=key_hash, prefix=prefix, timezone='America/Santiago')
+        self.hdr = {'HTTP_AUTHORIZATION': f'Bearer {self.raw_token}'}
+        self.client = APIClient()
+
+    @mock.patch.dict(os.environ, {'GEMINI_API_KEY': ''}, clear=False)
+    def test_open_kefai_and_open_section_never_create_junk_tasks(self):
+        res = self.client.post('/api/assistant/command', {'input': 'Muéstrame KEFAI'}, format='json', **self.hdr)
+        self.assertEqual(res.status_code, 200)
+        data = json.loads(res.content)
+        self.assertTrue(data['openApp'])
+        self.assertTrue(data['openUrl'].startswith('https://'))
+        self.assertFalse(data['workspaceUpdated'])
+        doc = WorkspaceDocument.objects.get(user=self.user).document
+        self.assertEqual(len(doc['tasks']), 0)
+        self.assertEqual(len(doc['sections']), 2)
+
+        sec_res = self.client.post('/api/assistant/command', {'input': 'Abre white dog'}, format='json', **self.hdr)
+        sec_data = json.loads(sec_res.content)
+        self.assertTrue(sec_data['openApp'])
+        self.assertIn('?section=sec-whitedog', sec_data['openUrl'])
+
+    @mock.patch.dict(os.environ, {'GEMINI_API_KEY': ''}, clear=False)
+    def test_fuzzy_add_list_and_complete_tasks_in_existing_sections(self):
+        # 1. Fuzzy add with space ("white dog") + tomorrow due date
+        r1 = self.client.post(
+            '/api/assistant/command',
+            {'input': 'agrega llamar a Juan a white dog mañana'},
+            format='json',
+            **self.hdr,
+        )
+        d1 = json.loads(r1.content)
+        self.assertTrue(d1['ok'])
+        self.assertIn('Whitedog', d1['reply'])
+        self.assertFalse(d1['openApp'])
+
+        # 2. Prefix syntax without accent ("en categoria 2 pon comprar cafe")
+        r2 = self.client.post(
+            '/api/assistant/command',
+            {'input': 'en categoria 2 pon comprar café'},
+            format='json',
+            **self.hdr,
+        )
+        d2 = json.loads(r2.content)
+        self.assertIn('Categoría 2', d2['reply'])
+
+        # 3. Colon shorthand ("Whitedog: revisar contrato")
+        r3 = self.client.post(
+            '/api/assistant/command',
+            {'input': 'Whitedog: revisar contrato'},
+            format='json',
+            **self.hdr,
+        )
+        self.assertIn('Whitedog', json.loads(r3.content)['reply'])
+
+        # No extra "Bandeja de entrada" section was created!
+        doc = WorkspaceDocument.objects.get(user=self.user).document
+        self.assertEqual(len(doc['sections']), 2)
+        self.assertEqual(len(doc['tasks']), 3)
+
+        # 4. List pending tasks in Whitedog
+        list_res = self.client.post(
+            '/api/assistant/command',
+            {'input': 'qué tengo pendiente en Whitedog'},
+            format='json',
+            **self.hdr,
+        )
+        list_data = json.loads(list_res.content)
+        self.assertIn('2 pendiente(s)', list_data['reply'])
+        self.assertIn('llamar a Juan', list_data['reply'])
+
+        # 5. Complete task by voice
+        comp_res = self.client.post(
+            '/api/assistant/command',
+            {'input': 'completa llamar a Juan'},
+            format='json',
+            **self.hdr,
+        )
+        comp_data = json.loads(comp_res.content)
+        self.assertTrue(comp_data['workspaceUpdated'])
+        self.assertIn('Tarea completada', comp_data['reply'])
+        updated_doc = WorkspaceDocument.objects.get(user=self.user).document
+        done_tasks = [t for t in updated_doc['tasks'] if t['status'] == 'done']
+        self.assertEqual(len(done_tasks), 1)
+        self.assertEqual(done_tasks[0]['title'], 'llamar a Juan')
+
+
 class InBriefingApiE2ETests(TestCase):
     """End-to-end persistence, CSRF, and Bearer token tests for /api/inbriefing."""
 

@@ -1131,6 +1131,18 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
       const connected = url.searchParams.get('kefai_connected');
       const email = url.searchParams.get('email');
       const connectErr = url.searchParams.get('kefai_connect_error');
+      const deepSection = url.searchParams.get('section');
+      const deepView = url.searchParams.get('view');
+      if (deepSection) {
+        url.searchParams.delete('section');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+        setInBriefingOpen(false);
+        selectSection(deepSection);
+      } else if (deepView === 'tablero' || deepView === 'board') {
+        url.searchParams.delete('view');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+        setInBriefingOpen(false);
+      }
       if (connected || connectErr) {
         url.searchParams.delete('kefai_connected');
         url.searchParams.delete('email');
