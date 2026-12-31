@@ -379,7 +379,7 @@ export default function InBriefingView({ account, onClose, onSyncKeison, notify 
                 </div>
                 <div className="inb-ring-box">
                   <svg className="inb-ring-svg" viewBox="0 0 52 52" aria-hidden="true">
-                    <circle cx="26" cy="26" r="22" fill="none" stroke="rgba(138,177,146,0.22)" strokeWidth="5" />
+                    <circle cx="26" cy="26" r="22" fill="none" stroke="rgba(230,57,80,0.22)" strokeWidth="5" />
                     <circle
                       cx="26"
                       cy="26"

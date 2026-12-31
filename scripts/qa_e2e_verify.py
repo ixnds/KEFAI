@@ -143,8 +143,8 @@ def check_ui_and_perf_guardrails() -> bool:
         issues.append('CommandPalette (KEISON) must not contain voice task UI (Voz Live / SpeechRecognition).')
     if 'KEFAI Jarvis' in cmd_jsx or 'KEISON' not in topbar_jsx:
         issues.append('Assistant must be branded as KEISON in TopBar and CommandPalette.')
-    if "name: 'KEFAI', primary: '#f5865f'" in constants_js:
-        issues.append('Default KEFAI theme must use the new calm sage palette, not legacy orange #f5865f.')
+    if "name: 'KEFAI', primary: '#e63950'" not in constants_js:
+        issues.append('Default KEFAI theme must use the flagship Crimson Ink dark palette (#e63950 / #111113).')
 
     # Phase 10 guardrails: Brief-first home, tactile Pinboard with pushpins, zero gradient blobs
     app_jsx = (FRONTEND_DIR / 'src' / 'App.jsx').read_text(encoding='utf-8')

@@ -1,12 +1,12 @@
 {
   "project": "KEFAI",
-  "version": "3.1.0-brief-pinboard-tech",
-  "synced_at": "2026-12-31T09:35:00+00:00",
+  "version": "3.2.0-crimson-ink-brand",
+  "synced_at": "2026-12-31T09:58:00+00:00",
   "github": {
     "repo": "ixnds/KEFAI",
     "url": "https://github.com/ixnds/KEFAI",
     "branch": "main",
-    "commit_sha": "phase-10-v3.1.0",
+    "commit_sha": "phase-11-v3.2.0",
     "migrated_from": "Sai1ss/KEFAI"
   },
   "railway": {
@@ -66,13 +66,14 @@
     "brief-first-central-home",
     "tactile-pinboard-table-with-pushpins",
     "flat-mineral-grain-aesthetic",
+    "crimson-ink-editorial-brand",
     "software-integrity-audit-protocol",
     "kefai-qa-agent"
   ],
   "last_audit": {
     "project": "KEFAI",
-    "audited_at": "2026-12-31T09:35:00+00:00",
-    "commit_sha": "phase-10-v3.1.0",
+    "audited_at": "2026-12-31T09:58:00+00:00",
+    "commit_sha": "phase-11-v3.2.0",
     "score": 100,
     "ok": true,
     "qa_tests_passed": 43,

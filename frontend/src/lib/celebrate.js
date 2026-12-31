@@ -76,7 +76,7 @@ const getLayer = () => {
 const brandColors = () => {
   const style = getComputedStyle(document.documentElement);
   const read = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
-  return [read('--brand-terracotta', '#3b6b56'), read('--accent-2', '#4a768c'), read('--accent-3', '#b88346'), read('--accent', '#3b6b56')];
+  return [read('--brand-terracotta', '#e63950'), read('--accent-2', '#8c95a6'), read('--accent-3', '#d49b4b'), read('--accent', '#e63950')];
 };
 
 /**

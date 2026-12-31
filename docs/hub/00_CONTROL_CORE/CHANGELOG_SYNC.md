@@ -1,5 +1,17 @@
 # KEFAI — Changelog Sync (GitHub <-> KEFAI_HUB)
 
+## 2026-12-31 — v3.2.0-crimson-ink-brand (Fase 11: Identidad Editorial Crimson Ink — Carbón Mate + Carmesí)
+- **Identidad de marca insignia (`Nothing OS / Leica / Swiss Editorial`):**
+  - Predeterminado oscuro **`KEFAI`**: **Crimson Ink `#e63950`** + Titanio `#8c95a6` + Latón `#d49b4b` sobre **Carbón Mate `#111113`** (`data-scheme="dark"` desde `index.html` y `useAppearance.js`).
+  - Alternativa clara **`KEFAI Claro`**: **Carmesí Tinta `#c8233c`** sobre papel algodón **`#f6f4f0`**. Añadido también preset **`Cobalto`** (`#254edb`).
+  - **`THEME_REVISION = 4`** en `constants.js`/`storage.js`: migra automáticamente cualquier cuenta/navegador en temas predeterminados antiguos (naranja, salvia o `Noche` heredado) a **Crimson Ink Oscuro**.
+- **Brand SVGs & Iconos PWA / iPhone recoloreados:**
+  - Actualizados `kefai-mark.svg`, `kefai-wordmark.svg`, `kefai.svg` y regenerados `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `pwa-*.png`, `favicon-32x32.png` y `favicon.ico` a **Carbón Mate `#111113` + Carmesí `#E63950`** con anti-aliasing limpio.
+- **`inBriefing`, `KEISON` y polish móvil:**
+  - Actualizados `inbriefing.css`, `InBriefingView.jsx`, `jarvis.css`, `keisonSync.js`, `CommandPalette.jsx` y `celebrate.js` a **Crimson Ink / Titanio / Latón** con texto blanco de alto contraste en botones activos.
+  - Corregido el overflow de la flecha `▼` del `<select>` mensual en la barra compacta móvil (`390 px`).
+- **QA:** `43/43` tests Django OK · Entry JS `235.2 KB` (`<260 KB`) · Entry CSS `202.3 KB` (`<210 KB`) · Auditoría `100/100` (`0` hallazgos) · Guardrail Crimson Ink en `scripts/qa_e2e_verify.py`.
+
 ## 2026-12-31 — v3.1.0-brief-pinboard-tech (Fase 10: Brief Central, Tabla con Secciones y Pinchos & Estética Plana Granulada)
 - **Brief como inicio central (`App.jsx`, `TopBar.jsx`):**
   - `inBriefingOpen` inicia ahora en `true`: al abrir KEFAI (PC e iPhone) entra directo al **Brief diario + Turnos KAB** sin barras innecesarias.

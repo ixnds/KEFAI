@@ -11,18 +11,18 @@
  */
 
 :root {
-  /* Valores por defecto (pantalla de acceso, antes de cargar el tema del usuario): KEFAI Calm-Tech Salvia */
-  --theme-primary: #3b6b56;
-  --theme-secondary: #4a768c;
-  --theme-tertiary: #b88346;
-  --theme-surface: #f5f3ee;
+  /* Valores por defecto (pantalla de acceso, antes de cargar el tema del usuario): KEFAI Crimson Ink */
+  --theme-primary: #e63950;
+  --theme-secondary: #8c95a6;
+  --theme-tertiary: #d49b4b;
+  --theme-surface: #111113;
   --accent-fg: #ffffff;
 
-  /* Marca: salvia sereno en claro, salvia luminoso en oscuro */
-  --brand-terracotta: #3b6b56;
+  /* Marca: carmesí tinta editorial (oscuro #e63950 / claro #c8233c) */
+  --brand-terracotta: #c8233c;
 
-  --ink: #1e2421;
-  --shadow-color: #161d19;
+  --ink: #18181b;
+  --shadow-color: #09090b;
 
   /* Estados (texto legible ≥ 4.5:1 sobre blanco) */
   --danger: #b23b2c;
@@ -35,8 +35,8 @@
   --info-subtle: color-mix(in oklab, var(--info) 9%, transparent);
 
   /* Principal: un solo tono en distintas claridades */
-  /* useAppearance lo calcula para cada tema (≥ 4.5:1); este es el de KEFAI Salvia */
-  --accent-text: #2c5543;
+  /* useAppearance lo calcula para cada tema (≥ 4.5:1); este es el de KEFAI Crimson Ink */
+  --accent-text: #b51d34;
   --accent-hover: color-mix(in oklab, var(--accent), black 12%);
   --accent-subtle: color-mix(in oklab, var(--accent) 9%, transparent);
   --accent-border: color-mix(in oklab, var(--accent) 36%, transparent);
@@ -70,14 +70,18 @@
 }
 
 :root[data-scheme="dark"] {
-  --brand-terracotta: #8ab192;
-  --ink: #edf0ed;
+  --brand-terracotta: #e63950;
+  --ink: #f4f3f0;
   --shadow-color: #000000;
+  --bg-surface: #151518;
+  --bg-raised: #18181b;
+  --bg-overlay: #1c1c20;
+  --bg-inset: #222227;
   --danger: #f08a7e;
   --warning: #e0b04a;
   --success: #7cc49a;
   --info: #8fb4ee;
-  --accent-text: color-mix(in oklab, var(--accent), var(--white) 12%);
+  --accent-text: color-mix(in oklab, var(--accent), var(--white) 14%);
   --accent-hover: color-mix(in oklab, var(--accent), var(--white) 10%);
   --accent-subtle: color-mix(in oklab, var(--accent) 14%, transparent);
   --accent-border: color-mix(in oklab, var(--accent) 42%, transparent);

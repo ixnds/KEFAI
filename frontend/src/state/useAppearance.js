@@ -11,7 +11,7 @@ import { rememberBootTheme } from '../lib/splash';
 import { mixHex, normalizeHex, readableAccent, readableOn, relativeLuminance } from '../lib/color';
 
 const THEME_PROPS = ['--theme-primary', '--theme-secondary', '--theme-tertiary', '--theme-surface', '--accent-fg', '--accent-text'];
-const DEFAULT_THEME_COLOR = '#f5f3ee';
+const DEFAULT_THEME_COLOR = '#111113';
 
 /** Fondos con luminancia baja usan el esquema oscuro de tokens.css. */
 export const schemeForSurface = (surface) => (relativeLuminance(surface) < 0.3 ? 'dark' : 'light');
@@ -53,7 +53,7 @@ export function applyTheme({ primary, secondary, tertiary, surface } = {}) {
 export function resetTheme() {
   const root = document.documentElement;
   THEME_PROPS.forEach((prop) => root.style.removeProperty(prop));
-  delete root.dataset.scheme;
+  root.dataset.scheme = 'dark';
   setMetaThemeColor(DEFAULT_THEME_COLOR);
 }
 

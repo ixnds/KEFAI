@@ -394,7 +394,7 @@ function CommandPalette({
       const secRes = await createDynamicSection({
         title,
         icon: 'sparkles',
-        layout_json: { columns: 2, color: '#3b6b56' },
+        layout_json: { columns: 2, color: '#e63950' },
         sync_to_canvas: true,
       });
       const slug = secRes?.section?.slug;

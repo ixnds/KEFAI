@@ -18,15 +18,15 @@
   height: 34px;
   padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid color-mix(in oklab, var(--accent, #3b6b56) 42%, transparent);
-  background: var(--accent, #3b6b56);
+  border: 1px solid color-mix(in oklab, var(--accent, #e63950) 42%, transparent);
+  background: var(--accent, #e63950);
   color: var(--accent-fg, #ffffff);
   font-size: 12.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
   white-space: nowrap;
   flex: 0 0 auto;
-  box-shadow: 0 2px 10px -4px color-mix(in oklab, var(--accent, #3b6b56) 48%, transparent);
+  box-shadow: 0 2px 10px -4px color-mix(in oklab, var(--accent, #e63950) 48%, transparent);
   cursor: pointer;
   transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease, box-shadow 150ms ease;
 }
@@ -34,7 +34,7 @@
 .topbar-jarvis:hover {
   transform: translateY(-1px);
   filter: brightness(1.04);
-  box-shadow: 0 6px 16px -6px color-mix(in oklab, var(--accent, #3b6b56) 58%, transparent);
+  box-shadow: 0 6px 16px -6px color-mix(in oklab, var(--accent, #e63950) 58%, transparent);
 }
 
 .topbar-jarvis:active {
@@ -42,7 +42,7 @@
 }
 
 .topbar-jarvis.is-open {
-  box-shadow: 0 0 0 3px var(--accent-subtle, rgba(59, 107, 86, 0.22));
+  box-shadow: 0 0 0 3px var(--accent-subtle, rgba(230, 57, 80, 0.22));
 }
 
 .topbar-jarvis-kbd {
@@ -135,8 +135,8 @@
   font-weight: 600;
   padding: 3px 9px;
   border-radius: 999px;
-  background: var(--accent-subtle, rgba(59, 107, 86, 0.12));
-  color: var(--accent-text, #2c5543);
+  background: var(--accent-subtle, rgba(230, 57, 80, 0.12));
+  color: var(--accent-text, #e63950);
 }
 
 .kefai-cmd-tabs {
@@ -208,8 +208,8 @@
 
 .kefai-cmd-input:focus {
   outline: none;
-  border-color: var(--accent-border, rgba(59, 107, 86, 0.55));
-  box-shadow: 0 0 0 3.5px var(--accent-subtle, rgba(59, 107, 86, 0.15));
+  border-color: var(--accent-border, rgba(230, 57, 80, 0.55));
+  box-shadow: 0 0 0 3.5px var(--accent-subtle, rgba(230, 57, 80, 0.15));
   background: var(--bg-raised, #ffffff);
 }
 
@@ -233,8 +233,8 @@
 
 .kefai-cmd-chip:hover {
   transform: translateY(-1px);
-  border-color: var(--accent-border, rgba(59, 107, 86, 0.45));
-  background: var(--accent-subtle, rgba(59, 107, 86, 0.12));
+  border-color: var(--accent-border, rgba(230, 57, 80, 0.45));
+  background: var(--accent-subtle, rgba(230, 57, 80, 0.12));
   box-shadow: var(--shadow-1, 0 2px 6px rgba(0, 0, 0, 0.06));
 }
 
@@ -555,7 +555,7 @@
 
 .kefai-oauth-help summary {
   cursor: pointer;
-  color: var(--accent-text, #2c5543);
+  color: var(--accent-text, #e63950);
   font-weight: 500;
 }
 
@@ -724,7 +724,7 @@
 }
 
 .kefai-module-mini-btn:hover {
-  border-color: var(--accent-border, rgba(59, 107, 86, 0.45));
+  border-color: var(--accent-border, rgba(230, 57, 80, 0.45));
   color: var(--text-primary, inherit);
 }
 
@@ -788,8 +788,8 @@
 }
 
 .kefai-cmd-history-item:hover {
-  border-color: var(--accent-border, rgba(59, 107, 86, 0.42));
-  background: var(--accent-subtle, rgba(59, 107, 86, 0.1));
+  border-color: var(--accent-border, rgba(230, 57, 80, 0.42));
+  background: var(--accent-subtle, rgba(230, 57, 80, 0.1));
   color: var(--text-primary, inherit);
 }
 

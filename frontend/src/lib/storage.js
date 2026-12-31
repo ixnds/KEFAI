@@ -230,23 +230,17 @@ export const normalizeDocument = (raw) => {
   }
   // Identidad KEFAI Calm-Tech: quien seguía con el antiguo tema predeterminado (Índigo o naranja) pasa una vez a Salvia;
   // cualquier otro tema elegido se respeta.
+  // Identidad KEFAI Crimson Ink: migración única desde antiguos temas predeterminados (naranja, salvia o Noche heredado).
   if (!(Number(raw.settings?.themeRevision) >= THEME_REVISION)) {
     const previous = THEME_PRESETS.find((item) => item.name === PREVIOUS_DEFAULT_THEME);
     const prim = settings.theme.primary.toLowerCase();
     const surf = settings.theme.surface.toLowerCase();
-    if (surf === '#16110f') {
-      const darkPreset = THEME_PRESETS[1];
-      settings.theme = {
-        primary: darkPreset.primary,
-        secondary: darkPreset.secondary,
-        tertiary: darkPreset.tertiary,
-        surface: darkPreset.surface,
-      };
-    } else if (
-      prim === '#f5865f' ||
-      (previous &&
-        prim === previous.primary &&
-        surf === previous.surface)
+    const legacyDefaultPrimaries = new Set(['#f5865f', '#3b6b56', '#7fb095', '#8b93f8', '#b5a8f5']);
+    const legacyDefaultSurfaces = new Set(['#16110f', '#131614', '#12141c', '#f5f3ee', '#fbf7f4']);
+    if (
+      legacyDefaultPrimaries.has(prim) ||
+      legacyDefaultSurfaces.has(surf) ||
+      (previous && prim === previous.primary && surf === previous.surface)
     ) {
       settings.theme = { ...base.settings.theme };
     }

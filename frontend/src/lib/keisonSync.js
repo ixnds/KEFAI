@@ -79,7 +79,7 @@ export function buildKeisonCardSpecs({ briefing, kab, doc, mode = 'all', project
       keisonKey: `keison:proj:${project.id || project.name}`,
       title: `Proyecto · ${project.name}`,
       icon: '🚀',
-      color: '#4a768c',
+      color: '#64748b',
       notes: `Seguimiento Antigravity (${project.repo || 'workspace'}) · Estado: ${project.status}`,
       tasks: [
         {
@@ -119,7 +119,7 @@ export function buildKeisonCardSpecs({ briefing, kab, doc, mode = 'all', project
       keisonKey: 'keison:triage',
       title: 'Triage de Hoy',
       icon: '⚡',
-      color: '#3b6b56',
+      color: '#e63950',
       notes: 'Prioridades detectadas automáticamente en tus cuadros manuales.',
       tasks: candidates.length
         ? candidates.map(({ task, overdue }) => ({
@@ -171,7 +171,7 @@ export function buildKeisonCardSpecs({ briefing, kab, doc, mode = 'all', project
     keisonKey: 'keison:pendientes',
     title: 'Pendientes de Hoy',
     icon: '☀️',
-    color: '#3b6b56',
+    color: '#e63950',
     notes: 'Generado automáticamente por KEISON desde inBriefing.',
     tasks: pendientesTasks.length
       ? pendientesTasks
@@ -184,7 +184,7 @@ export function buildKeisonCardSpecs({ briefing, kab, doc, mode = 'all', project
       keisonKey: 'keison:proyectos',
       title: 'Proyectos Antigravity',
       icon: '🚀',
-      color: '#4a768c',
+      color: '#64748b',
       notes: 'Último paso completado y siguiente acción en cada proyecto.',
       tasks: projects.map((p) => ({
         keisonItemKey: `prj:${p.id || p.name}`,
@@ -228,7 +228,7 @@ export function buildKeisonCardSpecs({ briefing, kab, doc, mode = 'all', project
       keisonKey: 'keison:kab-leads',
       title: 'KAB & Leads White Dog',
       icon: '💼',
-      color: '#b88346',
+      color: '#d49b4b',
       notes: 'Resumen automático de quincena KAB Organization y prospectos activos.',
       tasks: kabAndLeadsTasks,
     });

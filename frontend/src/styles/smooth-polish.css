@@ -116,8 +116,8 @@
 }
 
 .topbar-inbriefing.is-open {
-  border-color: #8ab192;
-  background: rgba(138, 177, 146, 0.16);
+  border-color: var(--accent);
+  background: var(--accent-subtle);
   color: var(--text-primary);
 }
 
@@ -175,6 +175,13 @@
   flex: 1 1 auto;
   min-width: 0;
   max-width: none;
+  overflow: hidden;
+}
+
+.workspace-app .workspace-toolbar.is-compact .month-select select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 /* Fix #5: Personalización dialog fits inside 720px/844px viewports with sticky footer */
@@ -430,7 +437,7 @@
   padding: 2px 4px;
   font-size: 12.5px;
   font-weight: 500;
-  color: var(--accent-text, #2c5543);
+  color: var(--accent-text, #e63950);
   cursor: pointer;
   transition: opacity 150ms ease;
 }
