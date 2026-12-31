@@ -136,6 +136,16 @@ def check_ui_and_perf_guardrails() -> bool:
     if '.month-select select' not in smooth_css:
         issues.append('month-select select must prevent 2-line wrapping on mobile.')
 
+    # Phase 9 guardrails: KEISON rename, zero voice UI, calm sage non-orange default palette
+    topbar_jsx = (FRONTEND_DIR / 'src' / 'components' / 'TopBar.jsx').read_text(encoding='utf-8')
+    constants_js = (FRONTEND_DIR / 'src' / 'lib' / 'constants.js').read_text(encoding='utf-8')
+    if 'Voz Live' in cmd_jsx or 'SpeechRecognition' in cmd_jsx:
+        issues.append('CommandPalette (KEISON) must not contain voice task UI (Voz Live / SpeechRecognition).')
+    if 'KEFAI Jarvis' in cmd_jsx or 'KEISON' not in topbar_jsx:
+        issues.append('Assistant must be branded as KEISON in TopBar and CommandPalette.')
+    if "name: 'KEFAI', primary: '#f5865f'" in constants_js:
+        issues.append('Default KEFAI theme must use the new calm sage palette, not legacy orange #f5865f.')
+
     if issues:
         print('[FAIL] UI / 60fps performance guardrails:')
         for item in issues:

@@ -134,12 +134,12 @@ function TopBar({
             type="button"
             className={`topbar-jarvis ${commandOpen ? 'is-open' : ''}`}
             onClick={onOpenCommand}
-            aria-label="Abrir KEFAI Command (Jarvis)"
+            aria-label="Abrir KEISON (Centro de Control)"
             aria-expanded={commandOpen}
-            title={`KEFAI Command (${modKey}+J)`}
+            title={`KEISON (${modKey}+J)`}
           >
             <Icon name="sparkle" size={14} />
-            <span className="topbar-jarvis-label">Jarvis</span>
+            <span className="topbar-jarvis-label">KEISON</span>
             <span className="topbar-jarvis-kbd">{modKey}+J</span>
           </button>
         ) : null}

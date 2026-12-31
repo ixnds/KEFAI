@@ -313,33 +313,40 @@ function Canvas(props) {
         { width: card.offsetWidth, height: card.offsetHeight },
       ]),
     );
-    const placed = [];
+    const manualPlaced = [];
+    const keisonPlaced = [];
     let adjusted = false;
 
-    for (const section of roots) {
-      const size = cards.get(section.id);
-      if (!size) continue;
+    const placeGroup = (group, placed) => {
+      for (const section of group) {
+        const size = cards.get(section.id);
+        if (!size) continue;
 
-      let y = section.y;
-      let overlaps;
-      do {
-        overlaps = false;
-        for (const previous of placed) {
-          const overlapsX = section.x < previous.x + previous.width && section.x + size.width > previous.x;
-          const overlapsY = y < previous.y + previous.height && y + size.height > previous.y;
-          if (overlapsX && overlapsY) {
-            y = previous.y + previous.height + LAYOUT_GAP_Y;
-            overlaps = true;
+        let y = section.y;
+        let overlaps;
+        do {
+          overlaps = false;
+          for (const previous of placed) {
+            const overlapsX = section.x < previous.x + previous.width && section.x + size.width > previous.x;
+            const overlapsY = y < previous.y + previous.height && y + size.height > previous.y;
+            if (overlapsX && overlapsY) {
+              y = previous.y + previous.height + LAYOUT_GAP_Y;
+              overlaps = true;
+            }
           }
-        }
-      } while (overlaps);
+        } while (overlaps);
 
-      if (y !== section.y) {
-        adjusted = true;
-        latest.current.onMoveSection(section.id, section.x, y);
+        if (y !== section.y) {
+          adjusted = true;
+          latest.current.onMoveSection(section.id, section.x, y);
+        }
+        placed.push({ x: section.x, y, ...size });
       }
-      placed.push({ x: section.x, y, ...size });
-    }
+    };
+
+    placeGroup(roots.filter((s) => s.origin !== 'keison'), manualPlaced);
+    placeGroup(roots.filter((s) => s.origin === 'keison'), keisonPlaced);
+    const placed = [...manualPlaced, ...keisonPlaced];
 
     const { pan, zoom } = cameraRef.current;
     const untouched = zoom === 1 && pan.x === 0 && pan.y === 0;
@@ -378,6 +385,7 @@ function Canvas(props) {
         id: section.id,
         width: section.width ?? CARD_MIN_WIDTH,
         height: estimateSubtreeHeight(allSections, allTasks, section),
+        isKeison: section.origin === 'keison',
       }));
     } else {
       const elements = ordered.map((section) => cardElement(section.id));
@@ -388,6 +396,7 @@ function Canvas(props) {
         id: section.id,
         width: common,
         height: elements[position]?.offsetHeight ?? estimateSubtreeHeight(allSections, allTasks, section),
+        isKeison: section.origin === 'keison',
       }));
     }
 
@@ -652,20 +661,39 @@ function Canvas(props) {
   };
 
   const roots = index.childrenByParent.get(null) ?? EMPTY;
+  const manualRoots = roots.filter((s) => s.origin !== 'keison');
+  const keisonRoots = roots.filter((s) => s.origin === 'keison');
+  const keisonLaneAnchor = keisonRoots.length
+    ? {
+        x: Math.min(...keisonRoots.map((s) => s.x)),
+        y: Math.min(...keisonRoots.map((s) => s.y)),
+        width: Math.max(...keisonRoots.map((s) => s.width || 320)),
+      }
+    : null;
 
   if (board && sections.length) {
-    // Mismo orden visual que en el lienzo: de arriba abajo y de izquierda a derecha.
-    const ordered = [...roots].sort((a, b) => a.y - b.y || a.x - b.x);
+    // Mismo orden visual que en el lienzo, separando siempre tus cuadros de la zona KEISON.
+    const orderedManual = [...manualRoots].sort((a, b) => a.y - b.y || a.x - b.x);
+    const orderedKeison = [...keisonRoots].sort((a, b) => a.y - b.y || a.x - b.x);
     return (
       <CardStoreContext.Provider value={store}>
         <CardHandlersContext.Provider value={handlers}>
           <main ref={stageRef} className="canvas-stage is-board" aria-label="Categorías">
             <div className="board-list">
-              {ordered.map((section) => <CanvasCard key={section.id} id={section.id} />)}
+              {orderedManual.map((section) => <CanvasCard key={section.id} id={section.id} />)}
               <button type="button" className="board-add" onClick={() => onCreateSection(null)}>
                 <Icon name="plus" size={18} />
                 Nueva categoría
               </button>
+              {orderedKeison.length ? (
+                <>
+                  <div className="board-keison-divider" role="separator">
+                    <span>✨ Zona KEISON · Automático</span>
+                    <small>Separado de tus cuadros</small>
+                  </div>
+                  {orderedKeison.map((section) => <CanvasCard key={section.id} id={section.id} />)}
+                </>
+              ) : null}
             </div>
           </main>
         </CardHandlersContext.Provider>
@@ -690,6 +718,20 @@ function Canvas(props) {
             className="canvas-surface"
             style={{ transform: `translate3d(${view.pan.x}px, ${view.pan.y}px, 0) scale(${view.zoom})` }}
           >
+            {keisonLaneAnchor ? (
+              <div
+                className="keison-lane-header"
+                style={{
+                  left: keisonLaneAnchor.x,
+                  top: keisonLaneAnchor.y - 42,
+                  width: keisonLaneAnchor.width,
+                }}
+                aria-hidden="true"
+              >
+                <span>✨ Zona KEISON · Automático</span>
+                <small>Carril separado</small>
+              </div>
+            ) : null}
             <div className="root-sections">
               {roots.map((section) => <CanvasCard key={section.id} id={section.id} />)}
             </div>

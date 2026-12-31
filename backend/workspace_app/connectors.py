@@ -657,7 +657,7 @@ def read_calendar_today(
             'events': [],
             'summary': (
                 'Tu cuenta de Google Calendar aún no está conectada. '
-                'Abre la pestaña «Conectores» en KEFAI Jarvis y pulsa «Conectar con Google» para vincular tu agenda.'
+                'Abre la pestaña «Conectores» en KEISON y pulsa «Conectar con Google» para vincular tu agenda.'
             ),
         }
 
@@ -1043,7 +1043,7 @@ def summarize_inbox(
         'items': [],
         'summary': (
             'Aún no has conectado tu correo en KEFAI. '
-            'Abre la pestaña «Conectores» de KEFAI Jarvis para vincular tu Gmail, Outlook, iCloud o cuenta de Google.'
+            'Abre la pestaña «Conectores» de KEISON para vincular tu Gmail, Outlook, iCloud o cuenta de Google.'
         ),
     }
 

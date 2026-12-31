@@ -37,30 +37,32 @@ export const PRIORITY_MAP = Object.fromEntries(PRIORITIES.map((priority) => [pri
  * - surface: neutro levemente teñido hacia el principal.
  */
 export const THEME_PRESETS = [
-  // Identidad de marca (predeterminado): terracota del logo, ámbar análogo y verde azulado complementario.
-  { name: 'KEFAI', primary: '#f5865f', secondary: '#d98a3d', tertiary: '#2f8f8a', surface: '#fbf7f4' },
-  { name: 'KEFAI Noche', primary: '#f5865f', secondary: '#e8a86f', tertiary: '#5cc2ba', surface: '#16110f' },
+  // Identidad de marca (predeterminado): salvia sereno, azul pizarra análogo y ámbar arena cálido (60-30-10 Calm-Tech).
+  { name: 'KEFAI', primary: '#3b6b56', secondary: '#4a768c', tertiary: '#b88346', surface: '#f5f3ee' },
+  { name: 'KEFAI Noche', primary: '#7fb095', secondary: '#7ca8c2', tertiary: '#d4a46a', surface: '#131614' },
+  { name: 'Pizarra', primary: '#475569', secondary: '#4a768c', tertiary: '#b88346', surface: '#f4f6f8' },
   { name: 'Índigo', primary: '#4f46e5', secondary: '#2f6db3', tertiary: '#c08a1e', surface: '#f6f7fb' },
-  { name: 'Océano', primary: '#1d4ed8', secondary: '#0e7490', tertiary: '#c2410c', surface: '#f5f8fb' },
-  { name: 'Bosque', primary: '#0f766e', secondary: '#4b8f63', tertiary: '#b9461f', surface: '#f5f8f6' },
-  { name: 'Ciruela', primary: '#7e22ce', secondary: '#b14d74', tertiary: '#a87d16', surface: '#f8f6fb' },
-  { name: 'Terracota', primary: '#b9461f', secondary: '#bf6f22', tertiary: '#1d8a8a', surface: '#fbf8f5' },
+  { name: 'Océano', primary: '#1d4ed8', secondary: '#0e7490', tertiary: '#b88346', surface: '#f5f8fb' },
+  { name: 'Bosque', primary: '#0f766e', secondary: '#3b6b56', tertiary: '#b88346', surface: '#f4f8f6' },
+  { name: 'Ciruela', primary: '#7e22ce', secondary: '#a14d7c', tertiary: '#a87d16', surface: '#f8f6fb' },
   { name: 'Noche', primary: '#8b93f8', secondary: '#7fb0ee', tertiary: '#e0b04a', surface: '#12141c' },
 ];
 
-/** Temas anteriores (paleta pastel) → su equivalente armónico. Clave: principal|fondo. */
+/** Temas anteriores (paleta pastel y antiguo naranja) → su equivalente armónico. Clave: principal|fondo. */
 export const LEGACY_THEME_MAP = {
+  '#f5865f|#fbf7f4': 'KEFAI',
+  '#f5865f|#16110f': 'KEFAI Noche',
   '#8b5cf6|#f7f5fd': 'Índigo',
   '#d946ef|#fdf6fb': 'Ciruela',
   '#0ea5e9|#f3f9fc': 'Océano',
-  '#f97316|#fdf7f3': 'Terracota',
+  '#f97316|#fdf7f3': 'KEFAI',
   '#10b981|#f3fbf7': 'Bosque',
   '#a78bfa|#0f0e17': 'Noche',
 };
 
-/** Tema predeterminado antes de la identidad KEFAI: quien nunca lo cambió pasa a la marca. */
+/** Tema predeterminado antes de la identidad KEFAI Calm-Tech: quien seguía en el naranja pasa a Salvia. */
 export const PREVIOUS_DEFAULT_THEME = 'Índigo';
-export const THEME_REVISION = 2;
+export const THEME_REVISION = 3;
 
 /** Tema verde oscuro que fue el predeterminado antes del rediseño pastel. */
 export const LEGACY_DEFAULT_THEME = { primary: '#acc98f', secondary: '#82d1c4', surface: '#0a0a0a' };
@@ -129,6 +131,7 @@ export const POMODORO_DEFAULTS = {
 
 export const SHORTCUTS = [
   { keys: ['Ctrl', 'K'], description: 'Abrir el buscador de comandos' },
+  { keys: ['Ctrl', 'J'], description: 'Abrir KEISON (Centro de control y proyectos)' },
   { keys: ['Ctrl', 'N'], description: 'Nueva sección raíz' },
   { keys: ['Ctrl', '⇧', 'N'], description: 'Nueva subsección dentro de la sección activa' },
   { keys: ['Ctrl', '⏎'], description: 'Nueva tarea en la sección activa' },

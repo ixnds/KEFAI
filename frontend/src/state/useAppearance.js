@@ -11,7 +11,7 @@ import { rememberBootTheme } from '../lib/splash';
 import { mixHex, normalizeHex, readableAccent, readableOn, relativeLuminance } from '../lib/color';
 
 const THEME_PROPS = ['--theme-primary', '--theme-secondary', '--theme-tertiary', '--theme-surface', '--accent-fg', '--accent-text'];
-const DEFAULT_THEME_COLOR = '#fbf7f4';
+const DEFAULT_THEME_COLOR = '#f5f3ee';
 
 /** Fondos con luminancia baja usan el esquema oscuro de tokens.css. */
 export const schemeForSurface = (surface) => (relativeLuminance(surface) < 0.3 ? 'dark' : 'light');

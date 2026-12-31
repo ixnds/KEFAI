@@ -187,7 +187,7 @@ def render_reset_email(user, reset_url: str, *, base_url: str) -> tuple[str, str
                   Si no solicitaste restablecer tu contraseña, puedes ignorar este correo con tranquilidad: tu contraseña actual no cambiará.
                 </p>
                 <p style="margin:0;font-size:11.5px;color:#9b9dad;">
-                  &copy; {year} KEFAI &middot; Espacio de trabajo visual &amp; Jarvis Personal OS
+                  &copy; {year} KEFAI &middot; Espacio de trabajo visual &amp; KEISON OS
                 </p>
               </td>
             </tr>

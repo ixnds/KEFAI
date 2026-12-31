@@ -11,18 +11,18 @@
  */
 
 :root {
-  /* Valores por defecto (pantalla de acceso, antes de cargar el tema del usuario): KEFAI */
-  --theme-primary: #f5865f;
-  --theme-secondary: #d98a3d;
-  --theme-tertiary: #2f8f8a;
-  --theme-surface: #fbf7f4;
-  --accent-fg: #0c0f0b;
+  /* Valores por defecto (pantalla de acceso, antes de cargar el tema del usuario): KEFAI Calm-Tech Salvia */
+  --theme-primary: #3b6b56;
+  --theme-secondary: #4a768c;
+  --theme-tertiary: #b88346;
+  --theme-surface: #f5f3ee;
+  --accent-fg: #ffffff;
 
-  /* Marca: el logo conserva siempre su terracota, sea cual sea el tema elegido */
-  --brand-terracotta: #f5865f;
+  /* Marca: salvia sereno en claro, salvia luminoso en oscuro */
+  --brand-terracotta: #3b6b56;
 
-  --ink: #1b2030;
-  --shadow-color: #1b2030;
+  --ink: #1e2421;
+  --shadow-color: #161d19;
 
   /* Estados (texto legible ≥ 4.5:1 sobre blanco) */
   --danger: #b23b2c;
@@ -35,8 +35,8 @@
   --info-subtle: color-mix(in oklab, var(--info) 9%, transparent);
 
   /* Principal: un solo tono en distintas claridades */
-  /* useAppearance lo calcula para cada tema (≥ 4.5:1); este es el de KEFAI */
-  --accent-text: #a75b41;
+  /* useAppearance lo calcula para cada tema (≥ 4.5:1); este es el de KEFAI Salvia */
+  --accent-text: #2c5543;
   --accent-hover: color-mix(in oklab, var(--accent), black 12%);
   --accent-subtle: color-mix(in oklab, var(--accent) 9%, transparent);
   --accent-border: color-mix(in oklab, var(--accent) 36%, transparent);
@@ -69,7 +69,8 @@
 }
 
 :root[data-scheme="dark"] {
-  --ink: #e7e9f2;
+  --brand-terracotta: #8ab192;
+  --ink: #edf0ed;
   --shadow-color: #000000;
   --danger: #f08a7e;
   --warning: #e0b04a;

@@ -48,7 +48,7 @@ DESTRUCTIVE_TOOLS = frozenset({'delete_section'})
 ALLOWED_WIDGET_TYPES = frozenset({'kpi', 'checklist', 'notes', 'quick_actions', 'feed', 'status', 'custom'})
 
 SYSTEM_INSTRUCTION = (
-    'Eres KEFAI Jarvis, el sistema operativo personal modular de Tomás. '
+    'Eres KEISON, el sistema operativo personal modular de Tomás dentro de KEFAI. '
     'Respondes en español claro, conciso y accionable. '
     'Usa las herramientas permitidas para crear o actualizar secciones dinámicas, '
     'widgets, memoria del asistente, tareas del lienzo y automatizaciones. '
@@ -367,7 +367,7 @@ def _sync_dynamic_section_to_canvas(user, title: str, color: str | None = None) 
             'id': f'sec-{uuid.uuid4().hex[:16]}',
             'parentId': None,
             'title': title.strip(),
-            'notes': 'Sección creada desde KEFAI Command (Jarvis).',
+            'notes': 'Sección creada desde KEISON.',
             'color': color or '#f5865f',
             'x': right_edge + 60,
             'y': 0,
@@ -1159,7 +1159,7 @@ def run_system_audit(user) -> dict[str, Any]:
         findings.append({
             'severity': 'medium',
             'area': 'ai_engine',
-            'message': 'GEMINI_API_KEY no configurada; Jarvis opera en modo fallback determinista.',
+            'message': 'GEMINI_API_KEY no configurada; KEISON opera en modo fallback determinista.',
         })
 
     # 3. WorkspaceDocument schema validation
@@ -1180,7 +1180,7 @@ def run_system_audit(user) -> dict[str, Any]:
         findings.append({
             'severity': 'medium',
             'area': 'command_logs',
-            'message': f'{recent_errors} error(es) en comandos Jarvis durante las últimas 24 horas.',
+            'message': f'{recent_errors} error(es) en comandos KEISON durante las últimas 24 horas.',
         })
 
     # 5. Dynamic sections & widgets consistency

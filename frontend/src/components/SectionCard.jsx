@@ -187,7 +187,7 @@ function SectionCard({
 
   return (
     <article
-      className={`section-card ${nested ? 'is-nested' : 'is-root'} ${selected ? 'is-selected' : ''} ${dimmed ? 'is-dimmed' : ''} ${isShopping ? `is-shopping is-shopping-${shoppingList ? 'list' : 'aisle'}` : ''}`}
+      className={`section-card ${nested ? 'is-nested' : 'is-root'} ${section.origin === 'keison' ? 'is-keison' : ''} ${selected ? 'is-selected' : ''} ${dimmed ? 'is-dimmed' : ''} ${isShopping ? `is-shopping is-shopping-${shoppingList ? 'list' : 'aisle'}` : ''}`}
       style={{
         ...(nested || board ? {} : { left: section.x, top: section.y, width: section.width }),
         '--card-accent': accent,
@@ -233,6 +233,12 @@ function SectionCard({
             onSelectSection(section.id);
           }}
         />
+
+        {section.origin === 'keison' ? (
+          <span className="card-keison-tag" title="Cuadro automático gestionado por KEISON">
+            KEISON
+          </span>
+        ) : null}
 
         <span className="card-count" title={`${stats.done} de ${stats.total} tareas completadas`}>
           {stats.done}/{stats.total}

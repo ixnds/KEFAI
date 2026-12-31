@@ -67,29 +67,45 @@ const packRows = (cards, columns, width) => {
 };
 
 /**
- * Calcula la distribución. `cards` llega en el orden deseado (el de la barra
- * lateral); `aspect` es ancho/alto del área visible, para que el conjunto
- * tenga la misma proporción que la pantalla. Todas las tarjetas pasan a tener
- * el mismo ancho (la mediana actual) para que la cuadrícula sea simétrica.
+ * Calcula la distribución separando estrictamente cuadros manuales (izquierda)
+ * y cuadros automáticos de KEISON (carril dedicado a la derecha).
  */
 export const computeArrangement = (cards, { mode = 'columns', aspect = 16 / 10 } = {}) => {
   if (!cards.length) return [];
   const width = Math.round(median(cards.map((card) => card.width)));
-  // Las tarjetas más estrechas se estiran a la mediana: su altura casi no cambia.
-  if (mode === 'stack') {
-    return packColumns(cards, 1, width).positions.map((position) => ({ ...position, width }));
-  }
+  const manual = cards.filter((card) => !card.isKeison);
+  const keison = cards.filter((card) => card.isKeison);
 
-  const pack = mode === 'rows' ? packRows : packColumns;
-  let best = null;
-  const maxColumns = Math.min(cards.length, 8);
-  for (let columns = 1; columns <= maxColumns; columns += 1) {
-    const result = pack(cards, columns, width);
-    // Distancia (logarítmica) entre la proporción del conjunto y la de la pantalla.
-    const score = Math.abs(Math.log(result.width / Math.max(result.height, 1) / aspect));
-    if (!best || score < best.score - 0.02) best = { ...result, score };
-  }
-  return best.positions.map((position) => ({ ...position, width }));
+  const arrangeGroup = (group) => {
+    if (!group.length) return [];
+    if (mode === 'stack') {
+      return packColumns(group, 1, width).positions.map((position) => ({ ...position, width }));
+    }
+    const pack = mode === 'rows' ? packRows : packColumns;
+    let best = null;
+    const maxColumns = Math.min(group.length, 8);
+    for (let columns = 1; columns <= maxColumns; columns += 1) {
+      const result = pack(group, columns, width);
+      const score = Math.abs(Math.log(result.width / Math.max(result.height, 1) / aspect));
+      if (!best || score < best.score - 0.02) best = { ...result, score };
+    }
+    return best.positions.map((position) => ({ ...position, width }));
+  };
+
+  const manualPos = arrangeGroup(manual);
+  if (!keison.length) return manualPos;
+
+  const keisonX = manualPos.length
+    ? Math.max(...manualPos.map((p) => p.x + p.width)) + 112
+    : 0;
+  let keisonY = 0;
+  const keisonPos = keison.map((card) => {
+    const pos = { id: card.id, x: keisonX, y: keisonY, width };
+    keisonY += (card.height || 180) + LAYOUT_GAP;
+    return pos;
+  });
+
+  return [...manualPos, ...keisonPos];
 };
 
 /* ------------------------------------------------------- guías magnéticas */

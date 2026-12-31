@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import BrandLogo from '../BrandLogo';
@@ -7,9 +7,9 @@ import ConnectorsHub from './ConnectorsHub';
 import DynamicWidgetCard from './DynamicWidgetCard';
 import {
   createDynamicSection,
-  createVoiceSession,
   deleteDynamicSection,
   getConnectorsStatus,
+  getInBriefing,
   getSystemHealth,
   getWorkspaceDocument,
   listAssistantLogs,
@@ -17,9 +17,17 @@ import {
   listDynamicSections,
   runAutomation,
   runSystemAudit,
+  saveInBriefing,
   sendAssistantCommand,
   upsertDynamicWidget,
 } from '../../lib/api';
+import {
+  DEFAULT_BRIEFING,
+  DEFAULT_KAB,
+  ensureBriefingShape,
+  loadInBriefingLocal,
+  saveInBriefingLocal,
+} from '../../lib/inbriefingData';
 
 const QUICK_COMMANDS = [
   { label: 'Estado del sistema', input: 'estado del proyecto', allowLocal: true },
@@ -57,18 +65,24 @@ function summarizeAutomationSteps(flowName, steps = []) {
 }
 
 /**
- * KEFAI Command (One-Button Jarvis OS Center)
- * Mounted via Portal in document.body when opened from TopBar, compact toolbar, or Ctrl+J / Cmd+J.
- * Zero layout impact on .workspace-app (eliminates bottom floating strip & inspector overlap).
+ * KEISON — Centro de Control, Radar Antigravity y Sincronización del Lienzo.
+ * Montado via Portal en document.body (cero impacto en el layout principal).
+ * Sin tareas de voz: enfocado en triage, cuadros automáticos separados y proyectos.
  */
-function CommandPalette({ open, initialTab = 'command', onClose, account, onWorkspaceRefreshed, notify }) {
-  const [activeTab, setActiveTab] = useState(initialTab); // 'command' | 'modules' | 'connectors'
+function CommandPalette({
+  open,
+  initialTab = 'command',
+  onClose,
+  account,
+  doc,
+  onSyncKeison,
+  onArrangeCanvas,
+  onWorkspaceRefreshed,
+  notify,
+}) {
+  const [activeTab, setActiveTab] = useState(initialTab); // 'command' | 'projects' | 'modules' | 'connectors'
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [voiceMode, setVoiceMode] = useState(false);
-  const [listening, setListening] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
-  const [voiceInfo, setVoiceInfo] = useState(null);
   const [status, setStatus] = useState(null);
   const [sections, setSections] = useState([]);
   const [automations, setAutomations] = useState([]);
@@ -80,22 +94,21 @@ function CommandPalette({ open, initialTab = 'command', onClose, account, onWork
   const [widgetDraft, setWidgetDraft] = useState({ type: 'checklist', title: '', content: '' });
   const [confirmDeleteSlug, setConfirmDeleteSlug] = useState(null);
 
-  const inputRef = useRef(null);
-  const recognitionRef = useRef(null);
-  const voiceModeRef = useRef(false);
-  voiceModeRef.current = voiceMode;
+  // Estado compartido de inBriefing / KAB / Proyectos Antigravity
+  const [briefingState, setBriefingState] = useState(() => loadInBriefingLocal() || {
+    briefing: DEFAULT_BRIEFING,
+    kab: DEFAULT_KAB,
+  });
+  const [showAddProject, setShowAddProject] = useState(false);
+  const [projectDraft, setProjectDraft] = useState({
+    name: '',
+    status: 'ACTIVO',
+    lastStep: '',
+    nextStep: '',
+    repo: '',
+  });
 
-  const stopVoice = useCallback(() => {
-    setVoiceMode(false);
-    if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
-    try {
-      recognitionRef.current?.stop();
-    } catch {
-      // ignore
-    }
-    setListening(false);
-    setSpeaking(false);
-  }, []);
+  const inputRef = useRef(null);
 
   const loadPanelData = useCallback(async () => {
     try {
@@ -104,18 +117,27 @@ function CommandPalette({ open, initialTab = 'command', onClose, account, onWork
     } catch {
       // Non-fatal
     }
+    const localInb = loadInBriefingLocal();
+    if (localInb) setBriefingState(localInb);
+
     if (!account) return;
     try {
-      const [secList, autoList, connData, logsList] = await Promise.all([
+      const [secList, autoList, connData, logsList, inbRes] = await Promise.all([
         listDynamicSections(),
         listAutomations(),
         getConnectorsStatus().catch(() => null),
         listAssistantLogs().catch(() => []),
+        getInBriefing().catch(() => null),
       ]);
       setSections(secList);
       setAutomations(autoList);
       if (connData) setConnectors(connData);
       setRecentLogs(Array.isArray(logsList) ? logsList.slice(0, 5) : []);
+      if (inbRes) {
+        const shaped = ensureBriefingShape(inbRes);
+        setBriefingState(shaped);
+        saveInBriefingLocal(shaped.briefing, shaped.kab);
+      }
     } catch {
       // Keep last known state when offline
     }
@@ -131,12 +153,8 @@ function CommandPalette({ open, initialTab = 'command', onClose, account, onWork
     if (open) {
       loadPanelData();
       if (activeTab === 'command') window.setTimeout(() => inputRef.current?.focus(), 60);
-    } else {
-      stopVoice();
     }
-  }, [open, activeTab, loadPanelData, stopVoice]);
-
-  useEffect(() => () => stopVoice(), [stopVoice]);
+  }, [open, activeTab, loadPanelData]);
 
   const refreshWorkspaceIfNeeded = useCallback(
     async (workspaceUpdated) => {
@@ -151,63 +169,110 @@ function CommandPalette({ open, initialTab = 'command', onClose, account, onWork
     [account, onWorkspaceRefreshed],
   );
 
-  const speakReply = useCallback((text, onDone) => {
-    if (!text || typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      onDone?.();
-      return;
+  // Estadísticas rápidas de triage sobre cuadros manuales (100% local, instantáneo)
+  const triageStats = useMemo(() => {
+    const manualIds = new Set((doc?.sections || []).filter((s) => s.origin !== 'keison').map((s) => s.id));
+    const today = new Date().toISOString().slice(0, 10);
+    let overdue = 0;
+    let urgent = 0;
+    let high = 0;
+    let pending = 0;
+    for (const t of doc?.tasks || []) {
+      if (!manualIds.has(t.sectionId) || t.parentId || t.status === 'done') continue;
+      pending += 1;
+      if (t.due && t.due < today) overdue += 1;
+      if (t.urgent) urgent += 1;
+      if (t.priority === 'high') high += 1;
     }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'es-CL';
-    utterance.rate = 1.04;
-    utterance.onstart = () => setSpeaking(true);
-    utterance.onend = () => {
-      setSpeaking(false);
-      onDone?.();
-    };
-    utterance.onerror = () => {
-      setSpeaking(false);
-      onDone?.();
-    };
-    window.speechSynthesis.speak(utterance);
-  }, []);
+    return { overdue, urgent, high, pending };
+  }, [doc]);
 
-  const startListeningOnce = useCallback((onTranscript) => {
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) {
-      setStatus({ tone: 'warning', text: 'Tu navegador no soporta dictado por voz; escribe tu comando.' });
-      setVoiceMode(false);
-      return;
-    }
-    try {
-      recognitionRef.current?.stop();
-    } catch {
-      // ignore
-    }
-    const recognition = new SpeechRec();
-    recognition.lang = 'es-CL';
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    recognition.onstart = () => setListening(true);
-    recognition.onend = () => setListening(false);
-    recognition.onerror = () => {
-      setListening(false);
-      setStatus({ tone: 'warning', text: 'No se pudo capturar audio. Revisa permiso de micrófono.' });
+  const antigravityProjects = briefingState.briefing?.antigravity_projects || [];
+
+  const handleSyncAllToCanvas = useCallback(() => {
+    if (!onSyncKeison) return;
+    onSyncKeison({
+      briefing: briefingState.briefing,
+      kab: briefingState.kab,
+      mode: 'all',
+    });
+    setStatus({
+      tone: 'success',
+      text: 'Cuadros automáticos de KEISON sincronizados al carril derecho (sin mezclar con tus cuadros).',
+    });
+    onClose?.();
+  }, [briefingState, onClose, onSyncKeison]);
+
+  const handleSyncProjectToCanvas = useCallback((project) => {
+    if (!onSyncKeison) return;
+    onSyncKeison({
+      briefing: briefingState.briefing,
+      kab: briefingState.kab,
+      mode: 'single-project',
+      project,
+    });
+    setStatus({
+      tone: 'success',
+      text: `Proyecto «${project.name}» enviado al carril derecho de KEISON.`,
+    });
+    onClose?.();
+  }, [briefingState, onClose, onSyncKeison]);
+
+  const handleRunTriage = useCallback(() => {
+    if (!onSyncKeison) return;
+    onSyncKeison({ mode: 'triage' });
+    setStatus({
+      tone: 'success',
+      text: `Triage listo: ${triageStats.overdue} vencida(s), ${triageStats.urgent} urgente(s), ${triageStats.high} prioridad alta (${triageStats.pending} pendientes en tus cuadros).`,
+    });
+    onClose?.();
+  }, [onClose, onSyncKeison, triageStats]);
+
+  const handleArrangeSeparated = useCallback(() => {
+    onArrangeCanvas?.('columns');
+    setStatus({ tone: 'success', text: 'Lienzo ordenado separando tus cuadros (izquierda) de KEISON (derecha).' });
+    onClose?.();
+  }, [onArrangeCanvas, onClose]);
+
+  const handleAddProject = async (event) => {
+    event.preventDefault();
+    const name = projectDraft.name.trim();
+    if (!name) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const created = {
+      id: `prj-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 24)}-${Date.now().toString(36).slice(-3)}`,
+      name,
+      status: projectDraft.status.trim() || 'ACTIVO',
+      updatedAt: today,
+      lastStep: projectDraft.lastStep.trim() || 'Registrado desde KEISON.',
+      nextStep: projectDraft.nextStep.trim() || 'Definir siguiente hito.',
+      repo: projectDraft.repo.trim() || 'Antigravity',
     };
-    recognition.onresult = (event) => {
-      const transcript = event.results?.[0]?.[0]?.transcript?.trim();
-      if (transcript) onTranscript(transcript);
+    const nextBriefing = {
+      ...briefingState.briefing,
+      antigravity_projects: [created, ...antigravityProjects],
     };
-    recognitionRef.current = recognition;
-    recognition.start();
-  }, []);
+    const nextState = { briefing: nextBriefing, kab: briefingState.kab };
+    setBriefingState(nextState);
+    saveInBriefingLocal(nextBriefing, briefingState.kab);
+    setProjectDraft({ name: '', status: 'ACTIVO', lastStep: '', nextStep: '', repo: '' });
+    setShowAddProject(false);
+    setStatus({ tone: 'success', text: `Proyecto «${name}» agregado al radar Antigravity.` });
+    notify?.(`Proyecto «${name}» agregado a KEISON.`);
+    if (account) {
+      try {
+        await saveInBriefing(nextState);
+      } catch {
+        // local copy preserved
+      }
+    }
+  };
 
   const executeCommand = useCallback(
-    async (rawCommand, { confirm = false, speakResponse = false } = {}) => {
+    async (rawCommand, { confirm = false } = {}) => {
       const text = (rawCommand ?? input).trim();
       if (!text) return;
 
-      // Public health check works even in local-only mode!
       if (!account) {
         if (/estado|status|salud|health/i.test(text)) {
           setBusy(true);
@@ -225,31 +290,33 @@ function CommandPalette({ open, initialTab = 'command', onClose, account, onWork
           }
           return;
         }
+        if (/sincroniza|cuadro|triage|proyecto/i.test(text) && onSyncKeison) {
+          handleSyncAllToCanvas();
+          return;
+        }
         setStatus({
           tone: 'warning',
-          text: 'Inicia sesión con tu cuenta de KEFAI para ejecutar comandos y guardar cambios en la nube.',
+          text: 'Inicia sesión con tu cuenta de KEFAI para ejecutar comandos IA y guardar módulos en la nube. (Sincronizar cuadros, Triage y Proyectos funcionan también en modo local.)',
         });
         return;
       }
 
       setBusy(true);
-      setStatus({ tone: 'info', text: 'Procesando orden en KEFAI Jarvis…' });
+      setStatus({ tone: 'info', text: 'Procesando orden en KEISON…' });
       try {
         const res = await sendAssistantCommand({
           input: text,
           confirm,
-          context: { surface: speakResponse ? 'bidirectional-voice' : 'pwa-command-palette' },
+          context: { surface: 'keison-command-center' },
         });
         if (res.confirmationRequired) {
-          const msg = res.reply || 'Acción destructiva: confirma para ejecutar.';
           setStatus({
             tone: 'warning',
-            text: msg,
+            text: res.reply || 'Acción destructiva: confirma para ejecutar.',
             pendingConfirmInput: text,
             latencyMs: res.latencyMs,
             engine: res.engine,
           });
-          if (speakResponse) speakReply(msg);
         } else {
           const replyText = res.reply || 'Comando ejecutado.';
           setStatus({
@@ -261,16 +328,6 @@ function CommandPalette({ open, initialTab = 'command', onClose, account, onWork
           setInput('');
           await Promise.all([loadPanelData(), refreshWorkspaceIfNeeded(res.workspaceUpdated)]);
           notify?.(replyText);
-          if (speakResponse) {
-            speakReply(replyText, () => {
-              if (voiceModeRef.current) {
-                startListeningOnce((nextTranscript) => {
-                  setInput(nextTranscript);
-                  executeCommand(nextTranscript, { speakResponse: true });
-                });
-              }
-            });
-          }
         }
       } catch (error) {
         setStatus({
@@ -281,31 +338,8 @@ function CommandPalette({ open, initialTab = 'command', onClose, account, onWork
         setBusy(false);
       }
     },
-    [account, input, loadPanelData, notify, refreshWorkspaceIfNeeded, speakReply, startListeningOnce],
+    [account, handleSyncAllToCanvas, input, loadPanelData, notify, onSyncKeison, refreshWorkspaceIfNeeded],
   );
-
-  const toggleBidirectionalVoice = async () => {
-    if (voiceMode || listening || speaking) {
-      stopVoice();
-      return;
-    }
-
-    setVoiceMode(true);
-    setActiveTab('command');
-    if (account) {
-      try {
-        const desc = await createVoiceSession();
-        setVoiceInfo(desc);
-        setStatus({ tone: 'info', text: desc.message || 'Voz bidireccional activa. Habla ahora…' });
-      } catch {
-        setStatus({ tone: 'info', text: 'Modo voz bidireccional del navegador activo. Habla ahora…' });
-      }
-    }
-    startListeningOnce((transcript) => {
-      setInput(transcript);
-      executeCommand(transcript, { speakResponse: true });
-    });
-  };
 
   const triggerOneTapFlow = async (flow) => {
     if (!account) {
@@ -360,7 +394,7 @@ function CommandPalette({ open, initialTab = 'command', onClose, account, onWork
       const secRes = await createDynamicSection({
         title,
         icon: 'sparkles',
-        layout_json: { columns: 2, color: '#f5865f' },
+        layout_json: { columns: 2, color: '#3b6b56' },
         sync_to_canvas: true,
       });
       const slug = secRes?.section?.slug;
@@ -368,7 +402,7 @@ function CommandPalette({ open, initialTab = 'command', onClose, account, onWork
         await upsertDynamicWidget(slug, {
           type: 'checklist',
           title: `Checklist · ${title}`,
-          config_json: { items: ['Definir meta semanal', 'Revisar avances con Jarvis'], completed: [] },
+          config_json: { items: ['Definir meta semanal', 'Revisar avances con KEISON'], completed: [] },
           refresh_policy: 'on_open',
         });
       }
@@ -474,23 +508,23 @@ function CommandPalette({ open, initialTab = 'command', onClose, account, onWork
         <header className="kefai-cmd-header">
           <div className="kefai-cmd-title-group">
             <BrandLogo variant="mark" height={20} />
-            <h2 id="kefai-cmd-title">KEFAI Jarvis</h2>
+            <h2 id="kefai-cmd-title">KEISON</h2>
             <span className="kefai-cmd-badge">
-              {health?.gemini?.configured ? `Gemini · ${health.gemini.model}` : 'Jarvis OS v2.4'}
+              {health?.gemini?.configured ? `Gemini · ${health.gemini.model}` : 'KEISON OS v3.0'}
             </span>
           </div>
-          <IconButton icon="close" label="Cerrar KEFAI Command" onClick={onClose} />
+          <IconButton icon="close" label="Cerrar KEISON" onClick={onClose} />
         </header>
 
         {!account ? (
           <div className="kefai-cmd-local-banner" role="note">
             <span>
-              Estás en modo local. Inicia sesión con tu cuenta KEFAI para ejecutar automatizaciones, crear módulos y guardar comandos en la nube.
+              Modo local activo: Sincronizar cuadros, Triage y Proyectos funcionan ya mismo en este dispositivo. Inicia sesión para sincronizar módulos y correos en la nube.
             </span>
           </div>
         ) : null}
 
-        <nav className="kefai-cmd-tabs" role="tablist" aria-label="Vistas de KEFAI Jarvis">
+        <nav className="kefai-cmd-tabs" role="tablist" aria-label="Vistas de KEISON">
           <button
             type="button"
             role="tab"
@@ -498,7 +532,16 @@ function CommandPalette({ open, initialTab = 'command', onClose, account, onWork
             className={`kefai-cmd-tab ${activeTab === 'command' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('command')}
           >
-            Comandos &amp; Voz
+            Centro
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'projects'}
+            className={`kefai-cmd-tab ${activeTab === 'projects' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('projects')}
+          >
+            Proyectos
           </button>
           <button
             type="button"
@@ -507,7 +550,7 @@ function CommandPalette({ open, initialTab = 'command', onClose, account, onWork
             className={`kefai-cmd-tab ${activeTab === 'modules' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('modules')}
           >
-            Módulos ({sections.length})
+            Módulos
           </button>
           <button
             type="button"
@@ -535,34 +578,48 @@ function CommandPalette({ open, initialTab = 'command', onClose, account, onWork
                 className="kefai-cmd-input"
                 value={input}
                 onChange={(event) => setInput(event.target.value)}
-                placeholder="Ordena a Jarvis: agenda hoy, correos, crea sección, añade tarea en Whitedog…"
+                placeholder="Ordena a KEISON: agenda hoy, correos, crea sección, añade tarea…"
                 disabled={busy}
               />
-              <button
-                type="button"
-                className={`kefai-cmd-voice ${voiceMode || listening || speaking ? 'is-listening' : ''}`}
-                onClick={toggleBidirectionalVoice}
-                disabled={busy && !voiceMode}
-                aria-label="Modo voz bidireccional"
-                title="Hablar y escuchar respuesta en vivo"
-              >
-                {listening || speaking ? (
-                  <span className="kefai-voice-wave" aria-hidden="true">
-                    <i /><i /><i />
-                  </span>
-                ) : null}
-                <span>{speaking ? 'Hablando…' : listening ? 'Escuchando…' : voiceMode ? 'Detener' : 'Voz Live'}</span>
-              </button>
               <Button type="submit" variant="primary" loading={busy} disabled={!input.trim()}>
                 Enviar
               </Button>
             </form>
 
-            {voiceInfo ? (
-              <p className="kefai-voice-meta">
-                Sesión de voz: <strong>{voiceInfo.model}</strong> ({voiceInfo.mode})
-              </p>
-            ) : null}
+            <div>
+              <p className="kefai-cmd-subhead">Acciones inteligentes de lienzo</p>
+              <div className="keison-studio-grid">
+                <button
+                  type="button"
+                  className="keison-studio-btn is-primary"
+                  disabled={busy || !onSyncKeison}
+                  onClick={handleSyncAllToCanvas}
+                >
+                  <strong>✨ Sincronizar cuadros KEISON</strong>
+                  <span>Crea tus 3 cuadros automáticos (Hoy, Proyectos, KAB &amp; Leads) en el carril derecho.</span>
+                </button>
+                <button
+                  type="button"
+                  className="keison-studio-btn"
+                  disabled={busy || !onSyncKeison}
+                  onClick={handleRunTriage}
+                >
+                  <strong>⚡ Triage inteligente hoy</strong>
+                  <span>
+                    {triageStats.overdue} venc. · {triageStats.urgent} urg. · {triageStats.high} alta ({triageStats.pending} pend.)
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="keison-studio-btn"
+                  disabled={busy || !onArrangeCanvas}
+                  onClick={handleArrangeSeparated}
+                >
+                  <strong>🧹 Separar y ordenar lienzo</strong>
+                  <span>Tus cuadros a la izquierda; la zona automática de KEISON a la derecha.</span>
+                </button>
+              </div>
+            </div>
 
             <div>
               <p className="kefai-cmd-subhead">Acciones de un toque</p>
@@ -623,6 +680,115 @@ function CommandPalette({ open, initialTab = 'command', onClose, account, onWork
           </>
         ) : null}
 
+        {activeTab === 'projects' ? (
+          <div className="kefai-modules-panel">
+            <div className="keison-projects-toolbar">
+              <div>
+                <p className="kefai-cmd-subhead" style={{ margin: 0 }}>Radar Antigravity ({antigravityProjects.length})</p>
+                <small className="keison-projects-hint">Último paso completado y siguiente acción en cada proyecto.</small>
+              </div>
+              <div className="kefai-module-header-actions">
+                <Button type="button" variant="secondary" size="sm" onClick={() => setShowAddProject((v) => !v)}>
+                  {showAddProject ? 'Cancelar' : '+ Proyecto'}
+                </Button>
+                <Button type="button" variant="primary" size="sm" disabled={!onSyncKeison} onClick={handleSyncAllToCanvas}>
+                  ✨ Todos al lienzo
+                </Button>
+              </div>
+            </div>
+
+            {showAddProject ? (
+              <form className="kefai-conn-form" onSubmit={handleAddProject}>
+                <div className="kefai-conn-form-grid">
+                  <label>
+                    <span>Proyecto</span>
+                    <input
+                      type="text"
+                      required
+                      value={projectDraft.name}
+                      onChange={(e) => setProjectDraft((d) => ({ ...d, name: e.target.value }))}
+                      placeholder="Ej. DepFlow"
+                    />
+                  </label>
+                  <label>
+                    <span>Estado</span>
+                    <input
+                      type="text"
+                      value={projectDraft.status}
+                      onChange={(e) => setProjectDraft((d) => ({ ...d, status: e.target.value }))}
+                      placeholder="ACTIVO / LIVE / READY"
+                    />
+                  </label>
+                  <label className="kefai-conn-full">
+                    <span>Último paso completado</span>
+                    <input
+                      type="text"
+                      required
+                      value={projectDraft.lastStep}
+                      onChange={(e) => setProjectDraft((d) => ({ ...d, lastStep: e.target.value }))}
+                      placeholder="Qué quedó listo en la última sesión…"
+                    />
+                  </label>
+                  <label className="kefai-conn-full">
+                    <span>Siguiente paso inmediato</span>
+                    <input
+                      type="text"
+                      required
+                      value={projectDraft.nextStep}
+                      onChange={(e) => setProjectDraft((d) => ({ ...d, nextStep: e.target.value }))}
+                      placeholder="Qué toca hacer ahora…"
+                    />
+                  </label>
+                  <label className="kefai-conn-full">
+                    <span>Repositorio o carpeta Drive</span>
+                    <input
+                      type="text"
+                      value={projectDraft.repo}
+                      onChange={(e) => setProjectDraft((d) => ({ ...d, repo: e.target.value }))}
+                      placeholder="ixnds/proyecto"
+                    />
+                  </label>
+                </div>
+                <div className="kefai-conn-form-actions">
+                  <Button type="submit" variant="primary" size="sm">Guardar proyecto</Button>
+                </div>
+              </form>
+            ) : null}
+
+            <div className="keison-projects-list">
+              {antigravityProjects.map((project) => (
+                <article key={project.id} className="keison-project-card">
+                  <header className="keison-project-head">
+                    <div>
+                      <strong>{project.name}</strong>
+                      <span className="keison-project-meta">{project.repo || 'Antigravity'} · {project.updatedAt}</span>
+                    </div>
+                    <span className={`kefai-pill ${/LIVE|READY/i.test(project.status || '') ? 'is-ok' : 'is-neutral'}`}>
+                      {project.status}
+                    </span>
+                  </header>
+                  <p className="keison-project-step">
+                    <b>Último paso:</b> {project.lastStep}
+                  </p>
+                  <p className="keison-project-step is-next">
+                    <b>Siguiente:</b> {project.nextStep}
+                  </p>
+                  <div className="keison-project-actions">
+                    <button
+                      type="button"
+                      className="kefai-module-mini-btn"
+                      disabled={!onSyncKeison}
+                      onClick={() => handleSyncProjectToCanvas(project)}
+                    >
+                      + Al lienzo (KEISON)
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
         {activeTab === 'modules' ? (
           <div className="kefai-modules-panel">
             <form className="kefai-cmd-form" onSubmit={handleQuickCreateModule}>
@@ -641,7 +807,7 @@ function CommandPalette({ open, initialTab = 'command', onClose, account, onWork
 
             {sections.length === 0 ? (
               <div className="kefai-empty-modules">
-                <p>Aún no hay módulos dinámicos creados. Crea uno arriba o ejecuta «Asegurar sección Centro Jarvis».</p>
+                <p>Aún no hay módulos dinámicos creados. Crea uno arriba o usa una acción rápida desde «Centro».</p>
               </div>
             ) : (
               <div className="kefai-modules-list">
@@ -748,7 +914,7 @@ function CommandPalette({ open, initialTab = 'command', onClose, account, onWork
                       </div>
                     ) : (
                       <p className="kefai-module-empty-widgets">
-                        Sin widgets todavía — pulsa «+ Widget» arriba o pídele a Jarvis agregar un KPI o checklist.
+                        Sin widgets todavía — pulsa «+ Widget» arriba o pídele a KEISON agregar un KPI o checklist.
                       </p>
                     )}
                   </section>
@@ -764,7 +930,6 @@ function CommandPalette({ open, initialTab = 'command', onClose, account, onWork
             connectors={connectors}
             onRefresh={loadPanelData}
             onStatus={setStatus}
-            onToggleVoice={toggleBidirectionalVoice}
             notify={notify}
           />
         ) : null}
@@ -774,7 +939,7 @@ function CommandPalette({ open, initialTab = 'command', onClose, account, onWork
             <div>{status.text}</div>
             {status.latencyMs !== undefined ? (
               <div className="kefai-cmd-status-meta">
-                Motor: {status.engine || 'jarvis'} · {status.latencyMs} ms
+                Motor: {status.engine || 'keison'} · {status.latencyMs} ms
               </div>
             ) : null}
             {status.pendingConfirmInput ? (

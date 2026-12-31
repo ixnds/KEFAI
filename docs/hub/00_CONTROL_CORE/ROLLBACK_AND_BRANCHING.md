@@ -15,6 +15,7 @@ Esta arquitectura garantiza que siempre puedas volver en segundos a cualquier hi
 | **Fase 6** | `phase/6-ux-polish-qa-tester` | `v2.4.0-ux-qa` | `62ab9d8` | TopBar+Portal KEFAI Command (sin franja inferior), pulido UX completo, widgets persistentes, CRUD módulos, skill `kefai-qa-tester` y skills en Drive. |
 | **Fase 7** | `phase/7-multi-user-google-mail` | `v2.5.0-multi-user-google-mail` | `a565c94` | Cuentas Google (OAuth 2.0 1 clic) y Correo IMAP/SMTP cifradas por usuario (`ConnectedAccount`), gestión en vivo de Bandeja/Envío y Google Calendar. |
 | **Fase 8** | `phase/8-inbriefing-kab-qa` | `v2.6.0-inbriefing-kab-qa` | `main` (v2.6) | Vista integrada `inBriefing` + `Turnos KAB` (migración `0007`, PostgreSQL + modo local), fix completo de 9 defectos de botones/modales ("cero letras corridas"), skill global `software-integrity-audit-protocol` y agente `kefai-qa-agent`. |
+| **Fase 9** | `phase/9-keison-comfy-canvas` | `v3.0.0-keison-comfy` | `main` (v3.0) | Renombre total `Jarvis` → **KEISON** (sin tareas de voz), **Radar de Proyectos Antigravity** (último y siguiente paso), **cuadros automáticos KEISON en carril derecho separado** (sin mezclar con cuadros manuales) y nueva paleta **Calm-Tech Salvia & Lino Cálido** (`THEME_REVISION = 3`, migración automática desde `#f5865f`). |
 | **Producción** | `main` | — | Última fase estable | Rama conectada al despliegue automático en Railway (`kefai-app`). |
 
 ---

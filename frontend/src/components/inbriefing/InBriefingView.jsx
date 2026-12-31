@@ -9,127 +9,20 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import BrandLogo from '../BrandLogo';
 import { getInBriefing, saveInBriefing } from '../../lib/api';
+import {
+  DEFAULT_BRIEFING,
+  DEFAULT_KAB,
+  ensureBriefingShape,
+  loadInBriefingLocal,
+  saveInBriefingLocal,
+} from '../../lib/inbriefingData';
 import '../../styles/inbriefing.css';
 
-const LOCAL_KEY = 'kefai:inbriefing:v1';
 const RATE_KEY = 'kefai:inbriefing:rate';
 const RATE_MASK_KEY = 'kefai:inbriefing:rate_masked';
 const DRIVE_HUB_URL = 'https://drive.google.com/drive/folders/1bMoEpnhbuHoFr996dENd3Vlg02KqgOO7';
 const KAB_DRIVE_URL = 'https://drive.google.com/drive/folders/1phOHoKP29sN9dSjvQSsAnEKis_gEPPiK';
 const RING_CIRC = 2 * Math.PI * 22;
-
-const DEFAULT_BRIEFING = {
-  date: '2026-12-31',
-  generated_at: 'Actualizado · America/Edmonton',
-  mode: 'semana',
-  greeting: 'Buenos días, Tomás',
-  summary_line: 'Cierre de año con KEFAI y GitHub en verde. Foco: seguimiento a tus 8 leads del 28 dic (Edmonton + Chile) y publicar EnglishFlow v6.',
-  top3: [
-    {
-      id: 'top-1',
-      pillar: 'ingresos',
-      badge: 'Ingresos · White Dog',
-      title: 'Dar seguimiento a Ridgeline Solar & Zavy Woodworks',
-      detail: '2 prospectos en Edmonton y 6 en Chile dentro de WHITE DOG CAPTACION HIGH TICKET (2026-12-28).',
-    },
-    {
-      id: 'top-2',
-      pillar: 'producto',
-      badge: 'Producto · Código',
-      title: 'Publicar EnglishFlow v6 y revisar CasaFlow',
-      detail: 'EnglishFlow está listo para publicar (npm.cmd run publish); CasaFlow tuvo push hoy.',
-    },
-    {
-      id: 'top-3',
-      pillar: 'personal',
-      badge: 'Personal · Conectores',
-      title: 'Reconectar permiso de Gmail en Plugins Manager',
-      detail: 'Para que el resumen de correos no leídos entre automáticamente cada mañana.',
-    },
-  ],
-  checks: {},
-  gmail_urgent: [
-    {
-      category: 'Técnico',
-      sender: 'Plugin Gmail',
-      subject: 'Lectura de Gmail requiere reconexión de permisos (403)',
-      summary: 'El token actual devolvió ACCESS_TOKEN_SCOPE_INSUFFICIENT al buscar correos.',
-      action: 'Reconectar Gmail en Plugins Manager.',
-      urgent: true,
-    },
-  ],
-  calendar: {
-    events: [
-      { time: 'Todo el día', title: 'Año Nuevo Gastronómico 🎆', note: 'Menús de pasos, cotillón y alta demanda de delivery.' },
-    ],
-    deep_work_blocks: [
-      { range: '06:15 – 08:30', suggestion: 'Seguimiento leads Edmonton y publicar EnglishFlow v6.' },
-      { range: '10:00 – 12:00', suggestion: 'Revisar CasaFlow / WhitedogCMR antes del cierre de año.' },
-    ],
-    tomorrow_heads_up: '2027-01-01 sin eventos agendados.',
-  },
-  pipeline: {
-    leads_followup: [
-      { name: 'RIDGELINE SOLAR (Edmonton)', status: '2026-12-28', next_step: 'Seguimiento high-ticket en inglés.' },
-      { name: 'ZAVY WOODWORKS (Edmonton)', status: '2026-12-28', next_step: 'Contacto local Edmonton.' },
-      { name: 'AQUAPLANTS / ASGREEN / FOVOLTEC / SOLARES CL', status: 'Chile', next_step: 'Elegir 2 para seguimiento hoy.' },
-    ],
-    projects: [
-      { name: 'KEFAI', status: 'LIVE v2.6', next_step: 'inBriefing + Turnos KAB integrados en nube.' },
-      { name: 'EnglishFlow', status: 'READY V6', next_step: 'Ejecutar npm.cmd run publish.' },
-      { name: 'CasaFlow', status: 'Activo', next_step: 'Continuar siguiente hito de finanzas.' },
-    ],
-  },
-  tech_health: {
-    all_green: true,
-    headline: 'Todo en verde — KEFAI online en Railway y workflows de GitHub exitosos.',
-  },
-  english_micro: {
-    trap_es: "Decir 'Actually' cuando quieres decir 'Actualmente'",
-    wrong_en: 'Actually, I am following up with eight prospects.',
-    right_en: 'Currently, I am following up with eight prospects.',
-    why: "'Actually' significa 'de hecho'. Para presente en curso usa 'currently'.",
-    phrase_en: "I'm wrapping up the year with a clear roadmap — happy to reconnect early next week.",
-    phrase_es: 'Estoy cerrando el año con una hoja de ruta clara; con gusto retomamos a inicios de la próxima semana.',
-  },
-};
-
-const DEFAULT_KAB = {
-  worker_name: 'Tomas Riveros',
-  company: 'KAB ORGANIZATION',
-  recipient_email: 'kaborganization1@gmail.com',
-  default_break_minutes: 30,
-  recent_projects: ['Southgate HBC', 'Sherwood Park'],
-  periods: [
-    {
-      id: '2026-12-28_2027-01-10',
-      start_date: '2026-12-28',
-      end_date: '2027-01-10',
-      period_label: '12-28-2026/01-10-2027',
-      payday: '2027-01-15',
-      status: 'activo',
-      shifts: [],
-    },
-    {
-      id: '2026-12-14_2026-12-27',
-      start_date: '2026-12-14',
-      end_date: '2026-12-27',
-      period_label: '12-14-2026/12-23-2026',
-      payday: '2027-01-01',
-      status: 'enviado',
-      shifts: [
-        { id: 'sh-20261214', date: '2026-12-14', project: 'Southgate HBC', signature: 'Tomas Riveros', in: '07:00', out: '17:30', break_min: 30, hours: 10 },
-        { id: 'sh-20261215', date: '2026-12-15', project: 'Southgate HBC', signature: 'Tomas Riveros', in: '07:00', out: '17:30', break_min: 30, hours: 10 },
-        { id: 'sh-20261216', date: '2026-12-16', project: 'Southgate HBC', signature: 'Tomas Riveros', in: '07:00', out: '16:30', break_min: 30, hours: 9 },
-        { id: 'sh-20261217', date: '2026-12-17', project: 'Southgate HBC', signature: 'Tomas Riveros', in: '07:00', out: '17:30', break_min: 30, hours: 10 },
-        { id: 'sh-20261218', date: '2026-12-18', project: 'Southgate HBC', signature: 'Tomas Riveros', in: '07:00', out: '15:30', break_min: 30, hours: 8 },
-        { id: 'sh-20261221', date: '2026-12-21', project: 'Sherwood Park', signature: 'Tomas Riveros', in: '07:00', out: '17:30', break_min: 30, hours: 10 },
-        { id: 'sh-20261222', date: '2026-12-22', project: 'Sherwood Park', signature: 'Tomas Riveros', in: '07:00', out: '17:30', break_min: 30, hours: 10 },
-        { id: 'sh-20261223', date: '2026-12-23', project: 'Sherwood Park', signature: 'Tomas Riveros', in: '07:00', out: '15:30', break_min: 30, hours: 8 },
-      ],
-    },
-  ],
-};
 
 function parseISO(iso) {
   const p = String(iso || '').split('-').map(Number);
@@ -185,18 +78,8 @@ function periodTotal(period) {
   return Math.round(period.shifts.reduce((acc, s) => acc + (Number(s.hours) || 0), 0) * 100) / 100;
 }
 
-function loadLocal() {
-  try {
-    const raw = window.localStorage.getItem(LOCAL_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
-}
-
-export default function InBriefingView({ account, onClose, notify }) {
-  const initialLocal = useMemo(() => loadLocal(), []);
+export default function InBriefingView({ account, onClose, onSyncKeison, notify }) {
+  const initialLocal = useMemo(() => loadInBriefingLocal(), []);
   const [subTab, setSubTab] = useState('briefing');
   const [briefing, setBriefing] = useState(() => (initialLocal?.briefing?.top3 ? initialLocal.briefing : DEFAULT_BRIEFING));
   const [kab, setKab] = useState(() => (initialLocal?.kab?.periods?.length ? initialLocal.kab : DEFAULT_KAB));
@@ -229,13 +112,11 @@ export default function InBriefingView({ account, onClose, notify }) {
     getInBriefing()
       .then((res) => {
         if (!alive) return;
-        if (res?.briefing && Array.isArray(res.briefing.top3) && res.briefing.top3.length) {
-          setBriefing(res.briefing);
-        }
-        if (res?.kab && Array.isArray(res.kab.periods) && res.kab.periods.length) {
-          setKab(res.kab);
-          setSelectedPeriodId((prev) => (res.kab.periods.some((p) => p.id === prev) ? prev : (res.kab.periods.find((p) => p.status === 'activo') || res.kab.periods[0]).id));
-        }
+        const shaped = ensureBriefingShape(res);
+        setBriefing(shaped.briefing);
+        setKab(shaped.kab);
+        setSelectedPeriodId((prev) => (shaped.kab.periods.some((p) => p.id === prev) ? prev : (shaped.kab.periods.find((p) => p.status === 'activo') || shaped.kab.periods[0]).id));
+        saveInBriefingLocal(shaped.briefing, shaped.kab);
         setSyncLabel('Sincronizado en nube');
       })
       .catch(() => {
@@ -246,11 +127,7 @@ export default function InBriefingView({ account, onClose, notify }) {
 
   // Persist changes locally always + debounced PUT to PostgreSQL when signed in
   const persistState = (nextBriefing, nextKab) => {
-    try {
-      window.localStorage.setItem(LOCAL_KEY, JSON.stringify({ briefing: nextBriefing, kab: nextKab }));
-    } catch {
-      // ignore quota
-    }
+    saveInBriefingLocal(nextBriefing, nextKab);
     if (!account) return;
     setSyncLabel('Guardando…');
     window.clearTimeout(saveTimerRef.current);
@@ -473,6 +350,15 @@ export default function InBriefingView({ account, onClose, notify }) {
           </div>
 
           <div className="inb-actions">
+            {onSyncKeison ? (
+              <button
+                type="button"
+                className="inb-btn inb-btn-sage inb-btn-sm"
+                onClick={() => onSyncKeison({ briefing, kab, mode: 'all' })}
+              >
+                ✨ Sincronizar a KEISON
+              </button>
+            ) : null}
             <a className="inb-btn inb-btn-sm" href={DRIVE_HUB_URL} target="_blank" rel="noopener noreferrer">
               ☁️ Drive Hub ↗
             </a>

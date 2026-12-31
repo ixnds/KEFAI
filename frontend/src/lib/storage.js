@@ -72,6 +72,9 @@ const normalizeSection = (raw, index) => {
     ...(normalizeIcon(raw.icon) ? { icon: normalizeIcon(raw.icon) } : {}),
     // Subcategoría con color propio (si no, usa un tono de su familia).
     ...(raw.ownColor === true ? { ownColor: true } : {}),
+    // Cuadro gestionado automáticamente por KEISON (carril separado).
+    ...(raw.origin === 'keison' ? { origin: 'keison' } : {}),
+    ...(typeof raw.keisonKey === 'string' && raw.keisonKey ? { keisonKey: raw.keisonKey } : {}),
     // Comportamiento (lista, hábito, compromiso semanal…) y su historial de periodos.
     ...(isObject(raw.behavior) ? {
       behavior: normalizeBehavior(raw.behavior),
@@ -102,6 +105,8 @@ const normalizeTask = (raw, index) => {
     tags: asArray(raw.tags).filter((tag) => typeof tag === 'string'),
     // Lista de compras: «hoy no» (se salta en esta compra sin borrarlo).
     ...(raw.skip === true ? { skip: true } : {}),
+    // Clave estable para tareas sincronizadas por KEISON.
+    ...(typeof raw.keisonItemKey === 'string' && raw.keisonItemKey ? { keisonItemKey: raw.keisonItemKey } : {}),
     order: asNumber(raw.order, index),
     createdAt: asString(raw.createdAt, nowIso()),
     updatedAt: asString(raw.updatedAt, nowIso()),
@@ -223,14 +228,16 @@ export const normalizeDocument = (raw) => {
       surface: preset.surface,
     };
   }
-  // Identidad KEFAI: quien seguía con el antiguo tema predeterminado pasa una vez a la marca;
-  // cualquier otro tema elegido se respeta y después se puede volver a Índigo.
+  // Identidad KEFAI Calm-Tech: quien seguía con el antiguo tema predeterminado (Índigo o naranja) pasa una vez a Salvia;
+  // cualquier otro tema elegido se respeta.
   if (!(Number(raw.settings?.themeRevision) >= THEME_REVISION)) {
     const previous = THEME_PRESETS.find((item) => item.name === PREVIOUS_DEFAULT_THEME);
+    const prim = settings.theme.primary.toLowerCase();
     if (
-      previous &&
-      settings.theme.primary.toLowerCase() === previous.primary &&
-      settings.theme.surface.toLowerCase() === previous.surface
+      prim === '#f5865f' ||
+      (previous &&
+        prim === previous.primary &&
+        settings.theme.surface.toLowerCase() === previous.surface)
     ) {
       settings.theme = { ...base.settings.theme };
     }

@@ -1052,6 +1052,27 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
     }
   };
 
+  const handleSyncKeison = useCallback((payload = {}) => {
+    dispatch({ type: 'keison/syncCards', payload });
+    const mode = payload.mode || 'all';
+    const msg = mode === 'single-project' && payload.project
+      ? `KEISON envió «${payload.project.name}» al carril derecho (sin mezclar con tus cuadros).`
+      : mode === 'triage'
+        ? 'KEISON actualizó «Triage de Hoy» en su carril derecho.'
+        : 'KEISON sincronizó tus cuadros automáticos en el carril derecho (sin mezclar con los tuyos).';
+    setNotice(msg);
+    setInBriefingOpen(false);
+    if (!compactViewport) {
+      window.setTimeout(() => fitCanvas(), 140);
+    }
+  }, [compactViewport, dispatch, fitCanvas]);
+
+  const handleArrangeCanvas = useCallback((mode = 'columns') => {
+    setInBriefingOpen(false);
+    setArrangeRequest({ mode, at: Date.now() });
+    setNotice('Lienzo ordenado: tus cuadros a la izquierda y KEISON a la derecha.');
+  }, []);
+
   const handleLogout = async () => {
     try {
       await onLogout();
@@ -1167,11 +1188,11 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
             type="button"
             className={`topbar-jarvis topbar-jarvis--compact ${commandOpen ? 'is-open' : ''}`}
             onClick={() => setCommandOpen(true)}
-            aria-label="Abrir KEFAI Command (Jarvis)"
-            title="KEFAI Command (Jarvis)"
+            aria-label="Abrir KEISON (Centro de Control)"
+            title="KEISON"
           >
             <Icon name="sparkle" size={14} />
-            <span>Jarvis</span>
+            <span>KEISON</span>
           </button>
           <label className="month-select">
             <span className="visually-hidden">Mes</span>
@@ -1399,6 +1420,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
             <InBriefingView
               account={account}
               onClose={() => setInBriefingOpen(false)}
+              onSyncKeison={handleSyncKeison}
               notify={setNotice}
             />
           </Suspense>
@@ -1530,6 +1552,9 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
             initialTab={commandTab}
             onClose={() => setCommandOpen(false)}
             account={account}
+            doc={doc}
+            onSyncKeison={handleSyncKeison}
+            onArrangeCanvas={handleArrangeCanvas}
             onWorkspaceRefreshed={applyServerDocument}
             notify={setNotice}
           />

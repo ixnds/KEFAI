@@ -11,10 +11,10 @@
 :root {
   color-scheme: light;
   /* Theme inputs (set at runtime from doc.settings.theme on <html>) */
-  --theme-primary: #f5865f;
-  --theme-secondary: #d98a3d;
-  --theme-tertiary: #2f8f8a;
-  --theme-surface: #fbf7f4;
+  --theme-primary: #3b6b56;
+  --theme-secondary: #4a768c;
+  --theme-tertiary: #b88346;
+  --theme-surface: #f5f3ee;
   --accent-fg: #ffffff; /* text on solid --accent, computed in JS via readableOn() */
 
   --white: #ffffff;

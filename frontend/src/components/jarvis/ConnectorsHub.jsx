@@ -63,11 +63,11 @@ function defaultStartLocal() {
 }
 
 /**
- * Multi-User Self-Service Connectors Hub inside KEFAI Jarvis:
+ * Multi-User Self-Service Connectors Hub inside KEISON:
  * - Every KEFAI user can connect 1+ Google accounts (1-click OAuth 2.0) and/or IMAP/SMTP email accounts.
  * - Manage Inbox (read & send emails) and Google Calendar (read & create events) directly from KEFAI.
  */
-function ConnectorsHub({ account, connectors, onRefresh, onStatus, onToggleVoice, notify }) {
+function ConnectorsHub({ account, connectors, onRefresh, onStatus, notify }) {
   const [busyAction, setBusyAction] = useState('');
   const [showEmailForm, setShowEmailForm] = useState(false);
   const [showCompose, setShowCompose] = useState(false);
@@ -345,19 +345,6 @@ function ConnectorsHub({ account, connectors, onRefresh, onStatus, onToggleVoice
           >
             {showEmailForm ? 'Ocultar formulario' : '+ Conectar correo'}
           </Button>
-        </div>
-
-        <div className="kefai-connector-card">
-          <div className="kefai-connector-head">
-            <strong>Gemini 4 Live Voice</strong>
-            <span className={`kefai-pill ${connectors?.gemini_live_voice?.configured ? 'is-ok' : 'is-neutral'}`}>
-              {connectors?.gemini_live_voice?.configured ? 'Live + Duplex' : 'Browser Duplex'}
-            </span>
-          </div>
-          <p>Conversación manos libres: dicta órdenes sobre tu agenda, correo o tareas y escucha a Jarvis.</p>
-          <button type="button" className="kefai-cmd-chip" onClick={onToggleVoice}>
-            Iniciar Voz Live
-          </button>
         </div>
       </div>
 

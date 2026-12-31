@@ -1,4 +1,4 @@
-/* KEFAI Command & Jarvis OS — Theme-aware Glassmorphic UI (Light & Dark parity). */
+/* KEISON OS — Theme-aware Calm-Tech UI (Light & Dark parity, zero voice bloat). */
 
 @keyframes kefai-fade-in {
   from { opacity: 0; }
@@ -10,12 +10,7 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-@keyframes kefai-wave {
-  0%, 100% { transform: scaleY(0.35); }
-  50% { transform: scaleY(1); }
-}
-
-/* TopBar & Mobile integrated trigger for KEFAI Command (replaces bottom floating FAB) */
+/* TopBar & Mobile integrated trigger for KEISON */
 .topbar-jarvis {
   display: inline-flex;
   align-items: center;
@@ -23,19 +18,19 @@
   height: 34px;
   padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid color-mix(in oklab, var(--accent, #f5865f) 42%, transparent);
+  border: 1px solid color-mix(in oklab, var(--accent, #3b6b56) 42%, transparent);
   background: linear-gradient(
     180deg,
-    color-mix(in oklab, var(--accent, #f5865f) 92%, var(--white, #fff)),
-    var(--accent, #f5865f)
+    color-mix(in oklab, var(--accent, #3b6b56) 92%, var(--white, #fff)),
+    var(--accent, #3b6b56)
   );
-  color: var(--accent-fg, #0c0f0b);
+  color: var(--accent-fg, #ffffff);
   font-size: 12.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
   white-space: nowrap;
   flex: 0 0 auto;
-  box-shadow: 0 2px 10px -4px color-mix(in oklab, var(--accent, #f5865f) 55%, transparent);
+  box-shadow: 0 2px 10px -4px color-mix(in oklab, var(--accent, #3b6b56) 48%, transparent);
   cursor: pointer;
   transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease, box-shadow 150ms ease;
 }
@@ -43,7 +38,7 @@
 .topbar-jarvis:hover {
   transform: translateY(-1px);
   filter: brightness(1.04);
-  box-shadow: 0 6px 16px -6px color-mix(in oklab, var(--accent, #f5865f) 68%, transparent);
+  box-shadow: 0 6px 16px -6px color-mix(in oklab, var(--accent, #3b6b56) 58%, transparent);
 }
 
 .topbar-jarvis:active {
@@ -51,7 +46,7 @@
 }
 
 .topbar-jarvis.is-open {
-  box-shadow: 0 0 0 3px var(--accent-subtle, rgba(245, 134, 95, 0.24));
+  box-shadow: 0 0 0 3px var(--accent-subtle, rgba(59, 107, 86, 0.22));
 }
 
 .topbar-jarvis-kbd {
@@ -140,8 +135,8 @@
   font-weight: 600;
   padding: 3px 9px;
   border-radius: 999px;
-  background: var(--accent-subtle, rgba(245, 134, 95, 0.14));
-  color: var(--accent-text, #c25734);
+  background: var(--accent-subtle, rgba(59, 107, 86, 0.12));
+  color: var(--accent-text, #2c5543);
 }
 
 .kefai-cmd-tabs {
@@ -219,61 +214,9 @@
 
 .kefai-cmd-input:focus {
   outline: none;
-  border-color: var(--accent-border, rgba(245, 134, 95, 0.55));
-  box-shadow: 0 0 0 3.5px var(--accent-subtle, rgba(245, 134, 95, 0.16));
+  border-color: var(--accent-border, rgba(59, 107, 86, 0.55));
+  box-shadow: 0 0 0 3.5px var(--accent-subtle, rgba(59, 107, 86, 0.15));
   background: var(--bg-raised, #ffffff);
-}
-
-.kefai-cmd-voice {
-  padding: 10px 13px;
-  border-radius: 13px;
-  border: 1px solid var(--border-default, rgba(29, 32, 52, 0.14));
-  background: var(--bg-raised, transparent);
-  color: var(--text-primary, inherit);
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  white-space: nowrap;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, background 180ms ease;
-}
-
-.kefai-cmd-voice:hover {
-  transform: translateY(-1px);
-  border-color: var(--accent-border, rgba(245, 134, 95, 0.5));
-}
-
-.kefai-cmd-voice.is-listening {
-  border-color: var(--danger, #e5484d);
-  color: var(--danger, #e5484d);
-  background: var(--danger-subtle, rgba(229, 72, 77, 0.11));
-}
-
-.kefai-voice-wave {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 14px;
-}
-
-.kefai-voice-wave i {
-  display: block;
-  width: 2.5px;
-  height: 100%;
-  border-radius: 2px;
-  background: currentColor;
-  animation: kefai-wave 0.72s ease-in-out infinite;
-}
-
-.kefai-voice-wave i:nth-child(2) { animation-delay: 0.16s; }
-.kefai-voice-wave i:nth-child(3) { animation-delay: 0.32s; }
-
-.kefai-voice-meta {
-  margin: -6px 0 0;
-  font-size: 11.5px;
-  color: var(--text-tertiary, inherit);
 }
 
 .kefai-cmd-quick-grid {
@@ -296,8 +239,8 @@
 
 .kefai-cmd-chip:hover {
   transform: translateY(-1px);
-  border-color: var(--accent-border, rgba(245, 134, 95, 0.45));
-  background: var(--accent-subtle, rgba(245, 134, 95, 0.12));
+  border-color: var(--accent-border, rgba(59, 107, 86, 0.45));
+  background: var(--accent-subtle, rgba(59, 107, 86, 0.12));
   box-shadow: var(--shadow-1, 0 2px 6px rgba(0, 0, 0, 0.06));
 }
 
@@ -618,7 +561,7 @@
 
 .kefai-oauth-help summary {
   cursor: pointer;
-  color: var(--accent-text, #c25734);
+  color: var(--accent-text, #2c5543);
   font-weight: 500;
 }
 
@@ -787,7 +730,7 @@
 }
 
 .kefai-module-mini-btn:hover {
-  border-color: var(--accent-border, rgba(245, 134, 95, 0.45));
+  border-color: var(--accent-border, rgba(59, 107, 86, 0.45));
   color: var(--text-primary, inherit);
 }
 
@@ -851,8 +794,8 @@
 }
 
 .kefai-cmd-history-item:hover {
-  border-color: var(--accent-border, rgba(245, 134, 95, 0.42));
-  background: var(--accent-subtle, rgba(245, 134, 95, 0.1));
+  border-color: var(--accent-border, rgba(59, 107, 86, 0.42));
+  background: var(--accent-subtle, rgba(59, 107, 86, 0.1));
   color: var(--text-primary, inherit);
 }
 
@@ -893,8 +836,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .kefai-cmd-backdrop,
-  .kefai-cmd-modal,
-  .kefai-voice-wave i {
+  .kefai-cmd-modal {
     animation: none !important;
   }
   .topbar-jarvis,
@@ -905,7 +847,207 @@
   }
 }
 
-/* Mobile Jarvis polish (390px): all 3 tabs fit inside tablist & full-width command input */
+/* KEISON Studio Actions + Antigravity Projects Radar */
+.keison-studio-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.keison-studio-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 13px;
+  border-radius: 14px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease, background 150ms ease;
+}
+
+.keison-studio-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--accent-border);
+}
+
+.keison-studio-btn.is-primary {
+  background: var(--accent-subtle);
+  border-color: var(--accent-border);
+}
+
+.keison-studio-btn strong {
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.keison-studio-btn span {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.keison-projects-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.keison-projects-hint {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+}
+
+.keison-projects-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.keison-project-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 13px;
+  border-radius: 14px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-raised);
+}
+
+.keison-project-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.keison-project-head strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.keison-project-meta {
+  display: block;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.keison-project-step {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.38;
+  color: var(--text-secondary);
+}
+
+.keison-project-step.is-next {
+  color: var(--text-primary);
+}
+
+.keison-project-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+/* Separated KEISON Zone on Canvas, Mobile Board & Sidebar */
+.section-card.is-keison {
+  border-style: solid;
+  border-color: color-mix(in oklab, var(--accent) 34%, var(--border-default));
+}
+
+.card-keison-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+  border: 1px solid var(--accent-border);
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.keison-lane-header {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--accent) 11%, var(--bg-overlay));
+  border: 1px dashed var(--accent-border);
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.keison-lane-header small {
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0.85;
+}
+
+.board-keison-divider {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: var(--accent-subtle);
+  border: 1px dashed var(--accent-border);
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.board-keison-divider small {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.sidebar-keison-divider {
+  margin: 12px 6px 4px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--accent-subtle);
+  border: 1px dashed var(--accent-border);
+  color: var(--accent-text);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  list-style: none;
+}
+
+/* Mobile KEISON polish (390px): all 4 short tabs fit on 1 line & full-width input */
+@media (max-width: 640px) {
+  .keison-studio-grid,
+  .keison-projects-list {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 560px) {
   .kefai-cmd-tabs {
     display: flex;
@@ -917,7 +1059,7 @@
   .kefai-cmd-tab {
     flex: 1 1 0;
     min-width: 0;
-    padding: 6px 6px;
+    padding: 6px 5px;
     font-size: 11.5px;
     text-align: center;
     white-space: nowrap;
@@ -933,9 +1075,5 @@
     flex: 1 0 100%;
     width: 100%;
     min-width: 100%;
-  }
-  .kefai-cmd-form .kefai-cmd-voice {
-    flex: 1 1 auto;
-    justify-content: center;
   }
 }

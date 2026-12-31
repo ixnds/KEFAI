@@ -139,6 +139,8 @@ function Sidebar({
   focusSlot = null,
 }) {
   const roots = useMemo(() => childSections(sections, null), [sections]);
+  const manualRoots = useMemo(() => roots.filter((s) => s.origin !== 'keison'), [roots]);
+  const keisonRoots = useMemo(() => roots.filter((s) => s.origin === 'keison'), [roots]);
   const stats = useMemo(() => workspaceStats(sections, tasks), [sections, tasks]);
   const accents = useMemo(() => buildAccentMap(sections), [sections]);
   const index = useMemo(() => buildTreeIndex(sections, tasks), [sections, tasks]);
@@ -165,7 +167,31 @@ function Sidebar({
       <div className="sidebar-scroll">
         {roots.length ? (
           <ul className="tree-root">
-            {roots.map((section) => (
+            {manualRoots.map((section) => (
+              <SectionNode
+                key={section.id}
+                section={section}
+                sections={sections}
+                tasks={tasks}
+                depth={0}
+                accents={accents}
+                index={index}
+                expanded={view.expanded}
+                selectedId={view.selectedSectionId}
+                matchedIds={matchedSectionIds}
+                filtersActive={filtersActive}
+                onSelect={onSelectSection}
+                onToggleExpanded={onToggleExpanded}
+                onAddChild={onCreateChild}
+                onDelete={onDeleteSection}
+              />
+            ))}
+            {keisonRoots.length ? (
+              <li className="sidebar-keison-divider" role="separator">
+                ✨ KEISON · Automático
+              </li>
+            ) : null}
+            {keisonRoots.map((section) => (
               <SectionNode
                 key={section.id}
                 section={section}

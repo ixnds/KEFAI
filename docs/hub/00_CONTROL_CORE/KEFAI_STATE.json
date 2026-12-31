@@ -1,12 +1,12 @@
 {
   "project": "KEFAI",
-  "version": "2.6.0-inbriefing-qa",
-  "synced_at": "2026-12-31T08:30:00+00:00",
+  "version": "3.0.0-keison-comfy",
+  "synced_at": "2026-12-31T09:07:00+00:00",
   "github": {
     "repo": "ixnds/KEFAI",
     "url": "https://github.com/ixnds/KEFAI",
     "branch": "main",
-    "commit_sha": "phase-8-v2.6.0",
+    "commit_sha": "phase-9-v3.0.0",
     "migrated_from": "Sai1ss/KEFAI"
   },
   "railway": {
@@ -60,13 +60,16 @@
     "qa-tester-e2e-gate",
     "multi-user-google-oauth-and-imap-vault",
     "inbriefing-daily-briefing-and-kab-timesheets",
+    "keison-command-center-and-antigravity-radar",
+    "separated-keison-canvas-lane",
+    "calm-tech-sage-linen-palette",
     "software-integrity-audit-protocol",
     "kefai-qa-agent"
   ],
   "last_audit": {
     "project": "KEFAI",
-    "audited_at": "2026-12-31T08:28:37+00:00",
-    "commit_sha": "phase-8-v2.6.0",
+    "audited_at": "2026-12-31T09:07:00+00:00",
+    "commit_sha": "phase-9-v3.0.0",
     "score": 100,
     "ok": true,
     "qa_tests_passed": 43,

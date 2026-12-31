@@ -1,5 +1,21 @@
 # KEFAI — Changelog Sync (GitHub <-> KEFAI_HUB)
 
+## 2026-12-31 — v3.0.0-keison-comfy (Fase 9: KEISON OS, Cuadros Automáticos Separados, Radar Antigravity & Paleta Salvia Calm-Tech)
+- **Renombre `Jarvis` → `KEISON` y eliminación total de tareas por voz:**
+  - Actualizado en `TopBar`, barra compacta móvil, `CommandPalette`, `ConnectorsHub` y mensajes de backend (`jarvis.py`, `connectors.py`, `password_reset.py`).
+  - Retirado `Voz Live`, `SpeechRecognition`, `speechSynthesis`, `createVoiceSession` y tarjeta `Gemini 4 Live Voice` (manteniendo endpoints `/api/assistant/*` compatibles con la suite de 43 tests Django).
+  - Nueva pestaña **`Proyectos` (Radar Antigravity)** con estado, último paso completado, siguiente acción, botón `+ Al lienzo (KEISON)` y registro rápido de nuevos proyectos.
+  - Nuevas **Acciones inteligentes de lienzo** en pestaña `Centro` (100% funcionales en local y nube): **Sincronizar cuadros KEISON**, **Triage inteligente hoy** y **Separar y ordenar lienzo**.
+- **Carril automático KEISON estrictamente separado ("que no se mezclen"):**
+  - Nuevo motor puro `keisonSync.js` con campos preservados `origin: 'keison'`, `keisonKey` y `keisonItemKey` en `document.js`/`storage.js`.
+  - Sincronización idempotente de 3 cuadros (`Pendientes de Hoy`, `Proyectos Antigravity`, `KAB & Leads White Dog`) que preserva tareas manuales y checks completados.
+  - `layout.js` (`computeArrangement`), `Canvas.jsx` (`resolveLayout` + banner `Zona KEISON · Automático` + divisor móvil), `Sidebar.jsx` y `SectionCard.jsx` (badge `KEISON`) garantizan separación visual y espacial permanente entre cuadros del usuario (izquierda) y cuadros KEISON (carril derecho).
+- **Rediseño cromático Calm-Tech Salvia & Lino Cálido (reemplaza naranja `#f5865f`):**
+  - Nueva paleta predeterminada 60-30-10 WCAG AA/AAA: **`KEFAI`** (`#3b6b56` / `#4a768c` / `#b88346` / `#f5f3ee`), **`KEFAI Noche`** (`#7fb095` / `#7ca8c2` / `#d4a46a` / `#131614`) y nuevo preset **`Pizarra`**.
+  - Actualizados `tokens.css`, `palette.css`, `jarvis.css`, `smooth-polish.css`, `celebrate.js`, `useAppearance.js`, `index.html` y los 3 SVGs de marca (`kefai-mark.svg`, `kefai-wordmark.svg`, `kefai.svg`).
+  - `THEME_REVISION` subido a `3` con migración automática en `storage.js` desde el antiguo naranja `#f5865f` hacia Salvia.
+- **QA:** `43/43` tests Django OK · Entry JS `229.5 KB` (`<260 KB`) · Entry CSS `195.6 KB` (`<210 KB`) · Auditoría `100/100` · Guardrails Fase 9 en `scripts/qa_e2e_verify.py`.
+
 ## 2026-12-31 — v2.6.0-inbriefing-kab-qa (Fase 8: inBriefing + Turnos KAB Integrados, Fix Visual Total & Agente QA)
 - **Vista nativa `inBriefing` + `Turnos KAB` dentro de KEFAI (`InBriefingView.jsx`, `inbriefing.css`, carga diferida `React.lazy`):**
   - Estética *Warm Comfy Studio* (modo oscuro `#121311` + claro *Warm Oat Paper* `#F6F2EA`), isotipo oficial blanco de KEFAI y animaciones 60fps.

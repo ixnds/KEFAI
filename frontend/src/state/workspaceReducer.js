@@ -39,6 +39,7 @@ import {
   normalizeBehavior,
   resetSectionNow,
 } from '../lib/behavior';
+import { applyKeisonSync } from '../lib/keisonSync';
 
 const HISTORY_LIMIT = 80;
 
@@ -54,6 +55,7 @@ const UNDOABLE = new Set([
   'behavior/resetNow',
   'sections/layout',
   'sections/arrange',
+  'keison/syncCards',
   'task/create',
   'task/update',
   'task/toggle',
@@ -381,6 +383,15 @@ export function documentReducer(doc, action) {
 
     case 'sections/layout':
       return { ...doc, sections: computeTidyLayout(doc.sections, doc.tasks) };
+
+    case 'keison/syncCards': {
+      const result = applyKeisonSync(doc, action.payload);
+      return {
+        ...doc,
+        sections: result.sections,
+        tasks: result.tasks,
+      };
+    }
 
     /* --- Tareas ------------------------------------------------------ */
 
