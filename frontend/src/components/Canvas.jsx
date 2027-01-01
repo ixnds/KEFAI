@@ -185,6 +185,8 @@ function Canvas(props) {
     onCreateSection,
     onLoadSample,
     onSyncKeison,
+    account = null,
+    isOwner = false,
     layout = 'canvas',
     arrangeRequest = null,
   } = props;
@@ -669,13 +671,13 @@ function Canvas(props) {
     if (!onSyncKeison) return;
     try {
       const mod = await import('../lib/inbriefingData');
-      const local = mod.loadInBriefingLocal();
-      const shaped = mod.ensureBriefingShape(local);
+      const local = mod.loadInBriefingLocal(account);
+      const shaped = mod.ensureBriefingShape(local, account);
       onSyncKeison({ briefing: shaped.briefing, kab: shaped.kab, mode: 'all' });
     } catch {
       onSyncKeison({ mode: 'all' });
     }
-  }, [onSyncKeison]);
+  }, [account, onSyncKeison]);
 
   const roots = index.childrenByParent.get(null) ?? EMPTY;
   const manualRoots = roots.filter((s) => s.origin !== 'keison');
@@ -744,7 +746,7 @@ function Canvas(props) {
                           Crear primera sección
                         </Button>
                         <Button icon="sparkle" variant="secondary" size="sm" onClick={handleLoadSample}>
-                          Ver un ejemplo
+                          Cargar plantilla inicial
                         </Button>
                       </div>
                     </div>
@@ -771,7 +773,11 @@ function Canvas(props) {
                   ) : (
                     <div className="pinboard-empty-keison">
                       <p>
-                        Carril exclusivo para los cuadros automáticos de <strong>KEISON</strong> (Pendientes de Hoy, Proyectos Antigravity y KAB &amp; Leads).
+                        {isOwner ? (
+                          <>Carril exclusivo para los cuadros automáticos de <strong>KEISON</strong> (Pendientes de Hoy, Proyectos Antigravity y KAB &amp; Leads).</>
+                        ) : (
+                          <>Carril exclusivo para los cuadros automáticos de <strong>KEISON</strong> (Prioridades de Hoy y tus Proyectos).</>
+                        )}
                       </p>
                       <small>Nunca se mezclan con tus secciones manuales.</small>
                       {onSyncKeison ? (
@@ -882,19 +888,20 @@ function Canvas(props) {
                   Crear mi primera categoría
                 </Button>
                 <Button icon="sparkle" variant="secondary" onClick={handleLoadSample}>
-                  Ver un ejemplo
+                  Cargar plantilla inicial
                 </Button>
               </div>
 
               <ul className="welcome-hints">
                 <li>
-                  <Icon name="plus" size={12} /> Doble clic en el lienzo para crear una categoría donde quieras
+                  <Icon name="plus" size={12} /> Crea categorías para Trabajo, Personal, Estudios o Compras
                 </li>
                 <li>
-                  <Icon name="search" size={12} /> Ctrl + K abre el buscador de comandos
+                  <Icon name="search" size={12} /> Usa el botón KEISON o Ctrl + K para buscar y automatizar
                 </li>
                 <li>
-                  <Icon name="cloudCheck" size={12} /> Todo se guarda solo en este navegador
+                  <Icon name="cloudCheck" size={12} />{' '}
+                  {account ? 'Sincronizado automáticamente en tu cuenta privada' : 'Todo se guarda en este dispositivo'}
                 </li>
               </ul>
             </div>

@@ -1,19 +1,151 @@
 /**
- * Datos y persistencia compartida de inBriefing, Turnos KAB y Proyectos Antigravity.
- * Se importa únicamente desde chunks lazy (`InBriefingView` y `CommandPalette` / KEISON)
- * para mantener el bundle inicial ligero.
+ * Datos y persistencia compartida del Brief Diario, Registro de Horas / Turnos KAB y Proyectos.
+ *
+ * Aislamiento multi-usuario:
+ * - Solo la cuenta propietaria (`isOwnerAccount`) conserva los presets personales
+ *   de Tomás (KAB Organization, White Dog, Antigravity, Drive Hub).
+ * - Cualquier otro usuario (nuevo o invitado) recibe un Brief personal limpio,
+ *   editable y útil con su propio nombre, fecha actual y cero datos ajenos.
+ * - Las claves de localStorage se aíslan por `account.id`.
  */
 
 export const INBRIEFING_LOCAL_KEY = 'kefai:inbriefing:v1';
+
+const OWNER_EMAILS = new Set(['makowbrao@gmail.com', 'tomasriveroscc@gmail.com']);
+const OWNER_USERNAMES = new Set(['tomas', 'sai1ss']);
+
+export function isOwnerAccount(account) {
+  if (!account) return false;
+  const email = String(account.email || '').trim().toLowerCase();
+  const username = String(account.username || '').trim().toLowerCase();
+  return OWNER_EMAILS.has(email) || OWNER_USERNAMES.has(username);
+}
+
+export function getUserDisplayName(account) {
+  if (!account) return '';
+  const raw = String(account.username || '').trim()
+    || String(account.email || '').split('@')[0].trim();
+  if (!raw) return '';
+  const clean = raw.replace(/[._-]+/g, ' ').trim();
+  return clean
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ''))
+    .join(' ');
+}
+
+function todayISO() {
+  const dt = new Date();
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+function addDaysISO(iso, days) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(y, (m || 1) - 1, d || 1);
+  dt.setDate(dt.getDate() + days);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
+function toShortLabel(iso) {
+  const parts = String(iso || '').split('-');
+  return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso;
+}
+
+export function createPersonalBriefing(account = null) {
+  const name = getUserDisplayName(account);
+  const today = todayISO();
+  return {
+    date: today,
+    generated_at: 'Actualizado hoy',
+    mode: 'personal',
+    greeting: name ? `Hola, ${name}` : 'Tu Brief Diario',
+    summary_line: 'Organiza tus 3 prioridades del día, gestiona tus tareas en el Tablero y conecta tu correo o calendario cuando quieras.',
+    top3: [
+      {
+        id: 'top-1',
+        pillar: 'ingresos',
+        badge: 'Prioridad #1',
+        title: 'Define tu meta más importante de hoy',
+        detail: 'Pulsa «Editar Top 3» para escribir tus objetivos reales y marcarlos al completarlos.',
+      },
+      {
+        id: 'top-2',
+        pillar: 'producto',
+        badge: 'Organización',
+        title: 'Arma tus categorías en el Tablero',
+        detail: 'Crea secciones para Trabajo, Personal, Estudios o Compras, o carga la plantilla inicial en 1 toque.',
+      },
+      {
+        id: 'top-3',
+        pillar: 'personal',
+        badge: 'Conectores',
+        title: 'Conecta tu Gmail o Google Calendar en KEISON',
+        detail: 'Desde el botón KEISON → Conectores puedes vincular tu propio correo y agenda de forma privada.',
+      },
+    ],
+    checks: {},
+    gmail_urgent: [],
+    calendar: {
+      events: [],
+      deep_work_blocks: [
+        { range: '09:00 – 11:00', suggestion: 'Bloque de enfoque profundo para avanzar tu prioridad #1.' },
+        { range: '15:00 – 16:30', suggestion: 'Cierre de pendientes, mensajes y planificación del día siguiente.' },
+      ],
+      tomorrow_heads_up: '',
+    },
+    pipeline: {
+      leads_followup: [],
+      projects: [],
+    },
+    antigravity_projects: [],
+    tech_health: {
+      all_green: true,
+      headline: 'Tu espacio KEFAI está activo y sincronizado de forma privada.',
+    },
+    english_micro: {
+      trap_es: "Decir 'Actually' cuando quieres decir 'Actualmente'",
+      wrong_en: 'Actually, I am working on a new project.',
+      right_en: 'Currently, I am working on a new project.',
+      why: "'Actually' significa 'de hecho'. Para hablar de algo en curso hoy usa 'currently'.",
+      phrase_en: "Let's align on the top three priorities before jumping into details.",
+      phrase_es: 'Alineemos las tres prioridades principales antes de entrar en detalles.',
+    },
+  };
+}
+
+export function createPersonalTimesheet(account = null) {
+  const name = getUserDisplayName(account);
+  const start = todayISO();
+  const end = addDaysISO(start, 13);
+  const payday = addDaysISO(end, 5);
+  return {
+    worker_name: name || '',
+    company: '',
+    recipient_email: '',
+    default_break_minutes: 30,
+    recent_projects: [],
+    periods: [
+      {
+        id: `${start}_${end}`,
+        start_date: start,
+        end_date: end,
+        period_label: `${toShortLabel(start)} - ${toShortLabel(end)}`,
+        payday,
+        status: 'activo',
+        shifts: [],
+      },
+    ],
+  };
+}
 
 export const DEFAULT_ANTIGRAVITY_PROJECTS = [
   {
     id: 'prj-kefai',
     name: 'KEFAI',
-    status: 'LIVE v3.0',
+    status: 'LIVE v3.4',
     updatedAt: '2026-12-31',
-    lastStep: 'inBriefing + Turnos KAB integrados y QA visual 100% en móvil y escritorio.',
-    nextStep: 'Usar cuadros automáticos KEISON separados del lienzo y validar nuevo diseño salvia.',
+    lastStep: 'Arquitectura multi-usuario, inBriefing editable y atajos inteligentes listos.',
+    nextStep: 'Validar experiencia multi-usuario y conectores de correo/calendario.',
     repo: 'ixnds/KEFAI',
   },
   {
@@ -120,7 +252,7 @@ export const DEFAULT_BRIEFING = {
       { name: 'AQUAPLANTS / ASGREEN / FOVOLTEC / SOLARES CL', status: 'Chile', next_step: 'Elegir 2 para seguimiento hoy.' },
     ],
     projects: [
-      { name: 'KEFAI', status: 'LIVE v3.0', next_step: 'KEISON + paleta salvia calm-tech y carril automático separado.' },
+      { name: 'KEFAI', status: 'LIVE v3.4', next_step: 'Multi-usuario aislado + Brief editable + onboarding en 1 toque.' },
       { name: 'EnglishFlow', status: 'READY V6', next_step: 'Ejecutar npm.cmd run publish.' },
       { name: 'CasaFlow', status: 'ACTIVO', next_step: 'Verificar volumen Postgres en Railway.' },
     ],
@@ -177,28 +309,38 @@ export const DEFAULT_KAB = {
   ],
 };
 
-export function ensureBriefingShape(raw) {
-  const sourceBriefing = raw?.briefing && Array.isArray(raw.briefing.top3) && raw.briefing.top3.length
-    ? raw.briefing
-    : DEFAULT_BRIEFING;
-  const projects = Array.isArray(sourceBriefing.antigravity_projects) && sourceBriefing.antigravity_projects.length
-    ? sourceBriefing.antigravity_projects
-    : DEFAULT_ANTIGRAVITY_PROJECTS;
+export function inBriefingStorageKey(account = null) {
+  return account?.id ? `kefai:inbriefing:v2:user:${account.id}` : 'kefai:inbriefing:v2:local';
+}
+
+export function ensureBriefingShape(raw, account = null) {
+  const owner = isOwnerAccount(account);
+  const fallbackBriefing = owner ? DEFAULT_BRIEFING : createPersonalBriefing(account);
+  const fallbackKab = owner ? DEFAULT_KAB : createPersonalTimesheet(account);
+
+  const hasSavedBriefing = raw?.briefing && Array.isArray(raw.briefing.top3) && raw.briefing.top3.length > 0;
+  const sourceBriefing = hasSavedBriefing ? raw.briefing : fallbackBriefing;
+
+  const projects = Array.isArray(sourceBriefing.antigravity_projects)
+    ? (sourceBriefing.antigravity_projects.length ? sourceBriefing.antigravity_projects : (owner ? DEFAULT_ANTIGRAVITY_PROJECTS : []))
+    : (owner ? DEFAULT_ANTIGRAVITY_PROJECTS : []);
+
   const cleanedTop3 = sourceBriefing.top3.map((item) => (
     /Reconectar permiso de Gmail|Plugins Manager/i.test(`${item?.title || ''} ${item?.detail || ''}`)
-      ? DEFAULT_BRIEFING.top3[2]
+      ? fallbackBriefing.top3[2]
       : item
   ));
-  const rawGmail = Array.isArray(sourceBriefing.gmail_urgent) ? sourceBriefing.gmail_urgent : DEFAULT_BRIEFING.gmail_urgent;
+
+  const rawGmail = Array.isArray(sourceBriefing.gmail_urgent) ? sourceBriefing.gmail_urgent : fallbackBriefing.gmail_urgent;
   const hasStale403 = rawGmail.some((m) => /ACCESS_TOKEN_SCOPE_INSUFFICIENT|\(403\)/i.test(`${m?.subject || ''} ${m?.summary || ''}`));
-  const cleanedGmail = hasStale403 ? DEFAULT_BRIEFING.gmail_urgent : rawGmail;
-  const sourceKab = raw?.kab && Array.isArray(raw.kab.periods) && raw.kab.periods.length
-    ? raw.kab
-    : DEFAULT_KAB;
+  const cleanedGmail = hasStale403 ? fallbackBriefing.gmail_urgent : rawGmail;
+
+  const hasSavedKab = raw?.kab && Array.isArray(raw.kab.periods) && raw.kab.periods.length > 0;
+  const sourceKab = hasSavedKab ? { ...fallbackKab, ...raw.kab } : fallbackKab;
 
   return {
     briefing: {
-      ...DEFAULT_BRIEFING,
+      ...fallbackBriefing,
       ...sourceBriefing,
       top3: cleanedTop3,
       gmail_urgent: cleanedGmail,
@@ -208,19 +350,25 @@ export function ensureBriefingShape(raw) {
   };
 }
 
-export function loadInBriefingLocal() {
+export function loadInBriefingLocal(account = null) {
   try {
-    const raw = window.localStorage.getItem(INBRIEFING_LOCAL_KEY);
-    if (!raw) return null;
-    return ensureBriefingShape(JSON.parse(raw));
+    const scopedKey = inBriefingStorageKey(account);
+    const raw = window.localStorage.getItem(scopedKey);
+    if (raw) return ensureBriefingShape(JSON.parse(raw), account);
+    // Solo migra la copia legacy sin ámbito si pertenece al propietario original.
+    if (isOwnerAccount(account)) {
+      const legacy = window.localStorage.getItem(INBRIEFING_LOCAL_KEY);
+      if (legacy) return ensureBriefingShape(JSON.parse(legacy), account);
+    }
+    return null;
   } catch {
     return null;
   }
 }
 
-export function saveInBriefingLocal(briefing, kab) {
+export function saveInBriefingLocal(briefing, kab, account = null) {
   try {
-    window.localStorage.setItem(INBRIEFING_LOCAL_KEY, JSON.stringify({ briefing, kab }));
+    window.localStorage.setItem(inBriefingStorageKey(account), JSON.stringify({ briefing, kab }));
   } catch {
     // ignore quota
   }

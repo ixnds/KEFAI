@@ -1,5 +1,15 @@
 # KEFAI — Changelog Sync (GitHub <-> KEFAI_HUB)
 
+## 2026-12-31 — v3.4.0-multi-user-onboarding (Fase 13: Aislamiento Total Multi-Usuario, Brief Editable y Onboarding 1 Toque)
+- **Cero fugas de datos privados del propietario a otros usuarios:**
+  - `inbriefingData.js`, `InBriefingView.jsx`, `CommandPalette.jsx`, `keisonSync.js`, `Canvas.jsx` y `TopBar.jsx`: todos los presets personales de Tomás (`KAB Organization`, `Southgate HBC`, `White Dog`, `Antigravity`, links de Google Drive y `kaborganization1@gmail.com`) quedan restringidos exclusivamente a `isOwnerAccount(account)` y las claves de `localStorage` se aíslan por `account.id`.
+  - `backend/workspace_app/connectors.py`: nuevo guardrail `_is_env_fallback_owner(user)` para que ningún otro usuario herede jamás credenciales globales de entorno (`GMAIL_IMAP_USER` / `GOOGLE_OAUTH_REFRESH_TOKEN`) del propietario.
+  - `backend/workspace_app/jarvis.py`: prompt del sistema y mensajes de ayuda neutralizados para uso multi-usuario.
+- **Experiencia útil desde el minuto 1 para nuevos usuarios (como Tony en Android):**
+  - Brief diario personal (`Mi Brief Diario`) con saludo con su nombre, fecha real, **Top 3 editable inline** persistido en PostgreSQL, resumen vivo de su espacio, gestión de **Mis Proyectos & Metas**, acceso 1 toque a **Conectores** privados y **Registro de Horas / Timesheet PDF** personalizable (nombre, empresa y correo propios).
+  - **Botón 1 toque «Crear tablero inicial»** tanto en Brief como en Tablero vacío (móvil y escritorio) y **`ViewErrorBoundary`** alrededor de vistas lazy para prevenir pantallas en blanco tras actualizaciones PWA.
+- **QA:** `46/46` tests Django en verde (incl. `MultiUserIsolationTests`) · Entry JS `237.9 KB` (`<260 KB`) · Entry CSS `202.3 KB` (`<210 KB`) · Auditoría `100/100` (`0` hallazgos) · Guardrails Fase 13 en `scripts/qa_e2e_verify.py`.
+
 ## 2026-12-31 — v3.3.0-smart-shortcuts-nlp (Fase 12: Comandos Útiles para Atajos iOS & Siri)
 - **Abrir KEFAI o una categoría automáticamente (`open_kefai` + `openUrl` + `?section=`):** Decir «Muéstrame KEFAI», «Abre KEFAI» o «Abre Whitedog» ya nunca crea tareas basura en «Bandeja de entrada»; devuelve `openApp: true` y `openUrl` (con deep-link `?section=<id>` que además cambia automáticamente de `Brief` a `Tablero` en `App.jsx`).
 - **Coincidencia inteligente de categorías (`quick_add.py`):** Tolerante a tildes, mayúsculas y espacios (`"white dog"` → `"Whitedog"`, `"categoria 2"` → `"Categoría 2"`), entendiendo formas naturales como `"agrega X a Whitedog mañana"`, `"en Whitedog pon X"` y `"Whitedog: X"`.

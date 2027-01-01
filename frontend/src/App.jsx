@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import Canvas from './components/Canvas';
@@ -44,6 +44,71 @@ import {
 } from './lib/tree';
 import { useAppearance } from './state/useAppearance';
 import { useWorkspace } from './state/useWorkspace';
+
+const OWNER_EMAILS = new Set(['makowbrao@gmail.com', 'tomasriveroscc@gmail.com']);
+const isOwnerUser = (account) => Boolean(
+  account && (
+    OWNER_EMAILS.has(String(account.email || '').trim().toLowerCase())
+    || ['tomas', 'sai1ss'].includes(String(account.username || '').trim().toLowerCase())
+  ),
+);
+
+class ViewErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error) {
+    console.error('[kefai] Error renderizando vista:', error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div
+          role="alert"
+          style={{
+            gridColumn: '1 / -1',
+            display: 'grid',
+            placeContent: 'center',
+            gap: 12,
+            padding: 28,
+            textAlign: 'center',
+            color: 'var(--text-primary)',
+          }}
+        >
+          <strong style={{ fontSize: 16 }}>No se pudo cargar esta vista</strong>
+          <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', maxWidth: 360 }}>
+            Puede deberse a una actualización reciente de KEFAI. Recarga para ver la versión más nueva.
+          </p>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <Button variant="primary" size="sm" onClick={() => window.location.reload()}>
+              Recargar KEFAI
+            </Button>
+            {this.props.onFallback ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  this.setState({ hasError: false });
+                  this.props.onFallback();
+                }}
+              >
+                Abrir Tablero
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function NoteInput({ label, value, onCommit }) {
   return (
@@ -1089,6 +1154,15 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
     setNotice('Lienzo ordenado: tus cuadros a la izquierda y KEISON a la derecha.');
   }, []);
 
+  const handleLoadStarterTemplate = useCallback(() => {
+    const sample = createSampleDocument();
+    sample.workspace.name = doc.workspace.name || 'Mi espacio de trabajo';
+    if (compactViewport) sample.view = { ...sample.view, sidebarOpen: false, inspectorOpen: false };
+    dispatch({ type: 'doc/replace', payload: { doc: sample } });
+    setInBriefingOpen(false);
+    setNotice('¡Tablero inicial listo! Edita o agrega tus propias categorías y tareas.');
+  }, [compactViewport, dispatch, doc.workspace.name]);
+
   const handleLogout = async () => {
     try {
       await onLogout();
@@ -1184,6 +1258,7 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
         onOpenCommand={() => { setCommandTab('command'); setCommandOpen(true); }}
         commandOpen={commandOpen}
         inBriefingOpen={inBriefingOpen}
+        isOwner={isOwnerUser(account)}
         onSelectBrief={() => setInBriefingOpen(true)}
         onSelectBoard={() => setInBriefingOpen(false)}
         onToggleInBriefing={() => setInBriefingOpen((open) => !open)}
@@ -1470,14 +1545,22 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
 
       <div className={`workspace-main ${visibleSidebar && !inBriefingOpen ? 'with-sidebar' : ''} ${visibleInspector && !inBriefingOpen ? 'with-inspector' : ''}`}>
         {inBriefingOpen ? (
-          <Suspense fallback={<div style={{ padding: 32, textAlign: 'center', color: 'var(--text-secondary)' }}>Cargando Brief diario…</div>}>
-            <InBriefingView
-              account={account}
-              onClose={() => setInBriefingOpen(false)}
-              onSyncKeison={handleSyncKeison}
-              notify={setNotice}
-            />
-          </Suspense>
+          <ViewErrorBoundary onFallback={() => setInBriefingOpen(false)}>
+            <Suspense fallback={<div style={{ padding: 32, textAlign: 'center', color: 'var(--text-secondary)' }}>Cargando Brief diario…</div>}>
+              <InBriefingView
+                account={account}
+                workspaceStats={stats}
+                onClose={() => setInBriefingOpen(false)}
+                onSyncKeison={handleSyncKeison}
+                onOpenConnectors={() => {
+                  setCommandTab('connectors');
+                  setCommandOpen(true);
+                }}
+                onLoadStarterTemplate={handleLoadStarterTemplate}
+                notify={setNotice}
+              />
+            </Suspense>
+          </ViewErrorBoundary>
         ) : (
           <>
         {visibleSidebar ? (
@@ -1541,14 +1624,11 @@ function WorkspaceApp({ account, remote, offlineAccount = null, onLogout, onConn
           onArrange={(positions) => dispatch({ type: 'sections/arrange', payload: { positions } })}
           onSkipTask={(id) => dispatch({ type: 'task/skip', payload: { id } })}
           onOpenShopping={setShoppingId}
-          onLoadSample={() => {
-            const sample = createSampleDocument();
-            // En el celular el ejemplo se abre directamente en el lienzo.
-            if (compactViewport) sample.view = { ...sample.view, sidebarOpen: false, inspectorOpen: false };
-            dispatch({ type: 'doc/replace', payload: { doc: sample } });
-          }}
+          onLoadSample={handleLoadStarterTemplate}
           onFit={fitCanvas}
           onSyncKeison={handleSyncKeison}
+          account={account}
+          isOwner={isOwnerUser(account)}
           layout={canvasLayout}
         />
         {visibleInspector ? (

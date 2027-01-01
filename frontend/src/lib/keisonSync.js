@@ -19,6 +19,11 @@ export const KEISON_STACK_GAP = 40;
 
 export const isKeisonSection = (section) => section?.origin === 'keison';
 
+function payloadOwnerFlag(briefing, kab) {
+  return String(kab?.company || '').toUpperCase() === 'KAB ORGANIZATION'
+    || String(briefing?.mode || '') === 'semana';
+}
+
 /** Estima de forma conservadora el alto real de una tarjeta KEISON con títulos multilínea. */
 function estimateKeisonCardHeight(section, tasks = []) {
   const own = tasks.filter((t) => t.sectionId === section.id && !t.parentId);
@@ -135,7 +140,7 @@ export function buildKeisonCardSpecs({ briefing, kab, doc, mode = 'all', project
             {
               keisonItemKey: 'triage:clear',
               title: 'Todo al día: sin tareas urgentes ni vencidas en tus cuadros',
-              notes: 'Excelente momento para avanzar en tu proyecto principal o registrar turnos KAB.',
+              notes: 'Buen momento para avanzar en tu proyecto principal o revisar tu Brief diario.',
               priority: 'low',
               tags: ['keison', 'triage'],
             },
@@ -178,20 +183,21 @@ export function buildKeisonCardSpecs({ briefing, kab, doc, mode = 'all', project
       : [{ keisonItemKey: 'top:empty', title: 'Sin pendientes críticos hoy', priority: 'low', tags: ['keison', 'hoy'] }],
   });
 
+  const isOwner = Boolean(payloadOwnerFlag(briefing, kab));
   const projects = Array.isArray(briefing?.antigravity_projects) ? briefing.antigravity_projects : [];
   if (projects.length) {
     specs.push({
       keisonKey: 'keison:proyectos',
-      title: 'Proyectos Antigravity',
+      title: isOwner ? 'Proyectos Antigravity' : 'Mis Proyectos',
       icon: '🚀',
       color: '#64748b',
       notes: 'Último paso completado y siguiente acción en cada proyecto.',
       tasks: projects.map((p) => ({
         keisonItemKey: `prj:${p.id || p.name}`,
         title: `${p.name} (${p.status}) → ${p.nextStep}`,
-        notes: `Último paso (${p.updatedAt || 'reciente'}): ${p.lastStep}\nSiguiente paso: ${p.nextStep}\nRepo/Hub: ${p.repo || 'Antigravity'}`,
+        notes: `Último paso (${p.updatedAt || 'reciente'}): ${p.lastStep}\nSiguiente paso: ${p.nextStep}${p.repo ? `\nReferencia: ${p.repo}` : ''}`,
         priority: /READY|LIVE/i.test(p.status || '') ? 'high' : 'medium',
-        tags: ['keison', 'antigravity'],
+        tags: ['keison', 'projects'],
       })),
     });
   }
@@ -201,15 +207,16 @@ export function buildKeisonCardSpecs({ briefing, kab, doc, mode = 'all', project
   const leads = Array.isArray(briefing?.pipeline?.leads_followup) ? briefing.pipeline.leads_followup : [];
   const kabAndLeadsTasks = [];
 
-  if (activePeriod) {
+  if (activePeriod && (isOwner || (activePeriod.shifts?.length || 0) > 0 || kab?.company)) {
     const hrs = periodTotalHours(activePeriod);
+    const labelPrefix = kab?.company ? kab.company : 'Horas';
     kabAndLeadsTasks.push({
       keisonItemKey: `kab:${activePeriod.id}`,
-      title: `KAB ${activePeriod.period_label}: ${hrs} hrs · Pago ${activePeriod.payday}`,
-      notes: `Destinatario: ${kab?.recipient_email || 'kaborganization1@gmail.com'} · Turnos registrados: ${activePeriod.shifts?.length || 0}`,
+      title: `${labelPrefix} ${activePeriod.period_label}: ${hrs} hrs${activePeriod.payday ? ` · Pago ${activePeriod.payday}` : ''}`,
+      notes: `${kab?.recipient_email ? `Destinatario: ${kab.recipient_email} · ` : ''}Turnos registrados: ${activePeriod.shifts?.length || 0}`,
       priority: 'high',
       due: activePeriod.end_date || null,
-      tags: ['keison', 'kab'],
+      tags: ['keison', 'hours'],
     });
   }
 
@@ -217,19 +224,21 @@ export function buildKeisonCardSpecs({ briefing, kab, doc, mode = 'all', project
     kabAndLeadsTasks.push({
       keisonItemKey: `lead:${lead.name || idx}`,
       title: `${lead.name} — ${lead.next_step}`,
-      notes: `Estado: ${lead.status || 'Activo'} · Seguimiento White Dog Labs`,
+      notes: `Estado: ${lead.status || 'Activo'}`,
       priority: 'high',
-      tags: ['keison', 'whitedog'],
+      tags: ['keison', 'pipeline'],
     });
   });
 
   if (kabAndLeadsTasks.length) {
     specs.push({
       keisonKey: 'keison:kab-leads',
-      title: 'KAB & Leads White Dog',
+      title: isOwner ? 'KAB & Leads White Dog' : (kab?.company ? `Horas · ${kab.company}` : 'Registro de Horas'),
       icon: '💼',
       color: '#d49b4b',
-      notes: 'Resumen automático de quincena KAB Organization y prospectos activos.',
+      notes: isOwner
+        ? 'Resumen automático de quincena KAB Organization y prospectos activos.'
+        : 'Resumen automático de tu registro de horas y seguimiento activo.',
       tasks: kabAndLeadsTasks,
     });
   }

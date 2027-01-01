@@ -427,7 +427,43 @@
 .kab-doc-note { margin-top: 14px; font-family: Arial, sans-serif; font-size: 11px; line-height: 1.48; }
 .kab-doc-note p { margin: 0 0 6px; }
 
+.inb-hero-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.inb-top3-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.inb-top3-edit-row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--inb-elev);
+  border: 1px solid var(--inb-border);
+}
+
+.inb-mini-form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: var(--inb-elev);
+  border: 1px solid var(--inb-border);
+}
+
 @media (max-width: 960px) {
+  .inb-hero-right { align-items: flex-start; width: 100%; }
+  .inb-top3-edit-row { grid-template-columns: 1fr; }
   .inb-span-8, .inb-span-7, .inb-span-6, .inb-span-5, .inb-span-4 { grid-column: span 12; }
   .inb-top3 { grid-template-columns: 1fr; }
   .inb-kpis { grid-template-columns: 1fr 1fr; }

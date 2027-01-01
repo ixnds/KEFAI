@@ -1,12 +1,12 @@
 {
   "project": "KEFAI",
-  "version": "3.3.0-smart-shortcuts",
-  "synced_at": "2026-12-31T19:22:00+00:00",
+  "version": "3.4.0-multi-user",
+  "synced_at": "2026-12-31T19:34:00+00:00",
   "github": {
     "repo": "ixnds/KEFAI",
     "url": "https://github.com/ixnds/KEFAI",
     "branch": "main",
-    "commit_sha": "phase-12-v3.3.0",
+    "commit_sha": "phase-13-v3.4.0",
     "migrated_from": "Sai1ss/KEFAI"
   },
   "railway": {
@@ -69,15 +69,16 @@
     "crimson-ink-editorial-brand",
     "software-integrity-audit-protocol",
     "kefai-qa-agent",
-    "smart-ios-shortcuts-nlp"
+    "smart-ios-shortcuts-nlp",
+    "multi-user-brief-isolation-and-onboarding"
   ],
   "last_audit": {
     "project": "KEFAI",
-    "audited_at": "2026-12-31T19:22:00+00:00",
-    "commit_sha": "phase-12-v3.3.0",
+    "audited_at": "2026-12-31T19:34:00+00:00",
+    "commit_sha": "phase-13-v3.4.0",
     "score": 100,
     "ok": true,
-    "qa_tests_passed": 45,
+    "qa_tests_passed": 46,
     "checks": {
       "pwa_icons_present": true,
       "no_tracked_env": true,

@@ -158,6 +158,16 @@ def check_ui_and_perf_guardrails() -> bool:
     if 'radial-gradient(' in inb_css:
         issues.append('inbriefing.css must not contain radial-gradient color blobs (use flat matte + grain).')
 
+    # Phase 13 guardrails: Multi-user isolation & crash-proof ViewErrorBoundary
+    inb_data_js = (FRONTEND_DIR / 'src' / 'lib' / 'inbriefingData.js').read_text(encoding='utf-8')
+    connectors_py = (BACKEND_DIR / 'workspace_app' / 'connectors.py').read_text(encoding='utf-8')
+    if 'isOwnerAccount' not in inb_data_js or 'createPersonalBriefing' not in inb_data_js:
+        issues.append('inbriefingData.js must gate owner defaults via isOwnerAccount and provide createPersonalBriefing.')
+    if 'ViewErrorBoundary' not in app_jsx:
+        issues.append('App.jsx must wrap lazy views in ViewErrorBoundary to prevent blank screens on mobile.')
+    if '_is_env_fallback_owner' not in connectors_py:
+        issues.append('connectors.py must gate server env fallbacks via _is_env_fallback_owner.')
+
     if issues:
         print('[FAIL] UI / 60fps performance guardrails:')
         for item in issues:

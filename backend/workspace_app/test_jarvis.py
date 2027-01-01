@@ -756,3 +756,108 @@ class InBriefingApiE2ETests(TestCase):
         )
         self.assertEqual(res.status_code, 200)
         self.assertEqual(json.loads(res.content)['briefing']['greeting'], 'Feliz año')
+
+
+class MultiUserIsolationTests(TestCase):
+    """Ensure brand-new users (e.g. Tony) are strictly isolated from owner data & env fallbacks."""
+
+    def setUp(self):
+        cache.clear()
+        self.owner = User.objects.create_user(
+            username='tomas',
+            email='makowbrao@gmail.com',
+            password='OwnerSafePassword123!',
+            is_superuser=True,
+        )
+        WorkspaceDocument.objects.create(
+            user=self.owner,
+            revision=1,
+            document={
+                'version': 2,
+                'workspace': {'id': 'ws-owner', 'name': 'Tomás Private'},
+                'sections': [{'id': 'sec-wd', 'parentId': None, 'title': 'Whitedog', 'x': 0, 'y': 0, 'width': 300}],
+                'tasks': [{'id': 't-owner', 'sectionId': 'sec-wd', 'parentId': None, 'title': 'Secreto', 'status': 'not_started'}],
+                'trash': [],
+                'settings': {},
+                'view': {},
+                'filters': {},
+            },
+        )
+        self.tony_client = APIClient(enforce_csrf_checks=True)
+        csrf_resp = self.tony_client.get('/api/auth/csrf/')
+        self.csrf = csrf_resp.cookies['csrftoken'].value
+
+    def test_new_user_registration_is_isolated_from_owner_and_env_fallbacks(self):
+        reg = self.tony_client.post(
+            '/api/auth/register/',
+            {'username': 'tony', 'email': 'tony@example.test', 'password': 'TonySafePassword123!'},
+            format='json',
+            HTTP_X_CSRFTOKEN=self.csrf,
+        )
+        self.assertEqual(reg.status_code, 201)
+        self.csrf = self.tony_client.cookies['csrftoken'].value
+
+        # 1. Tony's workspace is empty (never sees Tomás's Whitedog section)
+        ws = self.tony_client.get('/api/workspace/')
+        self.assertEqual(ws.status_code, 200)
+        ws_data = ws.json()
+        self.assertIsNone(ws_data['document'])
+        self.assertEqual(ws_data['revision'], 0)
+
+        # 2. Tony's inBriefing starts cleanly empty
+        inb = self.tony_client.get('/api/inbriefing')
+        self.assertEqual(inb.status_code, 200)
+        inb_data = json.loads(inb.content)
+        self.assertEqual(inb_data['briefing'], {})
+        self.assertEqual(inb_data['kab'], {})
+
+        # 3. Even if global owner env vars exist, Tony NEVER inherits owner's Gmail/Calendar
+        with mock.patch.dict(
+            os.environ,
+            {
+                'GMAIL_IMAP_USER': 'makowbrao@gmail.com',
+                'GMAIL_APP_PASSWORD': 'fake-owner-app-password',
+                'GOOGLE_OAUTH_ACCESS_TOKEN': 'fake-owner-token',
+            },
+            clear=False,
+        ):
+            st = json.loads(self.tony_client.get('/api/connectors/status').content)['connectors']
+            self.assertFalse(st['gmail']['configured'])
+            self.assertFalse(st['google_calendar']['configured'])
+
+            inbox = json.loads(self.tony_client.get('/api/connectors/inbox').content)
+            self.assertFalse(inbox['configured'])
+            cal = json.loads(self.tony_client.get('/api/connectors/calendar').content)
+            self.assertFalse(cal['configured'])
+
+            # Owner still keeps env fallback readiness when no per-user ConnectedAccount exists
+            owner_client = APIClient()
+            owner_client.force_authenticate(user=self.owner)
+            owner_client.force_login(self.owner)
+            owner_st = json.loads(owner_client.get('/api/connectors/status').content)['connectors']
+            self.assertTrue(owner_st['gmail']['configured'])
+            self.assertTrue(owner_st['google_calendar']['configured'])
+
+        # 4. Tony's KEISON help & task commands never leak owner's "Whitedog"
+        help_res = self.tony_client.post(
+            '/api/assistant/command',
+            {'input': 'hola'},
+            format='json',
+            HTTP_X_CSRFTOKEN=self.csrf,
+        )
+        self.assertEqual(help_res.status_code, 200)
+        self.assertNotIn('Whitedog', json.loads(help_res.content)['reply'])
+
+        add_res = self.tony_client.post(
+            '/api/assistant/command',
+            {'input': 'agrega comprar café en Casa'},
+            format='json',
+            HTTP_X_CSRFTOKEN=self.csrf,
+        )
+        self.assertEqual(add_res.status_code, 200)
+        self.assertTrue(json.loads(add_res.content)['workspaceUpdated'])
+
+        # Owner's workspace remains untouched
+        owner_doc = WorkspaceDocument.objects.get(user=self.owner).document
+        self.assertEqual(len(owner_doc['sections']), 1)
+        self.assertEqual(owner_doc['sections'][0]['title'], 'Whitedog')

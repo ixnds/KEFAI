@@ -48,7 +48,7 @@ DESTRUCTIVE_TOOLS = frozenset({'delete_section'})
 ALLOWED_WIDGET_TYPES = frozenset({'kpi', 'checklist', 'notes', 'quick_actions', 'feed', 'status', 'custom'})
 
 SYSTEM_INSTRUCTION = (
-    'Eres KEISON, el sistema operativo personal modular de Tomás dentro de KEFAI. '
+    'Eres KEISON, el sistema operativo personal modular dentro de KEFAI. '
     'Respondes en español claro, conciso y accionable. '
     'Usa las herramientas permitidas para crear o actualizar secciones dinámicas, '
     'widgets, memoria del asistente, tareas del lienzo y automatizaciones. '
@@ -1119,8 +1119,8 @@ def _run_deterministic_fallback(user, command_text: str, *, dry_run: bool, confi
     elif norm_lower in {'hola', 'hey', 'ayuda', 'help', 'que puedes hacer', 'comandos'}:
         intent = 'help'
         reply = (
-            'Prueba decirme: «Muéstrame KEFAI», «Agrega llamar al cliente en Whitedog», '
-            '«Qué tengo pendiente en Whitedog», «Completa armar software de leads» o «Estado del proyecto».'
+            'Prueba decirme: «Muéstrame KEFAI», «Agrega llamar al cliente en Trabajo», '
+            '«Qué tengo pendiente», «Completa revisar presupuesto» o «Estado del proyecto».'
         )
 
     # 1. List pending tasks ("qué tengo pendiente", "mis tareas", "qué hay en Whitedog")

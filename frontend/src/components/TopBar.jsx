@@ -42,9 +42,13 @@ function SaveBadge({ save }) {
   );
 }
 
-function Breadcrumb({ path, onSelect, inBriefingOpen }) {
+function Breadcrumb({ path, onSelect, inBriefingOpen, isOwner }) {
   if (inBriefingOpen) {
-    return <span className="breadcrumb-empty">Centro diario · Brief &amp; Turnos KAB</span>;
+    return (
+      <span className="breadcrumb-empty">
+        {isOwner ? 'Centro diario · Brief & Turnos KAB' : 'Centro diario · Brief & Mis Horas'}
+      </span>
+    );
   }
   if (!path.length) {
     return <span className="breadcrumb-empty">Tabla de secciones con pinchos</span>;
@@ -91,6 +95,7 @@ function TopBar({
   onOpenCommand,
   commandOpen = false,
   inBriefingOpen = true,
+  isOwner = false,
   onSelectBrief,
   onSelectBoard,
   onToggleInBriefing,
@@ -122,7 +127,7 @@ function TopBar({
             aria-label="Nombre del espacio de trabajo"
             spellCheck={false}
           />
-          <Breadcrumb path={path} onSelect={onSelectSection} inBriefingOpen={inBriefingOpen} />
+          <Breadcrumb path={path} onSelect={onSelectSection} inBriefingOpen={inBriefingOpen} isOwner={isOwner} />
         </div>
       </div>
 
@@ -134,7 +139,7 @@ function TopBar({
               className={`topbar-mode-btn ${inBriefingOpen ? 'is-active' : ''}`}
               aria-pressed={inBriefingOpen}
               onClick={() => (onSelectBrief ? onSelectBrief() : !inBriefingOpen && onToggleInBriefing?.())}
-              title="Brief diario y Turnos KAB"
+              title={isOwner ? 'Brief diario y Turnos KAB' : 'Brief diario y registro de horas'}
             >
               <Icon name="calendar" size={13} />
               <span>Brief</span>

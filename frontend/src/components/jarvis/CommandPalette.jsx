@@ -22,9 +22,8 @@ import {
   upsertDynamicWidget,
 } from '../../lib/api';
 import {
-  DEFAULT_BRIEFING,
-  DEFAULT_KAB,
   ensureBriefingShape,
+  isOwnerAccount,
   loadInBriefingLocal,
   saveInBriefingLocal,
 } from '../../lib/inbriefingData';
@@ -94,11 +93,10 @@ function CommandPalette({
   const [widgetDraft, setWidgetDraft] = useState({ type: 'checklist', title: '', content: '' });
   const [confirmDeleteSlug, setConfirmDeleteSlug] = useState(null);
 
-  // Estado compartido de inBriefing / KAB / Proyectos Antigravity
-  const [briefingState, setBriefingState] = useState(() => loadInBriefingLocal() || {
-    briefing: DEFAULT_BRIEFING,
-    kab: DEFAULT_KAB,
-  });
+  const owner = isOwnerAccount(account);
+
+  // Estado compartido de Brief / Horas / Proyectos aislado por usuario
+  const [briefingState, setBriefingState] = useState(() => ensureBriefingShape(loadInBriefingLocal(account), account));
   const [showAddProject, setShowAddProject] = useState(false);
   const [projectDraft, setProjectDraft] = useState({
     name: '',
@@ -117,8 +115,8 @@ function CommandPalette({
     } catch {
       // Non-fatal
     }
-    const localInb = loadInBriefingLocal();
-    if (localInb) setBriefingState(localInb);
+    const localInb = ensureBriefingShape(loadInBriefingLocal(account), account);
+    setBriefingState(localInb);
 
     if (!account) return;
     try {
@@ -134,9 +132,9 @@ function CommandPalette({
       if (connData) setConnectors(connData);
       setRecentLogs(Array.isArray(logsList) ? logsList.slice(0, 5) : []);
       if (inbRes) {
-        const shaped = ensureBriefingShape(inbRes);
+        const shaped = ensureBriefingShape(inbRes, account);
         setBriefingState(shaped);
-        saveInBriefingLocal(shaped.briefing, shaped.kab);
+        saveInBriefingLocal(shaped.briefing, shaped.kab, account);
       }
     } catch {
       // Keep last known state when offline
@@ -254,10 +252,10 @@ function CommandPalette({
     };
     const nextState = { briefing: nextBriefing, kab: briefingState.kab };
     setBriefingState(nextState);
-    saveInBriefingLocal(nextBriefing, briefingState.kab);
+    saveInBriefingLocal(nextBriefing, briefingState.kab, account);
     setProjectDraft({ name: '', status: 'ACTIVO', lastStep: '', nextStep: '', repo: '' });
     setShowAddProject(false);
-    setStatus({ tone: 'success', text: `Proyecto «${name}» agregado al radar Antigravity.` });
+    setStatus({ tone: 'success', text: `Proyecto «${name}» agregado a tu radar.` });
     notify?.(`Proyecto «${name}» agregado a KEISON.`);
     if (account) {
       try {
@@ -596,7 +594,11 @@ function CommandPalette({
                   onClick={handleSyncAllToCanvas}
                 >
                   <strong>✨ Sincronizar cuadros KEISON</strong>
-                  <span>Crea tus 3 cuadros automáticos (Hoy, Proyectos, KAB &amp; Leads) en el carril derecho.</span>
+                  <span>
+                    {owner
+                      ? 'Crea tus 3 cuadros automáticos (Hoy, Proyectos, KAB & Leads) en el carril derecho.'
+                      : 'Sincroniza tus prioridades de Hoy y tus Proyectos en el carril derecho.'}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -684,7 +686,9 @@ function CommandPalette({
           <div className="kefai-modules-panel">
             <div className="keison-projects-toolbar">
               <div>
-                <p className="kefai-cmd-subhead" style={{ margin: 0 }}>Radar Antigravity ({antigravityProjects.length})</p>
+                <p className="kefai-cmd-subhead" style={{ margin: 0 }}>
+                  {owner ? 'Radar Antigravity' : 'Mis Proyectos'} ({antigravityProjects.length})
+                </p>
                 <small className="keison-projects-hint">Último paso completado y siguiente acción en cada proyecto.</small>
               </div>
               <div className="kefai-module-header-actions">

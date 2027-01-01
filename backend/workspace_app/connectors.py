@@ -390,6 +390,30 @@ def _resolve_env_google_access_token() -> str | None:
         return None
 
 
+def _is_env_fallback_owner(user) -> bool:
+    """Allow legacy server-wide env connector fallbacks ONLY for the app owner/admin.
+
+    Prevents any other registered KEFAI user from accidentally reading or seeing
+    the owner's server-level Gmail/Calendar env credentials.
+    """
+    if user is None:
+        return True
+    if not getattr(user, 'is_authenticated', False):
+        return False
+    if getattr(user, 'is_superuser', False) or getattr(user, 'is_staff', False):
+        return True
+    email = str(getattr(user, 'email', '') or '').strip().lower()
+    username = str(getattr(user, 'username', '') or '').strip().lower()
+    owner_refs = {
+        environ.get('KEFAI_ACTION_USER', '').strip().lower(),
+        environ.get('GMAIL_IMAP_USER', '').strip().lower(),
+        'makowbrao@gmail.com',
+        'tomasriveroscc@gmail.com',
+    }
+    owner_refs.discard('')
+    return bool((email and email in owner_refs) or (username and username in owner_refs))
+
+
 def _resolve_google_context(user=None, account_id: str | None = None) -> tuple[str | None, ConnectedAccount | None, str]:
     """Return `(access_token, connected_account_or_none, calendar_id)` for `user`."""
     account = _pick_account(user, 'google', account_id=account_id)
@@ -397,6 +421,8 @@ def _resolve_google_context(user=None, account_id: str | None = None) -> tuple[s
         token = _refresh_google_token_for_account(account)
         cal_id = str((account.config_json or {}).get('calendar_id') or 'primary')
         return token, account, cal_id
+    if not _is_env_fallback_owner(user):
+        return None, None, 'primary'
     env_token = _resolve_env_google_access_token()
     return env_token, None, environ.get('GOOGLE_CALENDAR_ID', 'primary').strip() or 'primary'
 
@@ -575,7 +601,8 @@ def get_connectors_status(user=None, request=None) -> dict[str, Any]:
     google_accounts = [a for a in user_accounts if a.provider == 'google']
     imap_accounts = [a for a in user_accounts if a.provider == 'imap_email']
 
-    has_env_google = bool(
+    allow_env_fallback = _is_env_fallback_owner(user)
+    has_env_google = allow_env_fallback and bool(
         environ.get('GOOGLE_OAUTH_ACCESS_TOKEN', '').strip()
         or (
             environ.get('GOOGLE_CLIENT_ID', '').strip()
@@ -583,7 +610,9 @@ def get_connectors_status(user=None, request=None) -> dict[str, Any]:
             and environ.get('GOOGLE_OAUTH_REFRESH_TOKEN', '').strip()
         )
     )
-    has_env_imap = bool(environ.get('GMAIL_IMAP_USER', '').strip() and environ.get('GMAIL_APP_PASSWORD', '').strip())
+    has_env_imap = allow_env_fallback and bool(
+        environ.get('GMAIL_IMAP_USER', '').strip() and environ.get('GMAIL_APP_PASSWORD', '').strip()
+    )
     has_gemini = bool(environ.get('GEMINI_API_KEY', '').strip())
 
     calendar_configured = bool(google_accounts) or has_env_google
@@ -1018,22 +1047,23 @@ def summarize_inbox(
                     target_account.save(update_fields=['last_sync_at', 'last_error', 'updated_at'])
                 return res
 
-    # 2. Legacy global server env fallback
-    if environ.get('GMAIL_IMAP_USER', '').strip() and environ.get('GMAIL_APP_PASSWORD', '').strip():
-        return _summarize_imap_credentials(
-            email_user=environ.get('GMAIL_IMAP_USER', '').strip(),
-            password=environ.get('GMAIL_APP_PASSWORD', '').strip(),
-            host=environ.get('GMAIL_IMAP_HOST', 'imap.gmail.com').strip() or 'imap.gmail.com',
-            port=993,
-            mailbox=environ.get('GMAIL_IMAP_MAILBOX', 'INBOX').strip() or 'INBOX',
-            limit=bounded_limit,
-            unread_only=unread_only,
-            mode='imap_app_password',
-        )
+    # 2. Legacy global server env fallback (owner/admin only — never leaked to other users)
+    if _is_env_fallback_owner(user):
+        if environ.get('GMAIL_IMAP_USER', '').strip() and environ.get('GMAIL_APP_PASSWORD', '').strip():
+            return _summarize_imap_credentials(
+                email_user=environ.get('GMAIL_IMAP_USER', '').strip(),
+                password=environ.get('GMAIL_APP_PASSWORD', '').strip(),
+                host=environ.get('GMAIL_IMAP_HOST', 'imap.gmail.com').strip() or 'imap.gmail.com',
+                port=993,
+                mailbox=environ.get('GMAIL_IMAP_MAILBOX', 'INBOX').strip() or 'INBOX',
+                limit=bounded_limit,
+                unread_only=unread_only,
+                mode='imap_app_password',
+            )
 
-    env_token = _resolve_env_google_access_token()
-    if env_token:
-        return _summarize_gmail_oauth_token(env_token, '', bounded_limit, unread_only)
+        env_token = _resolve_env_google_access_token()
+        if env_token:
+            return _summarize_gmail_oauth_token(env_token, '', bounded_limit, unread_only)
 
     return {
         'ok': True,
